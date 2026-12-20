@@ -5,7 +5,20 @@ const $ = i => document.getElementById(i), N = window.Native || null, C = window
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mem = {}, store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? (k in mem ? mem[k] : d) : JSON.parse(v); } catch (e) { return k in mem ? mem[k] : d; } }, set(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const tools = [...C.tools, M.SIM.vernier, M.SIM.micro], byId = id => tools.find(t => t.id === id);
-const SOON = { gear: ['⚙️', 'المسننات', 'تصميم زوج مسننات متحرك وفحص إجهاد السن', 2], beam: ['🌉', 'الجوائز', 'قص وعزم وانحناء لأشكال تحميل ومقاطع مختلفة', 2], cam: ['🔄', 'الكامات', 'رسم الكامة من مخطط الحركة', 3], road: ['🎓', 'مسار التعلم', 'خطوات تعلم التصميم بالعربي', 3] };
+const SOON = { cam: ['🔄', 'الكامات', 'رسم الكامة من مخطط الحركة'], belt: ['➰', 'السيور والجنازير', 'اختيار المقاس والطول والشد'], bolt: ['🔩', 'البراغي واللحام', 'عزم الشد وثقب اللولبة ومقاس اللحام'], cutp: ['🏭', 'التشغيل', 'سرعات القطع والتغذية وزمن القطعة'],
+  pipe: ['🛢️', 'الأنابيب والفلنجات', 'السماكة وجداول Schedule وضغط الاختبار'], hyd: ['💨', 'الهيدروليك والهواء', 'أسطوانات ومضخات وضواغط'], solar: ['☀️', 'الطاقة الشمسية للمضخات', 'عدد الألواح والإنفرتر والضخ اليومي'], hvac: ['🌡️', 'التكييف والمبادلات', 'أحمال التبريد والمبادلات الحرارية'],
+  beam: ['🌉', 'الجوائز', 'قص وعزم وانحناء لمقاطع مختلفة'], lift: ['🏗️', 'الرفع', 'الكابلات والشواكل وزوايا التعليق'], maint: ['🛠️', 'الصيانة', 'الاهتزاز والمحاذاة والتزييت'], form: ['✅', 'نماذج الاستلام', 'قوائم فحص ميدانية مع صور وتوقيع'],
+  pocket: ['📚', 'جيب المهندس', 'أوزان ووحدات ومواد وقساوة'], road: ['🎓', 'مسار التعلم', 'خطوات تعلم التصميم بالعربي'], quiz: ['🎤', 'أسئلة المقابلات', 'ميكانيك وتفتيش ولحام'], dict: ['🔤', 'قاموس هندسي', 'عربي وإنكليزي مع رسم'] };
+// أقسام القائمة: كل أداة حالية أو قادمة في قسم واحد
+const CATS = [
+  { id: 'mach', i: '⚙️', n: 'عناصر الآلات', d: 'مسننات وأعمدة وبيرنغات', t: ['drive', 'gear', 'shaft', 'key', 'bearing', 'fits'], s: ['belt', 'cam'] },
+  { id: 'flow', i: '💧', n: 'المضخات والأنابيب', d: 'رفع وقدرة واستلام', t: ['tdh', 'ppow', 'npsh', 'popt', 'paff', 'ptest'], s: ['pipe', 'hyd'] },
+  { id: 'power', i: '⚡', n: 'المحركات والطاقة', d: 'محرك وكابل وكلفة', t: ['motor', 'cable', 'energy'], s: ['solar', 'hvac'] },
+  { id: 'make', i: '🏭', n: 'التصنيع والورشة', d: 'ثني صاج وتصنيع مسنن', t: ['bend', 'gcut'], s: ['bolt', 'cutp'] },
+  { id: 'fix', i: '🛠️', n: 'الصيانة والرفع', d: 'قطع مكسورة وفحص', t: ['gfind'], s: ['maint', 'beam', 'lift', 'form'] },
+  { id: 'learn', i: '📏', n: 'القياس والتعلم', d: 'قدمة وميكرومتر', t: ['vernier', 'micro'], s: ['pocket', 'road', 'quiz', 'dict'] },
+];
+const catOf = id => CATS.find(c => c.t.includes(id)) || CATS[0];
 const date = t => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { day: 'numeric', month: 'long' }).format(new Date(t || Date.now()));
 const dateY = t => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(t || Date.now()));
 const view = $('view');
@@ -22,7 +35,7 @@ const enabled = t => on('tool_' + t.id);
 const open = u => { if (N) N.openUrl(u); else window.open(u, '_blank'); };
 const vib = ms => { if (N) try { N.vibrate(ms); } catch (e) {} };
 const vote = id => { const v = store.get('votes', {}); if (!v[id]) { v[id] = 1; store.set('votes', v); use('want_' + id); } toast('سُجّل طلبك، وهذا يحدد ما نبنيه أولاً.'); };
-const cardBtn = id => id[0] === '~' ? `<button class="go soon" data-vote="${id.slice(1)}">⏳ قريباً، أريدها</button>` : `<a class="go" href="#t-${id}">${byId(id).icon} ${{ drive: 'افتح الحاسبة', shaft: 'الأعمدة', key: 'الخوابير', fits: 'التوافقات', bearing: 'البيرنغات', bend: 'افتح الحاسبة', vernier: 'القدمة', micro: 'الميكرومتر', tdh: 'الرفع الكلي', motor: 'المحرك' }[id]}</a>`;
+const cardBtn = id => id[0] === '~' ? `<button class="go soon" data-vote="${id.slice(1)}">⏳ قريباً، أريدها</button>` : `<a class="go" href="#t-${id}">${byId(id).icon} ${{ drive: 'افتح الحاسبة', gear: 'تصميم زوج', gfind: 'مسنن مكسور', shaft: 'الأعمدة', key: 'الخوابير', fits: 'التوافقات', bearing: 'البيرنغات', bend: 'افتح الحاسبة', vernier: 'القدمة', micro: 'الميكرومتر', tdh: 'الرفع الكلي', motor: 'المحرك' }[id]}</a>`;
 document.addEventListener('click', e => { const v = e.target.closest('[data-vote]'); if (v) vote(v.dataset.vote); });
 
 /* ---------- المظهر ---------- */
@@ -37,12 +50,12 @@ const fieldHtml = (f, v, path, er) => {
   return `<label class="f ${er ? 'bad' : ''}"><span>${f.l} ${f.u ? `<em>${f.u}</em>` : ''}</span><input id="${id}" data-p="${path}" inputmode="${f.min != null && f.min >= 0 ? 'decimal' : 'text'}" autocomplete="off" value="${esc(v)}">${f.h ? `<small>${f.h}</small>` : ''}<small class="er" id="${id}-e" ${er ? '' : 'hidden'}>${er || ''}</small></label>`;
 };
 const resHtml = r => { // [مختصر أعلى، تفاصيل أسفل]
-  if (r.errs) return ['<p class="v bad">أكمل الخانات المعلّمة بالأحمر لتظهر النتيجة.</p>', '']; if (r.error) return [`<p class="v bad">${esc(r.error)}</p>`, ''];
+  if (r.errs) return ['', '<p class="v bad">أكمل الخانات المعلّمة بالأحمر لتظهر النتيجة.</p>', '']; if (r.error) return ['', `<p class="v bad">${esc(r.error)}</p>`, ''];
   const big = r.main.filter(m => (m[3] || '').startsWith('big')), small = r.main.filter(m => !(m[3] || '').startsWith('big'));
-  return [r.svg + `<div class="big">${big.map(m => `<div class="${m[3].slice(4)}"><span>${m[0]}</span><strong>${m[1]} <small>${/[\u0600-\u06ff]/.test(m[2]) ? `<bdi dir="rtl">${m[2]}</bdi>` : m[2]}</small></strong></div>`).join('')}</div>` + (r.verdict ? `<p class="v ${r.verdict[0]}">${r.verdict[1]}</p>` : '') + r.warn.map(w => `<p class="v warn">⚠️ ${w}</p>`).join('') + (r.next ? `<div class="nx">${r.next.map((n, i) => enabled(byId(n[0])) ? `<button data-nx="${i}">${n[1]} ←</button>` : '').join('')}</div>` : ''),
-    small.map(m => `<div class="kv"><span>${m[0]}</span><b${ar(m[2])}>${m[1]} ${m[2]}</b></div>`).join('') + tableHtml(r.table) + (r.note ? `<p class="s" style="margin-top:8px">${r.note}</p>` : '') + `<details><summary>🧮 خطوات الحساب</summary>${stepsHtml(r)}</details>`];
+  return [r.svg, `<div class="big">${big.map(m => `<div class="${m[3].slice(4)}"><span>${m[0]}</span><strong>${m[1]} <small>${/[\u0600-\u06ff]/.test(m[2]) ? `<bdi dir="rtl">${m[2]}</bdi>` : m[2]}</small></strong></div>`).join('')}</div>` + (r.verdict ? `<p class="v ${r.verdict[0]}">${r.verdict[1]}</p>` : '') + r.warn.map(w => `<p class="v warn">⚠️ ${w}</p>`).join('') + (r.next ? `<div class="nx">${r.next.map((n, i) => enabled(byId(n[0])) ? `<button data-nx="${i}">${n[1]} ←</button>` : '').join('')}</div>` : ''),
+    small.map(m => `<div class="kv"><span>${m[0]}</span><b${ar(m[1] + m[2])}>${m[1]} ${m[2]}</b></div>`).join('') + tableHtml(r.table) + (r.note ? `<p class="s" style="margin-top:8px">${r.note}</p>` : '') + `<details><summary>🧮 خطوات الحساب</summary>${stepsHtml(r)}</details>`];
 };
-const ar = u => /[\u0600-\u06ff]/.test(u) ? ' style="direction:rtl"' : '';
+const ar = u => /[\u0600-\u06ff]/.test(u) ? ' style="direction:rtl;white-space:normal"' : '';
 const tableHtml = t => t ? `<table class="tb"><thead><tr>${t.h.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${t.r.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '';
 const stepsHtml = r => r.steps.map(s => `<div class="st"><b>${s[0]}</b><code>${esc(s[1])}</code><code>${esc(s[2])}</code></div>`).join('');
 let cur = null; // الأداة المفتوحة
@@ -58,17 +71,27 @@ const form = () => {
   $('form').innerHTML = `<div class="fg">${t.fields.filter(f => !f.adv).map(one).join('')}</div>` + (adv.length ? `<details id="adv" ${det && det.open ? 'open' : ''}><summary>⚙️ خيارات متقدمة</summary><div class="fg">${adv.map(one).join('')}</div></details>` : '');
 };
 const recalc = () => {
-  const { t, v } = cur, r = cur.r = C.run(t, v), [a, b] = resHtml(r), d = document.querySelector('#r2 details'), op = d && d.open; $('r1').innerHTML = a; $('r2').innerHTML = b; $('r2').hidden = !b; if (op && $('r2').querySelector('details')) $('r2').querySelector('details').open = true;
+  const { t, v } = cur, r = cur.r = C.run(t, v), [g, a, b] = resHtml(r), d = document.querySelector('#r2 details'), op = d && d.open; draw3(r, g); $('res').innerHTML = a; $('r2').innerHTML = b; $('r2').hidden = !b; if (op && $('r2').querySelector('details')) $('r2').querySelector('details').open = true;
   document.querySelectorAll('#form [data-p]').forEach(i => { const e = $(i.id + '-e'); if (!e) return; const m = (r.errs || {})[i.dataset.p]; e.hidden = !m; e.textContent = m || ''; i.parentNode.classList.toggle('bad', !!m); });
   ['sv', 'rp'].forEach(i => { $(i).disabled = !r.main; $(i).style.opacity = r.main ? 1 : .45; }); store.set('d-' + t.id, v);
 };
-const setP = (p, val) => { const q = p.split('.'), { t, v } = cur, f = t.fields.find(x => x.k === q[0]); if (q.length === 1) { v[q[0]] = val; if (f.own) v.adv = 'own'; if (f.set) f.set(v); return f; } const row = v[q[0]][+q[1]]; row[q[2]] = val; const g = f.f.find(x => x.k === q[2]); if (g.set) g.set(row); if (t.id === 'bend') v.pr = 'own'; return g; };
+// الرسم 2D أو المجسم 3D. الاختيار محفوظ، و2D يبقى في التقرير دائماً
+let t3 = 0;
+const can3 = t => window.View3D && on('view3d') && View3D.has(t.id);
+const draw3 = (r, g) => {
+  const P = $('pic'), is3 = can3(cur.t) && store.get('v3', false), sg = $('seg3'); sg.hidden = !can3(cur.t); sg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.m === '3') === !!is3)); clearTimeout(t3);
+  if (!is3) { if (window.View3D) View3D.stop(); P.innerHTML = g; return; } if (!r.raw) return;
+  if (View3D.on && P.querySelector('.v3')) { t3 = setTimeout(() => View3D.update(r.raw), 90); return; }
+  if (!View3D.mount(P, cur.t.id, r.raw)) { store.set('v3', false); draw3(r, g); toast('هاتفك لا يدعم العرض ثلاثي الأبعاد.'); }
+};
+const setP = (p, val) => { const q = p.split('.'), { t, v } = cur, f = t.fields.find(x => x.k === q[0]); if (q.length === 1) { v[q[0]] = val; if (f.own) v.adv = 'own'; if (t.preset && f.k !== t.preset) v[t.preset] = 'own'; if (f.set) f.set(v); return f; } const row = v[q[0]][+q[1]]; row[q[2]] = val; const g = f.f.find(x => x.k === q[2]); if (g.set) g.set(row); if (t.id === 'bend') v.pr = 'own'; return g; };
 const calcView = t => {
   cur = { t, v: draft(t) };
-  view.innerHTML = head(t.icon + ' ' + t.name, '#tools') + `<div class="c" id="r1" aria-live="polite"></div><div class="c" id="form"></div><div class="c" id="r2"></div><div class="row"><button class="go" id="rp" style="flex:2">📄 تقرير PDF</button><button class="b" id="sv">💾 حفظ</button><button class="b" id="rs">↺ البداية</button></div>`;
-  $('r1').onclick = e => { const b = e.target.closest('[data-nx]'); if (!b) return; const n = cur.r.next[b.dataset.nx], T = byId(n[0]), keep = cur.name; store.set('d-' + T.id, { ...draft(T), ...n[2] }); pendingName = keep || null; location.hash = 't-' + T.id; toast('انتقلت النتيجة إلى ' + T.name + '.'); };
+  view.innerHTML = head(t.icon + ' ' + t.name, '#c-' + catOf(t.id).id) + `<div class="c" id="r1"><div class="seg m3" id="seg3"><button data-m="2">📐 رسم 2D</button><button data-m="3">🧊 مجسم 3D</button></div><div id="pic"></div><div id="res" aria-live="polite"></div></div><div class="c" id="form"></div><div class="c" id="r2"></div><div class="row"><button class="go" id="rp" style="flex:2 0 auto">📄 تقرير PDF</button><button class="b" id="sv">💾 حفظ</button><button class="b" id="rs">↺ البداية</button></div>`;
+  leave = () => { clearTimeout(t3); if (window.View3D) View3D.stop(); };
+  $('r1').onclick = e => { const z = e.target.closest('[data-m]'); if (z) { store.set('v3', z.dataset.m === '3'); if (z.dataset.m === '3') use('v3'); recalc(); return; } const b = e.target.closest('[data-nx]'); if (!b) return; const n = cur.r.next[b.dataset.nx], T = byId(n[0]), keep = cur.name; if (T === t) { Object.assign(cur.v, n[2]); form(); recalc(); toast('طُبّق الحل.'); return; } store.set('d-' + T.id, { ...draft(T), ...n[2] }); pendingName = keep || null; location.hash = 't-' + T.id; toast('انتقلت النتيجة إلى ' + T.name + '.'); };
   const F = $('form'); form(); recalc();
-  F.oninput = e => { const p = e.target.dataset.p; if (!p || e.target.tagName === 'SELECT') return; const pr = cur.v.pr; setP(p, e.target.value); if (pr !== cur.v.pr) { const s = $('f-pr'); if (s) s.value = 'own'; } recalc(); };
+  F.oninput = e => { const p = e.target.dataset.p; if (!p || e.target.tagName === 'SELECT') return; const K = t.preset || 'pr', pr = cur.v[K]; setP(p, e.target.value); if (pr !== cur.v[K]) { const s = $('f-' + K); if (s) s.value = 'own'; } recalc(); };
   F.onchange = e => { const p = e.target.dataset.p; if (!p || e.target.tagName !== 'SELECT') return; setP(p, e.target.value); form(); recalc(); };
   F.onclick = e => { const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]'); if (a) { const f = t.fields.find(x => x.k === a.dataset.add), o = {}; f.f.forEach(g => { o[g.k] = g.d; }); cur.v[f.k].push(o); if (t.id === 'bend') cur.v.pr = 'own'; form(); recalc(); } else if (d && !d.disabled) { const [k, i] = d.dataset.del.split('.'); cur.v[k].splice(+i, 1); if (t.id === 'bend') { cur.v.pr = 'own'; cur.v[k][0].a = 0; } form(); recalc(); } };
   $('rs').onclick = () => dialog('إرجاع القيم الأولى؟', '<p>ستُستبدل القيم التي أدخلتها بالمثال الأصلي.</p>', [['إرجاع', () => { cur.v = C.defaults(t); form(); recalc(); }, 'go'], ['إلغاء']]);
@@ -84,7 +107,7 @@ const report = () => {
   view.innerHTML = `<div class="np">${head('📄 التقرير', '#t-' + t.id)}<div class="c"><div class="fg"><label class="f"><span>المشروع</span><input id="rj" value="${esc(cur.name || '')}" style="text-align:start;direction:rtl"></label><label class="f"><span>إعداد</span><input id="re" value="${esc(P.name || '')}" style="text-align:start;direction:rtl"></label></div></div><button class="go" id="pr" style="margin-bottom:12px">🖨️ طباعة أو حفظ PDF</button></div>
   <article class="sheet"><h1>${t.name}</h1><div class="meta"><span>المشروع: <b id="oj"></b></span><span>إعداد: <b id="oe"></b></span>${P.org ? `<span>الجهة: <b>${esc(P.org)}</b></span>` : ''}<span>التاريخ: <b>${dateY()}</b></span></div>
   <h2>المعطيات</h2><div class="two">${ins.map(i => `<div class="kv"><span>${i[0]}</span><b style="white-space:normal">${i[1]}</b></div>`).join('')}</div>${r.svg}
-  <h2>النتائج</h2><div class="two">${r.main.map(m => `<div class="kv"><span>${m[0]}</span><b${ar(m[2])}>${m[1]} ${m[2]}</b></div>`).join('')}</div>${tableHtml(r.table)}${r.verdict ? `<p class="v ${r.verdict[0]}">${r.verdict[1]}</p>` : ''}${r.warn.map(w => `<p class="v warn">${w}</p>`).join('')}
+  <h2>النتائج</h2><div class="two">${r.main.map(m => `<div class="kv"><span>${m[0]}</span><b${ar(m[1] + m[2])}>${m[1]} ${m[2]}</b></div>`).join('')}</div>${tableHtml(r.table)}${r.verdict ? `<p class="v ${r.verdict[0]}">${r.verdict[1]}</p>` : ''}${r.warn.map(w => `<p class="v warn">${w}</p>`).join('')}
   <h2>خطوات الحساب</h2>${stepsHtml(r)}${r.note ? `<p class="s">${r.note}</p>` : ''}<p class="s">النتائج للمساعدة في التصميم الأولي، ويراجعها مهندس مسؤول قبل التنفيذ. </p><p class="s">ورشة المهندس ${esc(info.vn)}، تجهيز ${NEWS.by}</p></article>`;
   const sync = () => { $('oj').textContent = $('rj').value || '—'; $('oe').textContent = $('re').value || '—'; cur.name = $('rj').value; }; sync(); $('rj').oninput = $('re').oninput = sync;
   $('pr').onclick = () => { use('pdf'); if (N) N.print(`${t.name} - ${cur.name || date()}`); else if (window.top !== window) toast('الطباعة غير متاحة في هذه المعاينة. استخدم النسخة غير المتصلة أو التطبيق.'); else { const o = document.title; document.title = `${t.name} - ${cur.name || date()}`; window.print(); document.title = o; } };
@@ -101,7 +124,7 @@ const simView = S => {
   const sum = (x, e) => S.split(x, res()).map(([v, c], i) => `${i ? '<span>+</span>' : ''}<span class="${c}">${M.fx(v, res())}</span>`).join('') + (e ? `<span>${e > 0 ? '−' : '+'}</span><span class="a4">${M.fx(Math.abs(e), res())}</span>` : '') + `<span>= ${M.fx(x - e, res())} mm</span>`;
   const draw = () => {
     const s = st(), seg = (k, L) => `<div class="seg">${L.map(([v, l]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${String(o[k]) === String(v)}">${l}</button>`).join('')}</div>`;
-    view.innerHTML = head(S.icon + ' ' + S.name, '#tools') + (ex ? `<div class="c"><div class="kv"><span>السؤال ${ex.i + 1} من 10</span><b id="tm"></b></div></div>` : seg('mode', [['practice', '🎯 تدريب'], ['explore', '✋ استكشاف']]) + (o.mode === 'practice' ? seg('level', isM ? [['easy', 'سهل'], ['mid', 'متوسط'], ['hard', 'خطأ صفري']] : [['easy', 'دقة 0.1'], ['mid', 'دقة 0.05'], ['hard', '0.02 وخطأ صفري']]) : isM ? '' : seg('res', [['0.1', '0.1'], ['0.05', '0.05'], ['0.02', '0.02']]))) +
+    view.innerHTML = head(S.icon + ' ' + S.name, '#c-' + catOf(S.id).id) + (ex ? `<div class="c"><div class="kv"><span>السؤال ${ex.i + 1} من 10</span><b id="tm"></b></div></div>` : seg('mode', [['practice', '🎯 تدريب'], ['explore', '✋ استكشاف']]) + (o.mode === 'practice' ? seg('level', isM ? [['easy', 'سهل'], ['mid', 'متوسط'], ['hard', 'خطأ صفري']] : [['easy', 'دقة 0.1'], ['mid', 'دقة 0.05'], ['hard', '0.02 وخطأ صفري']]) : isM ? '' : seg('res', [['0.1', '0.1'], ['0.05', '0.05'], ['0.02', '0.02']]))) +
       `<div class="c"><div class="scr" id="scr"></div>${!isM && o.zoom > 1 ? '<label class="f" style="margin-top:8px"><span>حرّك العدسة على الورنية</span><input type="range" id="pan" min="0" max="100" style="padding:0;direction:rtl"></label>' : ''}<div id="tool" style="margin-top:8px"></div><div class="row" style="margin-top:8px"><button class="b" id="zm">${o.zoom > 1 ? '🔎 تصغير' : '🔎 تكبير'}</button>${o.mode === 'practice' && !ex ? `<button class="b" id="aid" aria-pressed="${aid}">🎨 ${aid ? 'إخفاء الألوان' : 'لوّن الخطوط'}</button>` : ''}</div></div>` +
       (o.mode === 'explore' ? `<div class="c"><div class="sum" id="sum"></div><div class="pad">${[-1, -res(), res(), 1].map(d => `<button data-d="${d}">${d > 0 ? '+' : '−'}${M.fx(Math.abs(d), res())}</button>`).join('')}</div><p class="s">اسحب التدريج بإصبعك، أو استخدم الأزرار للحركة الدقيقة.</p></div>`
         : `<div class="c">${q.e ? `<p class="v info">الخطأ الصفري لهذه الأداة: <bdi>${q.e > 0 ? '+' : '−'}${M.fx(Math.abs(q.e), res())} mm</bdi></p>` : ''}<label class="f"><span>كم القراءة${q.e ? ' بعد التصحيح' : ''}؟ <em>mm</em></span><input id="ans" inputmode="decimal" autocomplete="off" ${done ? 'disabled' : ''}></label>${msg}<div class="row" style="margin-top:10px">${done ? '<button class="go" id="nx">التالي</button>' : '<button class="go" id="ck" style="flex:2">تحقق</button>' + (ex ? '' : '<button class="b" id="sh">أظهر الجواب</button>')}</div></div>`) +
@@ -131,10 +154,18 @@ const simView = S => {
 
 /* ---------- الصفحات ---------- */
 const head = (t, back) => `<div class="top">${back ? `<a class="ib" href="${back}" aria-label="رجوع">→</a>` : ''}<h1>${t}</h1></div>`;
+const toolLi = t => `<a class="li" href="#t-${t.id}"><span class="e">${t.icon}</span><div><b>${t.name}</b><span class="s">${t.desc}</span></div></a>`;
+const soonLi = k => { const s = SOON[k]; return `<div class="li"><span class="e">${s[0]}</span><div><b>${s[1]}</b><span class="s">${s[2]}</span></div><button class="pill" style="min-height:44px" data-vote="${k}">${store.get('votes', {})[k] ? '✓ طلبتها' : 'أريدها'}</button></div>`; };
+const norm = s => s.toLowerCase().replace(/[\u064b-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 const toolsView = () => {
-  const u = store.get('use', {}), li = t => `<a class="li" href="#t-${t.id}"><span class="e">${t.icon}</span><div><b>${t.name}</b><span class="s">${t.desc}</span></div></a>`;
-  view.innerHTML = head('🧰 الأدوات') + `<div class="c"><h2>تصميم الآلات</h2>${C.tools.filter(t => !t.grp && enabled(t)).map(li).join('')}</div>${[['pump', '💧 المضخات'], ['motor', '⚡ محرك المضخة والكهرباء']].map(([g, n]) => { const L = C.tools.filter(t => t.grp === g && enabled(t)); return L.length ? `<div class="c"><h2>${n}</h2>${L.map(li).join('')}</div>` : ''; }).join('')}<div class="c"><h2>محاكيات القياس</h2>${[M.SIM.vernier, M.SIM.micro].filter(enabled).map(li).join('')}</div><div class="c"><h2>في الإصدارات القادمة</h2>${Object.entries(SOON).map(([k, s]) => `<div class="li"><span class="e">${s[0]}</span><div><b>${s[1]}</b><span class="s">${s[2]}</span></div><button class="pill" style="min-height:44px" data-vote="${k}">${store.get('votes', {})[k] ? '✓ طلبتها' : 'أريدها'}</button></div>`).join('')}</div>`;
+  const u = store.get('use', {}), top = tools.filter(t => enabled(t) && u[t.id]).sort((a, b) => u[b.id] - u[a.id]).slice(0, 4);
+  view.innerHTML = head('🧰 الأدوات') + `<input id="q" type="search" placeholder="🔍 ابحث: مسنن، كابل، بيرنغ…" aria-label="بحث في الأدوات" style="margin-bottom:12px"><div id="ls"></div>`;
+  const draw = () => {
+    const q = norm($('q').value.trim()); if (q) { const hit = s => norm(s).includes(q), A = tools.filter(t => enabled(t) && hit(`${t.name} ${t.desc} ${t.kw || ''} ${t.id}`)), B = Object.keys(SOON).filter(k => hit(SOON[k][1] + ' ' + SOON[k][2])); $('ls').innerHTML = (A.length ? `<div class="c">${A.map(toolLi).join('')}</div>` : '') + (B.length ? `<div class="c"><h2>⏳ قريباً</h2>${B.map(soonLi).join('')}</div>` : '') || '<p class="s">لا توجد أداة بهذا الاسم. جرّب كلمة أقصر.</p>'; return; }
+    $('ls').innerHTML = `<div class="cats">${CATS.map(c => { const n = c.t.map(byId).filter(enabled).length; return `<a href="#c-${c.id}"><span>${c.i}</span><b>${c.n}</b><small>${c.d}</small><em>${n === 1 ? 'أداة واحدة' : n === 2 ? 'أداتان' : n > 10 ? n + ' أداة' : n ? n + ' أدوات' : 'قريباً'}</em></a>`; }).join('')}</div>` + (top.length ? `<div class="c"><h2>⭐ الأكثر استخداماً عندك</h2>${top.map(toolLi).join('')}</div>` : '');
+  }; draw(); $('q').oninput = draw;
 };
+const catView = id => { const c = CATS.find(x => x.id === id); if (!c) { location.hash = 'tools'; return; } const L = c.t.map(byId).filter(enabled); view.innerHTML = head(c.i + ' ' + c.n, '#tools') + (L.length ? `<div class="c">${L.map(toolLi).join('')}</div>` : '') + `<div class="c"><h2>⏳ في الإصدارات القادمة</h2>${c.s.map(soonLi).join('')}</div>`; };
 const savedView = () => {
   const L = store.get('saved', []); view.innerHTML = head('💾 المحفوظات') + (L.length ? `<input id="q" placeholder="🔍 ابحث بالاسم" style="margin-bottom:12px"><div id="ls"></div>` : '<div class="c"><p>لا توجد حسابات محفوظة بعد.</p><p class="s">افتح أي حاسبة واضغط «حفظ»، فترجع إليها من هنا مع كل أرقامها.</p><a class="go" href="#tools">🧰 افتح الأدوات</a></div>');
   if (!L.length) return; const draw = () => { const q = $('q').value.trim(); $('ls').innerHTML = L.filter(s => !q || (s.name + (byId(s.tool) || {}).name).includes(q)).map(s => { const t = byId(s.tool); return t ? `<div class="c"><h2>${t.icon} ${esc(s.name)}</h2><p class="s">${t.name}، ${date(s.id)}</p><p>${s.sum.map(esc).join('<br>')}</p><div class="row"><button class="go" data-o="${s.id}" style="flex:2">فتح</button><button class="b red" data-x="${s.id}">حذف</button></div></div>` : ''; }).join('') || '<p class="s">لا نتائج بهذا الاسم.</p>'; };
@@ -160,11 +191,12 @@ const moreView = () => {
   c('bk', () => { toast('جارٍ الحفظ…'); N.backup(JSON.stringify({ saved: store.get('saved', []), prof: store.get('prof', {}), theme: store.get('theme', 'auto') })); });
   c('br', () => dialog('☁️ استرجاع نسخة', '<p>تُضاف الحسابات المسترجعة إلى الموجودة عندك.</p><label class="f"><span>الرمز</span><input id="rc" autocapitalize="characters"></label>', [['استرجاع', () => { const k = $('rc').value.trim().toUpperCase(); if (k.length < 8) { toast('الرمز غير مكتمل.'); return false; } N.restore(k); }, 'go'], ['إلغاء']]));
   const tl = $('tl'); if (tl) tl.onchange = () => { store.set('tele', tl.checked); N.telemetry(tl.checked); };
-  let taps = 0; c('vr', () => { if (++taps < 7 || !N) return; taps = 0; dialog('وضع المطوّر', '<label class="f"><span>مفتاح الأدمن</span><input id="ak" type="password"></label>', [['دخول', () => { N.admin($('ak').value.trim()); }, 'go'], ['إلغاء']]); });
-  c('ad', () => N.openAdmin()); c('ao', () => { N.admin(''); hello(); moreView(); });
+  let taps = 0; c('vr', () => { if (++taps < 5) return; taps = 0; askAdmin(); });
+  c('ad', () => { location.hash = 'admin'; }); c('ao', () => { N.admin(''); hello(); moreView(); });
 };
 
 /* ---------- التحديث والتحكم عن بعد ---------- */
+const askAdmin = msg => { if (!N) { toast('لوحة التحكم تعمل داخل تطبيق أندرويد.'); return; } if (isAdm() && !msg) { location.hash = 'admin'; return; } dialog('🔐 لوحة التحكم', `${msg ? `<p class="v bad">${msg}</p>` : ''}<label class="f"><span>كلمة السر</span><input id="ak" type="password" autocomplete="off"></label>`, [['دخول', () => { const k = $('ak').value.trim(); if (!k) return false; N.admin(k); toast('جارٍ التحقق…'); }, 'go'], ['إلغاء']]); $('ak').onkeydown = e => { if (e.key === 'Enter') $('dlg').querySelector('.go').click(); }; };
 const isAdm = () => !!(N && N.isAdmin());
 const whatsNew = () => dialog('✨ الجديد في ' + esc(info.vn), `<p>${esc(NEWS.user)}</p>${isAdm() ? `<h2>🛠️ للمطوّر</h2><p class="s">${esc(NEWS.dev)}</p>` : ''}`, [['حسناً', null, 'go']]);
 const hello = () => { const n = (store.get('prof', {}).name || '').trim(); $('hi').textContent = n ? `مرحباً ${n} 👋` : 'مرحباً بك 👋'; $('role').textContent = isAdm() ? '🛠️ مطوّر' : '👤 مستخدم'; };
@@ -182,13 +214,14 @@ const onNative = (type, data) => {
   if (type === 'config') { try { cfg = JSON.parse(data) || {}; } catch (e) { return; } apply(); if (location.hash === '#more') moreView(); }
   else if (type === 'cfgAt') { info.cfgAt = +data; }
   else if (type === 'fixmsg') dialog('🔧 بخصوص العطل السابق', `<p>${esc(data)}</p>`, [['حسناً', null, 'go']]);
-  else if (type === 'checked') { $('sync').classList.remove('busy'); if (location.hash === '#more') moreView(); toast(data === 'ok' ? (hasUpdate() ? `متوفر إصدار ${cfg.latestName}.` : `نسختك ${info.vn} هي الأحدث.`) : 'تعذّر الاتصال. تأكد من الإنترنت.'); }
+  else if (type === 'checked') { $('sync').classList.remove('busy'); if (window.Admin && Admin.hush()) return; if (location.hash === '#more') moreView(); toast(data === 'ok' ? (hasUpdate() ? `متوفر إصدار ${cfg.latestName}.` : `نسختك ${info.vn} هي الأحدث.`) : 'تعذّر الاتصال. تأكد من الإنترنت.'); }
   else if (type === 'dl') { const p = +data; if (!$('pg')) { dialog('🔄 جارٍ التنزيل', '<progress id="pg" max="100"></progress><p id="pp" class="s"></p>', [], true); $('dlg').dataset.up = 1; } $('pg').value = p; $('pp').textContent = p + '%'; }
   else if (type === 'dlend') { close(); apply(); }
   else if (type === 'dlfail') { close(); dialog('تعذّر التحديث', `<p>${esc(data)}</p>`, [['إعادة المحاولة', update, 'go'], ['التنزيل من المتصفح', () => N.openApk()], ['إغلاق', () => setTimeout(apply, 0)]]); }
   else if (type === 'backup') { if (!data) toast('تعذّر الحفظ. تأكد من الإنترنت.'); else dialog('☁️ حُفظت النسخة', `<p>احتفظ بهذا الرمز، فهو الطريقة الوحيدة لاسترجاعها على هاتف آخر:</p><div class="sum">${esc(data)}</div>`, [['نسخ الرمز', () => { N.copy(data); toast('نُسخ.'); }, 'go'], ['إغلاق']]); }
   else if (type === 'restore') { if (!data) { toast('لم نجد نسخة بهذا الرمز، أو لا يوجد إنترنت.'); return; } try { const b = JSON.parse(data), L = store.get('saved', []), ids = new Set(L.map(x => x.id)), add = (b.saved || []).filter(x => !ids.has(x.id)); store.set('saved', L.concat(add).sort((a, c) => c.id - a.id)); if (b.prof && !(store.get('prof', {}).name)) store.set('prof', b.prof); toast(`استُرجعت ${add.length} حسابات.`); route(); } catch (e) { toast('النسخة غير صالحة.'); } }
-  else if (type === 'admin') { toast(data === 'ok' ? 'تم الدخول. ستصلك النسخ التجريبية أيضاً.' : 'المفتاح خاطئ أو لا يوجد إنترنت.'); hello(); if (location.hash === '#more') moreView(); }
+  else if (type === 'admin') { hello(); if (data === 'ok') { toast('أهلاً بك في لوحة التحكم.'); if (location.hash === '#admin') route(); else location.hash = 'admin'; } else askAdmin(data === 'net' ? 'لا يوجد اتصال بالسيرفر. تأكد من الإنترنت.' : 'كلمة السر خاطئة.'); }
+  else if (type === 'api') Admin.reply(data);
   else if (type === 'night') { info.night = data === '1'; theme(); }
   else if (type === 'toast') toast(data);
   else if (type === 'resume' && location.hash === '#more') moreView();
@@ -201,16 +234,16 @@ const route = () => {
   if (prev !== null) pos[prev] = window.scrollY; view.onclick = null;
   $('home').hidden = !home; view.hidden = home; document.documentElement.classList.toggle('home', home);
   if (window.Scene) home ? Scene.show() : Scene.hide();
-  if (h === 'tools') toolsView(); else if (h === 'saved') savedView(); else if (h === 'more') moreView(); else if (h === 'news') newsView(); else if (h === 'report') report();
-  else if (h.startsWith('t-')) { const t = byId(h.slice(2)); if (!t) { location.hash = 'tools'; return; } if (!enabled(t)) view.innerHTML = head(t.icon + ' ' + t.name, '#tools') + '<div class="c"><p>هذه الأداة متوقفة مؤقتاً للصيانة، وستعود قريباً.</p></div>'; else { if (prev !== 'report') use(t.id); t.calc ? calcView(t) : simView(t); if (pendingName && cur) { cur.name = pendingName; pendingName = null; } } }
-  const tab = home ? 'home' : h === 'saved' || h === 'more' ? h : h === 'news' ? 'home' : 'tools'; document.querySelectorAll('#tabs a').forEach(a => { a.hash === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-  window.scrollTo({ top: home || h === 'tools' || h === 'saved' ? pos[h] || 0 : 0, behavior: 'auto' }); prev = home ? 'home' : h;
+  if (h === 'tools') toolsView(); else if (h.startsWith('c-')) catView(h.slice(2)); else if (h === 'admin') { if (isAdm()) { view.innerHTML = ''; Admin.open(view); } else { location.hash = 'more'; askAdmin(); return; } } else if (h === 'saved') savedView(); else if (h === 'more') moreView(); else if (h === 'news') newsView(); else if (h === 'report') report();
+  else if (h.startsWith('t-')) { const t = byId(h.slice(2)); if (!t) { location.hash = 'tools'; return; } if (!enabled(t)) view.innerHTML = head(t.icon + ' ' + t.name, '#c-' + catOf(t.id).id) + '<div class="c"><p>هذه الأداة متوقفة مؤقتاً للصيانة، وستعود قريباً.</p></div>'; else { if (prev !== 'report') use(t.id); t.calc ? calcView(t) : simView(t); if (pendingName && cur) { cur.name = pendingName; pendingName = null; } } }
+  const tab = home ? 'home' : h === 'saved' || h === 'more' ? h : h === 'admin' ? 'more' : h === 'news' ? 'home' : 'tools'; document.querySelectorAll('#tabs a').forEach(a => { a.hash === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  window.scrollTo({ top: home || h === 'tools' || h === 'saved' || h.startsWith('c-') ? pos[h] || 0 : 0, behavior: 'auto' }); prev = home ? 'home' : h;
 };
 // يعيد true إذا عالجت الصفحة زر الرجوع
-const back = () => { const d = $('dlg'); if (d) { if (!d.dataset.lock) close(); return true; } const h = location.hash.slice(1); if (!h || h === 'home') return false; location.hash = h === 'report' && cur ? 't-' + cur.t.id : h.startsWith('t-') ? 'tools' : 'home'; return true; };
+const back = () => { const d = $('dlg'); if (d) { if (!d.dataset.lock) close(); return true; } const h = location.hash.slice(1); if (!h || h === 'home') return false; location.hash = h === 'report' && cur ? 't-' + cur.t.id : h.startsWith('t-') ? 'c-' + catOf(h.slice(2)).id : h.startsWith('c-') ? 'tools' : h === 'admin' ? 'more' : 'home'; return true; };
 window.addEventListener('error', e => { if (N) try { N.jsError(`${e.message} @ ${(e.filename || '').split('/').pop()}:${e.lineno}:${e.colno}\n${e.error && e.error.stack || ''}`); } catch (x) {} });
-const start = () => { $('date').textContent = date(); if (N) { try { info = JSON.parse(N.info()); cfg = JSON.parse(N.config() || '{}'); } catch (e) {} N.telemetry(store.get('tele', true)); } theme(); $('sync').onclick = check; window.addEventListener('hashchange', route); route(); apply(); if (N) { const sv = store.get('seenV', 0); if (sv && sv < info.vc && !$('dlg')) whatsNew(); store.set('seenV', info.vc); N.refresh(false); } };
-const api = { cardBtn, start, onNative, back, dialog, toast, perf: '' };
+const start = () => { $('date').textContent = date(); if (N) { try { info = JSON.parse(N.info()); cfg = JSON.parse(N.config() || '{}'); } catch (e) {} N.telemetry(store.get('tele', true)); } theme(); $('sync').onclick = check; { let k = 0, w; $('ttl').onclick = () => { clearTimeout(w); w = setTimeout(() => { k = 0; }, 1500); if (++k >= 5) { k = 0; askAdmin(); } }; $('role').onclick = () => { if (isAdm()) location.hash = 'admin'; }; } if (window.View3D) View3D.onFail = () => { if (cur && $('pic')) { store.set('v3', false); recalc(); } }; window.addEventListener('hashchange', route); route(); apply(); if (N) { const sv = store.get('seenV', 0); if (sv && sv < info.vc && !$('dlg')) whatsNew(); store.set('seenV', info.vc); N.refresh(false); } };
+const api = { cats: CATS, toolName: id => (byId(id) || {}).name || (SOON[id] || [])[1], head, askAdmin, cardBtn, start, onNative, back, dialog, toast, perf: '' };
 return api;
 })();
 window.App = App;

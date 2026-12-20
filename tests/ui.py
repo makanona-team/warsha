@@ -2,7 +2,14 @@
 import sys,json
 from playwright.sync_api import sync_playwright
 out=sys.argv[1]; W=int(sys.argv[2]) if len(sys.argv)>2 else 390; dark=len(sys.argv)>3
-MOCK='''window.calls=[];window.Native=new Proxy({info:()=>JSON.stringify({vc:1,vn:"1.0",night:matchMedia("(prefers-color-scheme:dark)").matches}),config:()=>"{}",batteryOk:()=>false,notifOk:()=>true,isAdmin:()=>!!window.ADM},{get:(t,k)=>t[k]||((...a)=>{calls.push([k,...a])})});'''
+import subprocess
+STATE=subprocess.run(['node','--input-type=module','-e','''
+import {readFileSync,writeFileSync} from "node:fs";writeFileSync("/tmp/w.mjs",readFileSync("worker/src/index.js"));const W=(await import("/tmp/w.mjs")).default,M=new Map(),env={ADMIN_KEY:"k",KV:{get:async(k,t)=>{const v=M.get(k);return v==null?null:t==="json"?JSON.parse(v.v):v.v},put:async(k,v,o)=>{M.set(k,{v,m:o?.metadata})},delete:async k=>M.delete(k),list:async({prefix})=>({keys:[...M].filter(([k])=>k.startsWith(prefix)).map(([name,x])=>({name,metadata:x.m})),list_complete:true})}};
+const c=async(p,b)=>(await W.fetch(new Request("https://s.dev"+p,{method:b?"POST":"GET",headers:{"x-key":"k"},body:b?JSON.stringify(b):undefined}),env,{waitUntil(){}})).json();
+await c("/admin/api/build",{code:2,name:"1.1",notes:"a"});await c("/admin/api/build",{code:3,name:"1.2",notes:"• المسننات",dev:"• للمطور"});
+for(const [i,m] of ["Samsung A54","Xiaomi Redmi 12","Samsung S21"].entries())await c("/ping",{id:"abcdefgh-"+i,vc:2,vn:"1.1",model:m,android:"14",use:{gear:5+i,bearing:9,want_bolt:1,v3:3}});
+await c("/crash",{vn:"1.1",model:"Samsung A54",trace:"v1.1\\nTypeError: x <b>\\nat f:1"});await c("/admin/api/ann",{title:"أهلاً",body:"نص"});console.log(JSON.stringify(await c("/admin/api/state")))'''],capture_output=True,text=True,check=True,cwd='/home/claude/warsha').stdout
+MOCK='window.STATE='+STATE+';window.ADM=0;window.ST=200;'+'''window.calls=[];window.Native=new Proxy({info:()=>JSON.stringify({vc:1,vn:"1.0",night:matchMedia("(prefers-color-scheme:dark)").matches}),config:()=>"{}",batteryOk:()=>false,notifOk:()=>true,isAdmin:()=>!!window.ADM,admin:k=>{calls.push(['admin',k]);ADM=k==='right'?1:0;if(k)setTimeout(()=>App.onNative('admin',ADM?'ok':'bad'),50)},api:(id,p,b)=>{calls.push(['api',p,b]);setTimeout(()=>App.onNative('api',JSON.stringify({id,status:ST,body:JSON.stringify(ST==200?STATE:{error:'خطأ تجريبي'})})),30)}},{get:(t,k)=>t[k]||((...a)=>{calls.push([k,...a])})});'''
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     c=b.new_context(viewport={'width':W,'height':800},color_scheme='dark' if dark else 'light',reduced_motion='reduce',has_touch=True,is_mobile=True)
@@ -17,8 +24,23 @@ with sync_playwright() as p:
     shot('00home',False)
     pg.click('#sync'); assert pg.evaluate("calls.some(c=>c[0]=='refresh'&&c[1]===true)"); pg.evaluate('App.onNative("checked","ok")'); assert 'هي الأحدث' in pg.inner_text('#toast'); assert 'فراس الموسى' in pg.inner_text('#deck'); pg.wait_for_timeout(2900)
     for i in (3,8,9): pg.evaluate('i=>__dbg.set(i,4)',i); pg.wait_for_timeout(600); shot(f'0{i}scene',False)
-    nav('tools'); shot('10tools')
-    for t in 'drive shaft key bearing fits bend tdh ppow npsh popt paff ptest motor cable energy'.split():
+    nav('tools'); shot('10tools'); assert pg.locator('.cats a').count()==6; pg.fill('#q','ترس'); assert pg.locator('#ls .li').count()==3; pg.fill('#q','لحام'); assert 'قريباً' in pg.inner_text('#ls'); pg.fill('#q','')
+    ids=pg.evaluate("App.cats.map(c=>c.id)"); allt=pg.evaluate("App.cats.flatMap(c=>c.t)"); assert len(allt)==20 and len(set(allt))==20
+    for c_ in ids: nav('c-'+c_); shot('11cat-'+c_)
+    nav('t-gear'); assert pg.evaluate('App.back()') and pg.evaluate('location.hash')=='#c-mach'; assert pg.evaluate('App.back()') and pg.evaluate('location.hash')=='#tools'
+    # ثلاثي الأبعاد
+    def v3(t,o,name): pg.evaluate('o=>View3D._.frame(o[0],o[1])',[t,o]); pg.wait_for_timeout(60); pg.locator('.v3').screenshot(path=f'{out}/{name}.png')
+    for t in ('bearing','fits','gear','gcut','gfind'):
+        nav('t-'+t); pg.click('[data-m="3"]'); pg.wait_for_timeout(250); assert pg.evaluate('View3D.on'); shot('80'+t); v3(1.3,{'e':0},'81'+t)
+        if t in('bearing','fits'): v3(1.3,{'e':1},'82'+t); v3(1.3,{'e':0,'cut':False},'83'+t)
+        if t in('gear','gcut'): v3(1.3,{'zoom':1},'82'+t)
+        pg.click('[data-m="2"]'); assert not pg.evaluate('View3D.on') and pg.locator('#pic svg').count()==1; pg.evaluate("localStorage.removeItem('v3')")
+    nav('t-fits'); pg.click('[data-m="3"]'); pg.select_option('#f-adv','shrink'); pg.wait_for_timeout(250); v3(1,{'e':0,'cut':True},'84fits-press'); pg.click('[data-st="1"]'); pg.click('#rp'); pg.wait_for_timeout(200); assert pg.locator('.sheet svg').count()==1 and not pg.evaluate('View3D.on'); nav('t-bearing'); assert pg.evaluate('View3D.on'); pg.select_option('#f-b','own'); pg.select_option('#f-ty','r'); pg.wait_for_timeout(250); v3(1,{'e':0},'84roller')
+    bx=pg.locator('.v3c').bounding_box(); pg.mouse.move(bx['x']+80,bx['y']+80); pg.mouse.down(); pg.mouse.move(bx['x']+160,bx['y']+110,steps=3); pg.mouse.up(); pg.click('[data-v3=big]'); pg.click('[data-v3=ex]'); pg.click('[data-v3=home]')
+    nav('t-gear'); pg.fill('#f-P','30'); assert pg.input_value('#f-pre')=='own'; pg.wait_for_timeout(250); v3(1,{'zoom':0},'85gear-bad'); pg.click('#res [data-nx="0"]'); pg.wait_for_timeout(250); assert 'آمن' in pg.inner_text('#res'); pg.select_option('#f-pre','hvy'); assert pg.input_value('#f-m')=='6'; pg.click('[data-m="2"]')
+    nav('t-drive'); pg.click('#res [data-nx="0"]'); pg.wait_for_timeout(200); assert pg.input_value('#f-z2')=='80'; nav('t-gfind'); pg.click('#res [data-nx="0"]'); pg.wait_for_timeout(200); assert pg.evaluate('location.hash')=='#t-gcut'
+    pg.evaluate("localStorage.clear()"); nav('home'); pg.reload(); pg.wait_for_timeout(700)
+    for t in 'drive gear gfind gcut shaft key bearing fits bend tdh ppow npsh popt paff ptest motor cable energy'.split():
         nav('t-'+t); shot('20'+t)
         pg.click('#r2 summary'); pg.click('#rp'); pg.wait_for_timeout(200); shot('30rep-'+t); nav('t-'+t)
     # إدخال خاطئ ثم عربي
@@ -40,9 +62,16 @@ with sync_playwright() as p:
         for i in range(10): pg.fill('#ans','5'); pg.click('#ck')
         pg.wait_for_timeout(100); assert 'نتيجة الاختبار' in pg.inner_text('#dlg'); pg.click('#dlg .go')
     nav('more'); shot('60more'); nav('report')
+    # لوحة التحكم داخل التطبيق
+    nav('home'); [pg.click('#ttl') for _ in range(5)]; shot('61login',False); pg.fill('#ak','wrong'); pg.click('#dlg .go'); pg.wait_for_timeout(150); assert 'خاطئة' in pg.inner_text('#dlg'); pg.fill('#ak','right'); pg.click('#dlg .go'); pg.wait_for_timeout(400); assert pg.evaluate('location.hash')=='#admin' and 'أجهزة مثبّتة' in pg.inner_text('#view'); shot('62adm-sum')
+    for t in ('rel','ctl','ann','err'): pg.click(f'[data-tb={t}]'); shot('62adm-'+t)
+    pg.click('[data-tb=rel]'); pg.click('#view .go[data-pub="3"]'); pg.click('#dlg .go'); pg.wait_for_timeout(250); assert pg.evaluate("calls.some(c=>c[1]=='publish'&&JSON.parse(c[2]).code==3)")
+    pg.click('[data-tb=ann]'); pg.fill('#at','تجربة'); pg.click('[data-a=ann]'); pg.click('#dlg .go'); pg.wait_for_timeout(250); assert pg.evaluate("calls.some(c=>c[1]=='ann')")
+    pg.click('[data-tb=ctl]'); pg.uncheck('[data-sw=tool_gear]'); pg.select_option('#amin','2'); pg.click('[data-a=save]'); assert 'أجهزة' in pg.inner_text('#dlg'); pg.click('#dlg .go'); pg.wait_for_timeout(250); assert pg.evaluate("calls.some(c=>c[1]=='config'&&JSON.parse(c[2]).switches.tool_gear===false&&JSON.parse(c[2]).minVersion===2)")
+    pg.click('[data-tb=err]'); pg.fill('.ft','سبب'); pg.click('[data-a=fix]'); pg.wait_for_timeout(200); assert pg.evaluate("calls.some(c=>c[1]=='fix')"); pg.evaluate('ST=0'); pg.click('[data-a=load]'); pg.wait_for_timeout(200); pg.evaluate('ST=401'); pg.click('[data-a=load]'); pg.wait_for_timeout(250); assert pg.is_visible('#ak'); pg.evaluate('App.back();ST=200;ADM=0'); nav('home')
     cfg={'latestVersion':2,'latestName':'1.1','minVersion':0,'whatsNew':'تحسينات','announcements':[{'id':'a','title':'أهلاً','body':'نص <script>','ts':1790000000000,'url':'https://x.y'}],'switches':{'tool_key':False}}
     pg.evaluate('c=>App.onNative("config",JSON.stringify(c))',cfg); nav('home'); pg.wait_for_timeout(400); shot('70update',False); assert pg.is_visible('#up') and pg.inner_text('#unread')=='2' and pg.is_visible('#updot'); pg.click('#sync'); assert pg.evaluate("calls.some(c=>c[0]=='update')"); pg.evaluate('calls.length=0')
-    nav('tools'); assert 'الخوابير' not in pg.inner_text('#view'); nav('t-key'); assert 'متوقفة' in pg.inner_text('#view'); nav('news'); shot('71news'); assert 'متوفر إصدار 1.1' in pg.inner_text('#view'); pg.evaluate('window.ADM=1'); nav('more'); pg.click('#mw'); assert 'للمطوّر' in pg.inner_text('#dlg'); pg.click('#dlg .go'); pg.evaluate('window.ADM=0'); pg.fill('#pn','فراس'); pg.click('#mg'); assert 'يومين' in pg.inner_text('#dlg'); pg.evaluate('App.back()'); nav('home'); assert 'مرحباً فراس' in pg.inner_text('#hi')
+    nav('c-mach'); assert 'الخوابير' not in pg.inner_text('#view'); nav('t-key'); assert 'متوقفة' in pg.inner_text('#view'); nav('news'); shot('71news'); assert 'متوفر إصدار 1.1' in pg.inner_text('#view'); pg.evaluate('window.ADM=1'); nav('more'); pg.click('#mw'); assert 'للمطوّر' in pg.inner_text('#dlg'); pg.click('#dlg .go'); pg.evaluate('window.ADM=0'); pg.fill('#pn','فراس'); pg.click('#mg'); assert 'يومين' in pg.inner_text('#dlg'); pg.evaluate('App.back()'); nav('home'); assert 'مرحباً فراس' in pg.inner_text('#hi')
     cfg['minVersion']=2; pg.evaluate('c=>App.onNative("config",JSON.stringify(c))',cfg); assert pg.is_visible('#dlg'); pg.evaluate("App.back()"); nav('tools'); assert pg.is_visible('#dlg'); shot('72force',False)
     pg.click('#dlg .go'); assert pg.evaluate("calls.some(c=>c[0]=='update')"); pg.evaluate('App.onNative("dl","40")'); pg.evaluate('App.onNative("dlfail","x")'); pg.click('text=إغلاق'); pg.wait_for_timeout(100); assert pg.is_visible('#dlg')
     print('أخطاء:',[e for e in errs]); b.close()

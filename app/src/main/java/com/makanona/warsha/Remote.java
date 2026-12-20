@@ -26,6 +26,13 @@ final class Remote {
     static final ExecutorService BG = Executors.newSingleThreadExecutor();
 
     static String http(String url, JSONObject body, String key) {
+        int[] st = new int[1];
+        String t = http(url, body, key, st);
+        return st[0] >= 200 && st[0] <= 299 ? t : null;
+    }
+
+    /** يعيد نص الرد مهما كان رمزه، والرمز في st[0]، أو 0 إذا فشل الاتصال. */
+    static String http(String url, JSONObject body, String key, int[] st) {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(url).openConnection();
@@ -40,12 +47,14 @@ final class Remote {
                 try (OutputStream o = c.getOutputStream()) { o.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
             }
             int code = c.getResponseCode();
-            if (code < 200 || code > 299) return null;
-            try (InputStream in = c.getInputStream()) {
+            InputStream src = code < 400 ? c.getInputStream() : c.getErrorStream();
+            if (src == null) { st[0] = code; return ""; }
+            try (InputStream in = src) {
                 ByteArrayOutputStream b = new ByteArrayOutputStream();
                 byte[] buf = new byte[8192];
                 int n;
                 while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+                st[0] = code;
                 return new String(b.toByteArray(), StandardCharsets.UTF_8);
             }
         } catch (Exception e) {

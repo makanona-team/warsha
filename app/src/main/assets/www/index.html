@@ -2,24 +2,28 @@
 <html lang="ar" dir="rtl" class="home"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ورشة المهندس</title>
-<meta name="claude:search" content="Arabic mechanical engineering toolbox: power transmission, shafts, keys, bearings, ISO 286 fits, sheet metal bending, centrifugal pump head, NPSH, operating point and acceptance test, pump motor and cable sizing calculators, plus vernier caliper and micrometer reading simulators, entered from an animated 3D machine. Engineering calculator app, offline, dark and light.">
+<meta name="claude:search" content="Arabic mechanical engineering toolbox: power transmission, spur gears, gear identification, shafts, keys, bearings, ISO 286 fits, sheet metal bending, centrifugal pump head, NPSH, operating point and acceptance test, pump motor and cable sizing calculators, plus vernier caliper and micrometer reading simulators, entered from an animated 3D machine. Engineering calculator app, offline, dark and light.">
 <link rel="stylesheet" href="style.css">
 <script>try{const t=JSON.parse(localStorage.getItem('theme')||'"auto"');document.documentElement.dataset.theme=t=='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):t}catch(e){document.documentElement.dataset.theme='light'}</script>
 </head><body>
 <div id="home">
 <canvas id="gl" aria-label="آلة ميكانيكية متحركة: محرك ومسننات وعمود وكامة ومكبس"></canvas>
 <div id="labels" aria-hidden="true"></div>
-<header><div id="up" hidden></div><div class="bar"><b>⚙️ ورشة المهندس</b><button id="pause" class="ib"><span>⏸️</span>إيقاف</button><button id="sync" class="ib"><span>🔄</span>تحديث<i id="updot" hidden>1</i></button><a class="ib" href="#news"><span>🔔</span>إعلانات<i id="unread" hidden></i></a></div><div class="hi"><span id="hi"></span><span id="role" class="pill ok"></span><span class="dt" id="date"></span></div><nav id="nav" aria-label="أجزاء الآلة"></nav></header>
+<header><div id="up" hidden></div><div class="bar"><b id="ttl">⚙️ ورشة المهندس</b><button id="pause" class="ib"><span>⏸️</span>إيقاف</button><button id="sync" class="ib"><span>🔄</span>تحديث<i id="updot" hidden>1</i></button><a class="ib" href="#news"><span>🔔</span>إعلانات<i id="unread" hidden></i></a></div><div class="hi"><span id="hi"></span><button id="role" class="pill ok"></button><span class="dt" id="date"></span></div><nav id="nav" aria-label="أجزاء الآلة"></nav></header>
 <div id="deck"></div>
 <main id="steps"></main>
 </div>
 <main id="view" hidden></main>
 <nav id="tabs" aria-label="الأقسام"><a href="#home"><span>🏠</span>الرئيسية</a><a href="#tools"><span>🧰</span>الأدوات</a><a href="#saved"><span>💾</span>المحفوظات</a><a href="#more"><span>☰</span>المزيد</a></nav>
 <script src="news.js"></script>
+<script src="geo.js"></script>
 <script src="calc.js"></script>
 <script src="pumps.js"></script>
+<script src="gears.js"></script>
 <script src="sim.js"></script>
+<script src="view3d.js"></script>
 <script src="app.js"></script>
+<script src="admin.js"></script>
 <script src="scene.js"></script>
 <script>App.start()</script>
 </body></html>

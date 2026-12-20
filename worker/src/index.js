@@ -2,7 +2,7 @@
 const REPO = 'makanona-team/warsha';
 const apk = (name) => `https://github.com/${REPO}/releases/download/v${name}/warsha.apk`;
 const LABELS = {
-  telemetry: 'استقبال الإحصائيات والأعطال', tool_drive: 'نقل الحركة', tool_shaft: 'الأعمدة والعزوم', tool_key: 'الخوابير', tool_bearing: 'عمر البيرنغ',
+  telemetry: 'استقبال الإحصائيات والأعطال', view3d: 'العرض ثلاثي الأبعاد', tool_drive: 'نقل الحركة', tool_gear: 'تصميم المسننات', tool_gfind: 'التعرف على مسنن', tool_gcut: 'ورقة تصنيع مسنن', tool_shaft: 'الأعمدة والعزوم', tool_key: 'الخوابير', tool_bearing: 'عمر البيرنغ',
   tool_tdh: 'الرفع الكلي', tool_ppow: 'قدرة المضخة', tool_npsh: 'التكهف', tool_popt: 'نقطة التشغيل', tool_paff: 'تغيير السرعة أو المروحة', tool_ptest: 'فحص استلام مضخة', tool_motor: 'محرك المضخة', tool_cable: 'كابل المحرك', tool_energy: 'كلفة الضخ',
   tool_fits: 'التوافقات', tool_bend: 'ثني الصاج', tool_vernier: 'محاكي القدمة', tool_micro: 'محاكي الميكرومتر',
 };
@@ -38,7 +38,7 @@ export default {
     }
     if (p === '/ping' && m === 'POST') {
       const b = await body(req, 8000); if (!b || !/^[\w-]{8,40}$/.test(b.id || '')) return json({ ok: false }, 400);
-      const use = {}; Object.entries(b.use && typeof b.use === 'object' ? b.use : {}).slice(0, 32).forEach(([k, n]) => { if (/^\w{2,14}$/.test(k) && Number.isFinite(n)) use[k] = Math.min(n | 0, 99999); });
+      const use = {}; let sz = 0; Object.entries(b.use && typeof b.use === 'object' ? b.use : {}).filter(([k, n]) => /^\w{2,14}$/.test(k) && Number.isFinite(n)).sort((x, y) => y[1] - x[1]).some(([k, n]) => { n = Math.min(n | 0, 99999); sz += k.length + String(n).length + 4; if (sz > 720) return true; use[k] = n; }); // حد بيانات KV 1024 بايت
       await env.KV.put('dev:' + b.id, '1', { metadata: { vc: b.vc | 0, vn: clip(b.vn, 12), model: clip(b.model, 40), a: clip(b.android, 6), f: +b.first || Date.now(), ts: Date.now(), ad: b.admin ? 1 : 0, rt: b.root ? 1 : 0, use }, expirationTtl: 180 * DAY });
       return json({ ok: true });
     }
@@ -65,7 +65,7 @@ export default {
     if (a === 'check') return json({ ok: true });
     if (a === 'state' && m === 'GET') {
       const [c, rel, cand, hist, ann, fixes, devices, crashes, dls] = await Promise.all([config(env), get(env, 'release', {}), get(env, 'candidate', {}), get(env, 'history', []), get(env, 'ann', []), get(env, 'fixes', {}), listAll(env, 'dev:'), listAll(env, 'crash:'), listAll(env, 'dl:')]);
-      return json({ config: c, release: rel, candidate: cand, history: hist, ann, fixes, devices, crashes, downloads: dls, labels: LABELS, repo: REPO, tg: !!(env.TG_TOKEN && env.TG_CHAT) });
+      return json({ config: c, release: rel, candidate: cand, history: hist, ann, fixes, devices, crashes, downloads: dls, labels: LABELS, origin: url.origin, repo: REPO, tg: !!(env.TG_TOKEN && env.TG_CHAT) });
     }
     if (a === 'crash' && m === 'GET') { const k = url.searchParams.get('key') || ''; return k.startsWith('crash:') ? json({ trace: await env.KV.get(k) }) : json({ error: 'bad key' }, 400); }
     const b = m === 'POST' ? await body(req, 20000) : null; if (!b) return json({ error: 'طلب غير صالح' }, 400);
@@ -111,7 +111,7 @@ input,textarea{width:100%;padding:10px;border-radius:12px;border:1px solid var(-
 <script>
 let K='',S;try{K=localStorage.getItem('wk')||''}catch(e){}
 const $=i=>document.getElementById(i),e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),d=t=>t?new Date(t).toLocaleString('ar-SY-u-nu-latn',{dateStyle:'medium',timeStyle:'short'}):'';
-const NM={tdh:'الرفع الكلي',ppow:'قدرة المضخة',npsh:'التكهف',popt:'نقطة التشغيل',paff:'تغيير السرعة',ptest:'فحص استلام',motor:'محرك المضخة',cable:'الكابل',energy:'كلفة الضخ',drive:'نقل الحركة',shaft:'الأعمدة',key:'الخوابير',bearing:'البيرنغات',fits:'التوافقات',bend:'ثني الصاج',vernier:'القدمة',micro:'الميكرومتر',pdf:'تقارير PDF',exam_vernier:'اختبار القدمة',exam_micro:'اختبار الميكرومتر',gear:'المسننات',beam:'الجوائز',cam:'الكامات',road:'مسار التعلم'};
+const NM={tdh:'الرفع الكلي',ppow:'قدرة المضخة',npsh:'التكهف',popt:'نقطة التشغيل',paff:'تغيير السرعة',ptest:'فحص استلام',motor:'محرك المضخة',cable:'الكابل',energy:'كلفة الضخ',drive:'نقل الحركة',shaft:'الأعمدة',key:'الخوابير',bearing:'البيرنغات',fits:'التوافقات',bend:'ثني الصاج',vernier:'القدمة',micro:'الميكرومتر',pdf:'تقارير PDF',exam_vernier:'اختبار القدمة',exam_micro:'اختبار الميكرومتر',gear:'المسننات',gfind:'مسنن مكسور',gcut:'ورقة مسنن',v3:'فتح 3D',beam:'الجوائز',cam:'الكامات',road:'مسار التعلم',belt:'السيور',bolt:'البراغي واللحام',cutp:'التشغيل',pipe:'الأنابيب',hyd:'الهيدروليك',solar:'الطاقة الشمسية',hvac:'التكييف',lift:'الرفع',maint:'الصيانة',form:'نماذج الاستلام',pocket:'جيب المهندس',quiz:'أسئلة المقابلات',dict:'القاموس'};
 async function api(p,b){const r=await fetch('/admin/api/'+p,{method:b?'POST':'GET',headers:{'x-key':K,'content-type':'application/json'},body:b?JSON.stringify(b):undefined}),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j}
 const act=async(p,b)=>{try{await api(p,b);await load()}catch(x){alert(x.message)}};
 async function load(){try{S=await api('state')}catch(x){$('login').hidden=false;$('app').hidden=true;if(K)$('er').textContent=x.message;return}$('login').hidden=true;$('app').hidden=false;draw()}
@@ -125,7 +125,7 @@ $('days').innerHTML=[...Array(14)].map((_,i)=>{const q=new Date(now-i*day).toISO
 $('minv').value=S.config.minVersion;$('sw').innerHTML=Object.keys(S.labels).map(k=>'<label class="row"><span>'+S.labels[k]+'</span><input type="checkbox" data-sw="'+k+'" '+(S.config.switches[k]?'checked':'')+'></label>').join('');
 $('anns').innerHTML=S.ann.map(a=>'<div class="row"><div><b>'+e(a.title)+'</b><div class="s">'+e(a.body)+'<br>'+d(a.ts)+'</div></div><button class="r" data-ad="'+e(a.id)+'">حذف</button></div>').join('');
 const F=s=>{const f=S.fixes[s]||{};return typeof f==='string'?{t:f,m:''}:{t:f.t||'',m:f.m||'',c:f.c}},G={};S.crashes.forEach(c=>{const g=G[c.sig]=G[c.sig]||{n:0,ts:0,v:{}};g.n++;g.v[c.vn]=1;if(c.ts>g.ts){g.ts=c.ts;g.c=c}});$('cr').innerHTML=Object.entries(G).sort((a,b)=>b[1].ts-a[1].ts).map(([s,g])=>'<div style="border-bottom:1px solid var(--l);padding:8px 0"><b>'+g.n+'×</b> <span class="s">'+e(Object.keys(g.v).join('، '))+'، '+e(g.c.model)+'، '+d(g.ts)+'</span><pre>'+e(g.c.head)+'</pre><input data-fx="'+e(s)+'" placeholder="السبب والحل" value="'+e(F(s).t)+'"><input data-fm="'+e(s)+'" placeholder="رسالة تظهر للمستخدم (اختياري)" value="'+e(F(s).m)+'"><label class="row"><span>يحتاج تعديل كود</span><input type="checkbox" data-fc="'+e(s)+'" '+(F(s).c?'checked':'')+'></label><button class="g" data-sv="'+e(s)+'">حفظ الحل</button> <button class="g" data-cp="'+e(g.c.key)+'">نسخ التفاصيل</button> <button class="r" data-cd="'+e(s)+'">حذف</button></div>').join('')||'<p class="ok">لا توجد أعطال.</p>';
-$('ck').innerHTML=[[R.code>0,'إصدار منشور للمستخدمين'],[true,'الحد الأدنى للإصدار مفعّل'],[true,'الإعلانات والجرس'],[true,'مفاتيح إيقاف الأدوات'],[D.length>0,'وصلت إحصائيات من جهاز'],[S.history.length>0,'الإصدارات محفوظة للرجوع'],[!S.crashes.length,'لا أعطال مفتوحة'],[S.tg,'تنبيهات تلغرام (اختياري)']].map(x=>'<div class="row"><span>'+x[1]+'</span><b class="'+(x[0]?'ok':'bad')+'">'+(x[0]?'✓':'ناقص')+'</b></div>').join('')}
+$('ck').innerHTML=[[R.code>0,'إصدار منشور للمستخدمين'],[true,'الحد الأدنى للإصدار مفعّل'],[true,'الإعلانات والجرس'],[true,'مفاتيح إيقاف الأدوات'],[D.length>0,'وصلت إحصائيات من جهاز'],[S.history.length>0,'الإصدارات محفوظة للرجوع'],[!S.crashes.length,'لا أعطال مفتوحة']].map(x=>'<div class="row"><span>'+x[1]+'</span><b class="'+(x[0]?'ok':'bad')+'">'+(x[0]?'✓':'ناقص')+'</b></div>').join('')}
 $('in').onclick=()=>{K=$('key').value.trim();try{localStorage.setItem('wk',K)}catch(x){}load()};$('out').onclick=()=>{try{localStorage.removeItem('wk')}catch(x){}location.reload()};$('re').onclick=load;
 $('sc').onclick=()=>{const sw={};document.querySelectorAll('[data-sw]').forEach(i=>sw[i.dataset.sw]=i.checked);const v=+$('minv').value||0;if(v>S.config.minVersion&&!confirm('سيُجبر كل من نسخته أقدم من '+v+' على التحديث. متابعة؟'))return;act('config',{minVersion:v,switches:sw})};
 $('aa').onclick=()=>act('ann',{title:$('at').value,body:$('ab').value,url:$('au').value}).then(()=>{$('at').value=$('ab').value=$('au').value=''});

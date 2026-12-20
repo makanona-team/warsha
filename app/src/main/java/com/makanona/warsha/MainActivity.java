@@ -164,7 +164,18 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void update() { runOnUiThread(MainActivity.this::startUpdate); }
         @JavascriptInterface public void openApk() { runOnUiThread(() -> view(Updater.url())); }
         @JavascriptInterface public void openUrl(String u) { runOnUiThread(() -> view(u)); }
-        @JavascriptInterface public void openAdmin() { runOnUiThread(() -> view(Store.get("api", "") + "/admin")); }
+        /** طلبات لوحة التحكم داخل التطبيق. المفتاح يبقى هنا ولا تراه الصفحة. */
+        @JavascriptInterface public void api(String id, String path, String body) {
+            Remote.BG.execute(() -> {
+                int[] st = new int[1];
+                String t = null, a = Remote.base();
+                try {
+                    if (!a.isEmpty() && path.matches("[a-z-]+(\\?key=[\\w%:.-]+)?"))
+                        t = Remote.http(a + "/admin/api/" + path, body == null || body.isEmpty() ? null : new JSONObject(body), Store.get("adminKey", ""), st);
+                    send("api", new JSONObject().put("id", id).put("status", st[0]).put("body", t == null ? "" : t).toString());
+                } catch (Exception e) { send("api", "{\"id\":" + JSONObject.quote(id) + ",\"status\":0,\"body\":\"\"}"); }
+            });
+        }
         @JavascriptInterface public void print(String title) {
             runOnUiThread(() -> {
                 try {
@@ -209,9 +220,11 @@ public class MainActivity extends Activity {
             if (key.isEmpty()) { Store.set("adminKey", ""); refresh(true); return; }
             Remote.BG.execute(() -> {
                 String a = Remote.base();
-                boolean ok = !a.isEmpty() && Remote.http(a + "/admin/api/check", null, key) != null;
+                int[] st = new int[1];
+                if (!a.isEmpty()) Remote.http(a + "/admin/api/check", null, key, st);
+                boolean ok = st[0] == 200;
                 if (ok) { Store.set("adminKey", key); Store.num("pingAt", 0); String t = Remote.refresh(getApplicationContext(), true); if (t != null) send("config", t); }
-                send("admin", ok ? "ok" : "");
+                send("admin", ok ? "ok" : st[0] == 401 ? "bad" : "net");
             });
         }
     }

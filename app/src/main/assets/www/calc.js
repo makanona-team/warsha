@@ -78,6 +78,7 @@ const drive = {
       main: [['العزم الخارج', fmt(L.T), 'N·m', 'big'], ['السرعة الخارجة', fmt(L.n), 'rpm', 'big'], ['النسبة الكلية', fmt(i), ''], ['المردود الكلي', fmt(e * 100), '%'], ['القدرة الخارجة', fmt(L.P), 'kW'], ['العزم التصميمي مع معامل الخدمة', fmt(L.T * v.KA), 'N·m']],
       table: { h: ['العمود', 'rpm', 'N·m', 'قطر أولي mm'], r: sh.map((s, k) => [k ? k + 1 : 'المحرك', fmt(s.n), fmt(s.T), fmt(s.d, 3)]) },
       warn, steps, svg: svg(152, b, 'مخطط مراحل نقل الحركة'), raw: { sh, i, e },
+      next: v.st.map((s, k) => s.ty === 'gear' && s.i <= 10 && s.i >= .6 ? ['gear', `صمّم مسننات المرحلة ${k + 1}`, { pre: 'own', mode: 't', T: +sh[k].T.toFixed(2), n: +sh[k].n.toFixed(1), KA: v.KA, z1: 20, z2: Math.max(12, Math.round(20 * s.i)) }] : 0).filter(Boolean),
     };
   },
 };
@@ -212,7 +213,7 @@ const eqLoad = (Fr, Fa, C0, f0) => { if (!Fa) return { P: Fr, e: 0, X: 1, Y: 0 }
 const bearing = {
   id: 'bearing', icon: '🛞', name: 'عمر البيرنغ', desc: 'العمر L10h حسب ISO 281 واقتراح بيرنغ مناسب',
   fields: [
-    { k: 'b', l: 'البيرنغ', t: 'sel', o: BRG.map(b => [b.id, `${b.id}  (${b.d}×${b.D}×${b.B})`]).concat([['own', 'بيرنغ آخر، أدخل حمله']]), d: '6306' },
+    { k: 'b', l: 'البيرنغ', t: 'sel', o: BRG.map(b => [b.id, `\u2066${b.id}  (${b.d}×${b.D}×${b.B})\u2069`]).concat([['own', 'بيرنغ آخر، أدخل حمله']]), d: '6306' },
     { k: 'ty', l: 'النوع', t: 'sel', o: [['3', 'كريات'], ['r', 'أسطوانات (حمل قطري فقط)']], d: '3', show: v => v.b === 'own' },
     { k: 'C', l: 'الحمل الديناميكي C', u: 'kN', d: 20, min: 0, ex: 1, show: v => v.b === 'own' }, { k: 'C0', l: 'الحمل الستاتيكي C₀', u: 'kN', d: 11, min: 0, ex: 1, show: v => v.b === 'own' },
     { k: 'Fr', l: 'الحمل القطري', u: 'N', d: 2400, min: 0 }, { k: 'Fa', l: 'الحمل المحوري', u: 'N', d: 0, min: 0 }, { k: 'n', l: 'السرعة', u: 'rpm', d: 1450, min: 0, ex: 1 },
@@ -241,7 +242,7 @@ const bearing = {
       verdict: good ? ['ok', `${B.id} يحقق العمر المطلوب.`] : ['bad', alt ? `العمر أقل من المطلوب. جرّب ${alt.b.id} بنفس القطر الداخلي، عمره ${fmt(alt.h)} ساعة.` : `العمر أقل من المطلوب. تحتاج بيرنغ حمله C لا يقل عن ${fmt(need, 3)} kN.`],
       note: own ? 'L10h هو العمر الذي يبلغه 90% من البيرنغات.' : `قيم ${B.id}: C = ${B.C} kN و C₀ = ${B.C0} kN، وهي قيم كتالوج شائعة تختلف قليلاً بين الشركات. طابقها مع كتالوج بيرنغك.`,
       warn, steps: [['الحمل المكافئ', q.Y ? 'P = 0.56 · Fr + Y · Fa' : 'P = Fr', q.Y ? `0.56 × ${fmt(Fr)} + ${fmt(q.Y, 3)} × ${fmt(Fa)} = ${fmt(q.P)} N  (e = ${fmt(q.e, 2)})` : `${fmt(q.P)} N`], ['العمر بملايين الدورات', `L10 = (C / P)^${roller ? '10/3' : '3'}`, `(${fmt(B.C * 1000)} / ${fmt(q.P)})^${roller ? '3.33' : '3'} = ${fmt(q.L10)}`], ['العمر بالساعات', 'L10h = 10⁶ · L10 / (60 · n)', `10⁶ × ${fmt(q.L10)} / (60 × ${fmt(v.n)}) = ${fmt(q.h)} h`]],
-      svg: svg(176, g, 'البيرنغ والعمر المتوقع'), raw: { ...q, alt },
+      svg: svg(176, g, 'البيرنغ والعمر المتوقع'), raw: { ...q, alt, B: own ? null : B, roller, Fr: v.Fr, Fa: v.Fa, good },
     };
   },
 };
@@ -295,13 +296,13 @@ const fits = {
     // رسم مناطق السماح
     const all = [ES, EI, es, ei, 0], hi = Math.max(...all), lo = Math.min(...all), k = 120 / Math.max(hi - lo, 1), Y = u => 28 + (hi - u) * k;
     const bx = (x, a, b, c, n) => `<rect x="${x}" y="${Y(a).toFixed(1)}" width="74" height="${Math.max(2, (a - b) * k).toFixed(1)}" class="${c}"/>` + T(x + 37, Math.min(168, Math.max(20, (Y(a) + Y(b)) / 2 + 5)), n, { c: 'b' });
-    const lab = (x, a, b, an) => { let y1 = Y(a) + 4, y2 = Y(b) + 4; if (y2 - y1 < 14) { const m = (y1 + y2) / 2; y1 = m - 7; y2 = m + 7; } return T(x, y1, sgn(a, 1) || '0', { a: an }) + T(x, y2, sgn(b, 1) || '0', { a: an }); };
+    const lab = (x, a, b, an) => { let y1 = Y(a) + 4, y2 = Y(b) + 4; if (y2 - y1 < 14) { const m = (y1 + y2) / 2; y1 = m - 7; y2 = m + 7; } return (a ? T(x, y1, sgn(a, 1), { a: an }) : '') + (b ? T(x, y2, sgn(b, 1), { a: an }) : ''); }; // الصفر مكتوب مرة واحدة على خط الأساس
     const g = Ln(16, Y(0), 344, Y(0), 'cr') + T(16, Y(0) - 4, '0', { a: 'start' }) + bx(92, ES, EI, 'fh', v.H + v.Hg) + bx(194, es, ei, 'fs', v.s + v.sg) + lab(86, ES, EI, 'end') + lab(274, es, ei, 'start') + T(129, 182, 'الثقب', { ar: 1 }) + T(231, 182, 'العمود', { ar: 1 }) + T(344, 14, 'µm', { a: 'end' });
     return {
       main: [['التوافق', `Ø${fmt(D)} ${code}`, '', 'big'], ['نوعه', ty, '', 'big'], ['الثقب', `${f3(EI)} – ${f3(ES)}`, 'mm'], ['العمود', `${f3(ei)} – ${f3(es)}`, 'mm'], ...(max > 0 ? [[min >= 0 ? 'أكبر خلوص' : 'أكبر خلوص ممكن', fmt(max), 'µm']] : [['أصغر تداخل', fmt(-max), 'µm']]), ...(min >= 0 ? [['أصغر خلوص', fmt(min), 'µm']] : [['أكبر تداخل', fmt(-min), 'µm']]), ...(heat && ty === 'تداخل' ? [['تسخين القطعة الخارجية إلى', fmt(heat, 3), '°C']] : [])],
       verdict: ['info', ty === 'خلوص' ? 'يبقى فراغ دائماً: القطعة تدور أو تنزلق.' : ty === 'تداخل' ? 'العمود أكبر من الثقب دائماً: يحتاج كبساً أو تسخيناً.' : 'قد يخرج فراغ بسيط أو شد بسيط حسب القطعتين.'],
       note: v.adv !== 'own' && ADV[v.adv] ? `الاقتراح ${code}: ${ADV[v.adv][2]}.` + (v.adv === 'trans' ? ' الحلقة الداخلية للبيرنغ سماحها أدق من H7، فالشد الفعلي أكبر قليلاً من الظاهر.' : '') : '',
-      warn, steps, svg: svg(190, g, 'مناطق السماح للثقب والعمود'), raw: { ES, EI, es, ei, max, min },
+      warn, steps, svg: svg(190, g, 'مناطق السماح للثقب والعمود'), raw: { ES, EI, es, ei, max, min, D, code, hn: v.H + v.Hg, sn: v.s + v.sg },
     };
   },
 };
@@ -353,6 +354,7 @@ const num = s => { const q = digits(s); return /^-?(\d+\.?\d*|\.\d+)$/.test(q) ?
 const check = (f, raw) => { // يعيد [قيمة, خطأ]
   const x = num(raw); if (isNaN(x)) return [0, 'أدخل رقماً'];
   if (f.min != null && (f.ex && x <= f.min || f.minEx && x <= f.min || x < f.min)) return [x, f.ex || f.minEx ? `يجب أن يكون أكبر من ${f.min}` : `أقل قيمة ${f.min}`];
+  if (f.int && !Number.isInteger(x)) return [x, 'أدخل عدداً صحيحاً'];
   if (f.max != null && x > f.max) return [x, `أكبر قيمة ${f.max}`]; return [x, null];
 };
 const defaults = tool => { const v = {}; tool.fields.forEach(f => { v[f.k] = f.t === 'list' ? f.d.map(r => ({ ...r })) : f.d; }); return v; };
