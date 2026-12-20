@@ -72,7 +72,7 @@ jobs:
         run: |
           git fetch -q; API=$(git show origin/main:bootstrap.json | jq -r '.api // empty')
           [ -n "$API" ] || { echo "::warning::السيرفر غير منشور بعد"; exit 0; }
-          jq -n --argjson code "$VC" --arg name "$VN" --rawfile notes WHATSNEW.md '{code:$code,name:$name,notes:$notes}' > rel.json
+          jq -n --argjson code "$VC" --arg name "$VN" --rawfile notes WHATSNEW.md --rawfile dev DEVNOTES.md '{code:$code,name:$name,notes:$notes,dev:$dev}' > rel.json
           curl -sf -X POST -H "x-key: $K" -H "content-type: application/json" --data @rel.json "$API/admin/api/build" || echo "::warning::تعذّر إبلاغ السيرفر"
 
       - uses: actions/upload-artifact@v4

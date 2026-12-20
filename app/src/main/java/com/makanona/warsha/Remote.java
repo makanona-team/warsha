@@ -77,7 +77,7 @@ final class Remote {
     /** من خيط خلفي. null إذا فشل الاتصال. */
     static synchronized String refresh(Context c, boolean force) {
         long now = System.currentTimeMillis();
-        if (!force && now - Store.num("cfgAt") < 3 * 3600_000L) return config();
+        if (!force && now - Store.num("cfgAt") < 10 * 60_000L) return config();
         String a = base();
         if (a.isEmpty()) return null;
         String t = http(a + "/config?vc=" + BuildConfig.VERSION_CODE, null, Store.get("adminKey", ""));
@@ -90,7 +90,12 @@ final class Remote {
             if (now - Store.num("pingAt") > 20 * 3600_000L && http(a + "/ping", device(), null) != null) Store.num("pingAt", now);
             String cr = Store.get("crash", "");
             if (!cr.isEmpty()) try {
-                if (http(a + "/crash", device().put("trace", cr), null) != null) Store.set("crash", "");
+                String r = http(a + "/crash", device().put("trace", cr), null);
+                if (r != null) {
+                    Store.set("crash", "");
+                    String m = new JSONObject(r).optString("msg", "");
+                    if (!m.isEmpty()) MainActivity.send("fixmsg", m);
+                }
             } catch (Exception ignored) { }
         }
         return t;
@@ -101,10 +106,16 @@ final class Remote {
         try {
             o.put("id", Store.id()).put("vc", BuildConfig.VERSION_CODE).put("vn", BuildConfig.VERSION_NAME)
                     .put("model", App.model()).put("android", Build.VERSION.RELEASE).put("first", Store.num("first"))
-                    .put("admin", !Store.get("adminKey", "").isEmpty())
+                    .put("admin", !Store.get("adminKey", "").isEmpty()).put("root", rooted())
                     .put("use", new JSONObject(Store.get("use", "{}")));
         } catch (Exception ignored) { }
         return o;
+    }
+
+    private static boolean rooted() {
+        for (String p : new String[]{"/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su", "/data/adb/magisk"})
+            try { if (new java.io.File(p).exists()) return true; } catch (Exception ignored) { }
+        return false;
     }
 
     static void saveCrash(String s) {

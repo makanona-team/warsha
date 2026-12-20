@@ -12,7 +12,7 @@ h1,h2,h3{line-height:1.35;margin:0}bdi,.ltr{direction:ltr;unicode-bidi:isolate}[
 #gl{position:fixed;top:0;left:0;width:100%;height:100%;touch-action:pan-y;display:block}
 header{position:fixed;top:0;left:0;right:0;z-index:3;background:var(--bgt)}/* شبه معتمة عمداً كي لا يقص كروم أسفل المشهد */
 .bar{display:flex;align-items:center;gap:8px;padding:8px 16px 6px;max-width:1240px;margin:auto}
-.bar b{font-size:20px;flex:1;white-space:nowrap}.bar .dt{color:var(--mut);font-size:14px;white-space:nowrap}
+.bar b{font-size:20px;flex:1;white-space:nowrap}.hi{display:flex;align-items:center;gap:8px;padding:0 16px 6px;max-width:1240px;margin:auto;font-size:14px;line-height:1.5}.hi #hi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hi .dt{margin-inline-start:auto;color:var(--mut);white-space:nowrap}
 .ib{border:1px solid var(--line);background:var(--card);border-radius:12px;height:44px;min-width:44px;padding:0 10px;font-size:16px;position:relative;display:inline-grid;place-items:center;text-decoration:none;color:inherit}
 .ib i{position:absolute;top:-6px;right:-6px;background:var(--bad);color:var(--card);font:700 12px/20px sans-serif;min-width:20px;border-radius:10px;text-align:center}
 #nav{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 10px;scrollbar-width:none;max-width:1240px;margin:auto}#nav::-webkit-scrollbar{display:none}
@@ -29,7 +29,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:3;background:var(--bgt)}/* ش
 .go.alt{background:none;color:var(--blue)!important;border:1px solid var(--blue);margin-top:8px}.go.soon{background:var(--soonbg);color:var(--soon)!important}
 .acts{display:flex;gap:8px}.acts>*{flex:1;margin:0!important;padding:10px 6px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 10px}.grid button{border:1px solid var(--line);background:none;border-radius:12px;min-height:46px;padding:4px;font-size:13px;line-height:1.35}.grid button:last-child:nth-child(3n+1){grid-column:1/-1}
-@media(max-width:400px){.bar .dt{display:none}}
+@media(max-width:400px){.bar{gap:6px;padding-inline:12px}.bar b{font-size:17px}}
 @media(min-width:860px){#deck{left:max(24px,calc(50vw - 620px));left:auto;right:max(24px,calc(50vw - 620px));top:0;width:380px}#deck article{left:0;right:0;bottom:auto;top:50%;transform:translateY(-42%)}}
 /* الشريط السفلي */
 #tabs{position:fixed;z-index:4;left:0;right:0;bottom:0;height:64px;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center}
@@ -76,3 +76,5 @@ progress{width:100%;height:12px}
 .spin{animation:spin 2.2s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media print{.spin{animation:none}}
 .nx{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.nx button{flex:1 1 auto;min-height:44px;border:1px solid var(--blue);color:var(--blue);background:none;border-radius:12px;padding:6px 12px;font-size:15px}
 .grid button:last-child:nth-child(3n+2){grid-column:span 2}
+.bar .ib{height:50px;min-width:52px;padding:2px 4px;font-size:12px;line-height:1.3;align-content:center;font-family:inherit;color:var(--mut)}.bar .ib span{font-size:20px;line-height:1.2;display:block;text-align:center}.ib.on{border-color:var(--blue);color:var(--blue);font-weight:700}.ib.busy span{animation:spin 1s linear infinite}
+.by{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 0!important}.by b{color:var(--ink)}

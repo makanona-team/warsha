@@ -2,7 +2,7 @@
 import sys,json
 from playwright.sync_api import sync_playwright
 out=sys.argv[1]; W=int(sys.argv[2]) if len(sys.argv)>2 else 390; dark=len(sys.argv)>3
-MOCK='''window.calls=[];window.Native=new Proxy({info:()=>JSON.stringify({vc:1,vn:"1.0",night:matchMedia("(prefers-color-scheme:dark)").matches}),config:()=>"{}",batteryOk:()=>false,notifOk:()=>true,isAdmin:()=>false},{get:(t,k)=>t[k]||((...a)=>{calls.push([k,...a])})});'''
+MOCK='''window.calls=[];window.Native=new Proxy({info:()=>JSON.stringify({vc:1,vn:"1.0",night:matchMedia("(prefers-color-scheme:dark)").matches}),config:()=>"{}",batteryOk:()=>false,notifOk:()=>true,isAdmin:()=>!!window.ADM},{get:(t,k)=>t[k]||((...a)=>{calls.push([k,...a])})});'''
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     c=b.new_context(viewport={'width':W,'height':800},color_scheme='dark' if dark else 'light',reduced_motion='reduce',has_touch=True,is_mobile=True)
@@ -15,6 +15,7 @@ with sync_playwright() as p:
         pg.screenshot(path=f'{out}/{n}.png',full_page=full)
     def nav(h): pg.evaluate('h=>{location.hash=h}',h); pg.wait_for_timeout(250)
     shot('00home',False)
+    pg.click('#sync'); assert pg.evaluate("calls.some(c=>c[0]=='refresh'&&c[1]===true)"); pg.evaluate('App.onNative("checked","ok")'); assert 'هي الأحدث' in pg.inner_text('#toast'); assert 'فراس الموسى' in pg.inner_text('#deck'); pg.wait_for_timeout(2900)
     for i in (3,8,9): pg.evaluate('i=>__dbg.set(i,4)',i); pg.wait_for_timeout(600); shot(f'0{i}scene',False)
     nav('tools'); shot('10tools')
     for t in 'drive shaft key bearing fits bend tdh ppow npsh popt paff ptest motor cable energy'.split():
@@ -40,8 +41,8 @@ with sync_playwright() as p:
         pg.wait_for_timeout(100); assert 'نتيجة الاختبار' in pg.inner_text('#dlg'); pg.click('#dlg .go')
     nav('more'); shot('60more'); nav('report')
     cfg={'latestVersion':2,'latestName':'1.1','minVersion':0,'whatsNew':'تحسينات','announcements':[{'id':'a','title':'أهلاً','body':'نص <script>','ts':1790000000000,'url':'https://x.y'}],'switches':{'tool_key':False}}
-    pg.evaluate('c=>App.onNative("config",JSON.stringify(c))',cfg); nav('home'); pg.wait_for_timeout(400); shot('70update',False); assert pg.is_visible('#up') and pg.inner_text('#unread')=='1'
-    nav('tools'); assert 'الخوابير' not in pg.inner_text('#view'); nav('t-key'); assert 'متوقفة' in pg.inner_text('#view'); nav('news'); shot('71news'); assert not pg.is_visible('#unread')
+    pg.evaluate('c=>App.onNative("config",JSON.stringify(c))',cfg); nav('home'); pg.wait_for_timeout(400); shot('70update',False); assert pg.is_visible('#up') and pg.inner_text('#unread')=='2' and pg.is_visible('#updot'); pg.click('#sync'); assert pg.evaluate("calls.some(c=>c[0]=='update')"); pg.evaluate('calls.length=0')
+    nav('tools'); assert 'الخوابير' not in pg.inner_text('#view'); nav('t-key'); assert 'متوقفة' in pg.inner_text('#view'); nav('news'); shot('71news'); assert 'متوفر إصدار 1.1' in pg.inner_text('#view'); pg.evaluate('window.ADM=1'); nav('more'); pg.click('#mw'); assert 'للمطوّر' in pg.inner_text('#dlg'); pg.click('#dlg .go'); pg.evaluate('window.ADM=0'); pg.fill('#pn','فراس'); pg.click('#mg'); assert 'يومين' in pg.inner_text('#dlg'); pg.evaluate('App.back()'); nav('home'); assert 'مرحباً فراس' in pg.inner_text('#hi')
     cfg['minVersion']=2; pg.evaluate('c=>App.onNative("config",JSON.stringify(c))',cfg); assert pg.is_visible('#dlg'); pg.evaluate("App.back()"); nav('tools'); assert pg.is_visible('#dlg'); shot('72force',False)
     pg.click('#dlg .go'); assert pg.evaluate("calls.some(c=>c[0]=='update')"); pg.evaluate('App.onNative("dl","40")'); pg.evaluate('App.onNative("dlfail","x")'); pg.click('text=إغلاق'); pg.wait_for_timeout(100); assert pg.is_visible('#dlg')
     print('أخطاء:',[e for e in errs]); b.close()

@@ -24,7 +24,7 @@ const S=[
 const N=S.length,TAB=64;let live=true;
 $('nav').innerHTML=S.map((s,i)=>`<button data-go="${i}">${s.n}</button>`).join('');
 $('steps').innerHTML=S.map(()=>'<section></section>').join('');
-$('deck').innerHTML=S.map((s,i)=>i==0?`<article><h1>${s.h}</h1><p>${s.p}</p><button class="go" data-go="1">ابدأ الجولة</button><a class="go alt" href="#tools">🧰 كل الأدوات</a></article>`
+$('deck').innerHTML=S.map((s,i)=>i==0?`<article><h1>${s.h}</h1><p>${s.p}</p><button class="go" data-go="1">ابدأ الجولة</button><a class="go alt" href="#tools">🧰 كل الأدوات</a><p class="by">تجهيز: <b>${NEWS.by}</b></p></article>`
 :i==N-1?`<article><h2>${s.h}</h2><div class="grid">${S.slice(1,-1).map((q,k)=>`<button data-go="${k+1}">${q.n}</button>`).join('')}</div><a class="go" href="#tools">🧰 كل الأدوات</a></article>`
 :`<article><h2>${s.h}</h2><p>${s.p}</p><div class="acts">${s.v.map(App.cardBtn).join('')}</div></article>`).join('');
 const cards=[...$('deck').children],navB=[...$('nav').children];
@@ -250,7 +250,7 @@ let drag=null;cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.client
 addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;drag.m=Math.max(drag.m,Math.hypot(d,e.clientY-drag.y));if(drag.m>6){yawT=cl(drag.u-d/vw*2.6,-1.3,1.3);dirty=3}});
 addEventListener('pointerup',e=>{if(drag&&drag.m<=8&&e.target==cv)pick(e.clientX,e.clientY);drag=null});addEventListener('pointercancel',()=>{drag=null});
 let last=-1,pos=0,V,eye,w8={};
-const setRun=r=>{run=r;$('pause').textContent=run?'⏸️':'▶️';$('pause').setAttribute('aria-label',run?'إيقاف الحركة':'تشغيل الحركة');dirty=3};setRun(run);$('pause').onclick=()=>setRun(!run);
+const setRun=r=>{run=r;$('pause').innerHTML=run?'<span>⏸️</span>إيقاف':'<span>▶️</span>تشغيل';$('pause').setAttribute('aria-label',run?'إيقاف الحركة':'تشغيل الحركة');dirty=3};setRun(run);$('pause').onclick=()=>setRun(!run);
 const camera=()=>{const p=cl(scrollY/secH,0,N-1),i=Math.min(N-2,Math.floor(p)),e=sm(.12,.88,p-i),a=S[i],b=S[i+1];pos=i+e;
  const near=Math.round(pos);if(near!=last){last=near;yawT=0;navB.forEach((q,k)=>{q.setAttribute('aria-current',k==near)});const q=navB[near],nv=$('nav');nv.scrollTo({left:q.offsetLeft-nv.clientWidth/2+q.offsetWidth/2,behavior:calm.matches?'auto':'smooth'})}
  cards.forEach((c,k)=>{const o=1-cl(Math.abs(pos-k)*2.6);c.style.opacity=o;c.classList.toggle('on',o>.02);c.inert=o<.5});

@@ -57,5 +57,5 @@ jobs:
         run: |
           VN=$(grep -oP "versionName '\K[^']+" app/build.gradle); VC=$(grep -oP 'versionCode \K\d+' app/build.gradle)
           gh release view "v$VN" >/dev/null 2>&1 || exit 0
-          jq -n --argjson code "$VC" --arg name "$VN" --rawfile notes WHATSNEW.md '{code:$code,name:$name,notes:$notes}' > rel.json
+          jq -n --argjson code "$VC" --arg name "$VN" --rawfile notes WHATSNEW.md --rawfile dev DEVNOTES.md '{code:$code,name:$name,notes:$notes,dev:$dev}' > rel.json
           sleep 8; curl -sf -X POST -H "x-key: $K" -H "content-type: application/json" --data @rel.json "$URL/admin/api/build" || echo "::warning::سجّل الإصدار بإعادة تشغيل Deploy server"

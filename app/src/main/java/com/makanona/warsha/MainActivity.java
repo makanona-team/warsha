@@ -150,12 +150,13 @@ public class MainActivity extends Activity {
     /** ما تستدعيه الصفحة. يعمل على خيط خلفي، لذلك نرجع إلى خيط الواجهة عند اللزوم. */
     private class Bridge {
         @JavascriptInterface public String info() {
-            try { return new JSONObject().put("vc", BuildConfig.VERSION_CODE).put("vn", BuildConfig.VERSION_NAME).put("night", night()).toString(); } catch (Exception e) { return "{}"; }
+            try { return new JSONObject().put("vc", BuildConfig.VERSION_CODE).put("vn", BuildConfig.VERSION_NAME).put("night", night()).put("cfgAt", Store.num("cfgAt")).toString(); } catch (Exception e) { return "{}"; }
         }
         @JavascriptInterface public String config() { return Remote.config(); }
         @JavascriptInterface public void refresh(boolean force) {
             Remote.BG.execute(() -> {
                 String t = Remote.refresh(getApplicationContext(), force);
+                send("cfgAt", String.valueOf(Store.num("cfgAt")));
                 if (t != null) send("config", t);
                 if (force) send("checked", t != null ? "ok" : "");
             });
