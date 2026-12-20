@@ -82,12 +82,12 @@ const init = () => {
 const free = () => { const seen = new Set(); parts.forEach(q => { if (seen.has(q.vao)) return; seen.add(q.vao); gl.deleteVertexArray(q.vao); gl.deleteBuffer(q.buf); }); parts = []; };
 const build = () => {
   free(); M = models[id](raw); let last = null;
-  M.P.forEach(([g, col, o]) => { const q = { col, metal: .2, ...o }; if (o.same) Object.assign(q, { vao: last.vao, buf: last.buf, n: last.n }); else { q.vao = gl.createVertexArray(); q.buf = gl.createBuffer(); gl.bindVertexArray(q.vao); gl.bindBuffer(gl.ARRAY_BUFFER, q.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); q.n = g.length / 6; } last = q; parts.push(q); });
+  M.P.forEach(([g, col, o = {}]) => { const q = { col, metal: .2, ...o }; if (o.same) Object.assign(q, { vao: last.vao, buf: last.buf, n: last.n }); else { q.vao = gl.createVertexArray(); q.buf = gl.createBuffer(); gl.bindVertexArray(q.vao); gl.bindBuffer(gl.ARRAY_BUFFER, q.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); q.n = g.length / 6; } last = q; parts.push(q); });
   labs.innerHTML = ''; M.L.forEach(l => { const e = document.createElement('div'); e.innerHTML = l[1]; labs.append(e); l.el = e; }); cap.textContent = M.cap || ''; buttons(); dirty = 3;
 };
 const buttons = () => {
   const b = (k, t, p) => `<button data-v3="${k}" ${p == null ? '' : `aria-pressed="${p}"`}>${t}</button>`;
-  bar.innerHTML = (M.st ? `<div class="seg">${M.st.map((s, i) => `<button data-st="${i}" aria-pressed="${S.st === i}"><bdi dir="rtl">${s}</bdi></button>`).join('')}</div>` : '') + `<div class="v3b">${M.mo ? b('run', run ? '⏸️ إيقاف' : '▶️ تشغيل') : ''}${M.ex ? b('ex', '🧩 ' + M.ex, !!S.E) : ''}${M.cut ? b('cut', '✂️ قطع', S.cut) : ''}${M.near ? b('zoom', '🔍 الأسنان', !!zoomT) : ''}${b('home', '↺ الوضع')}${b('big', '⛶ تكبير', box2.classList.contains('tall'))}</div>`;
+  bar.innerHTML = (M.st ? `<div class="seg">${M.st.map((s, i) => `<button data-st="${i}" aria-pressed="${S.st === i}"><bdi dir="rtl">${s}</bdi></button>`).join('')}</div>` : '') + `<div class="v3b">${M.mo ? b('run', run ? '⏸️ إيقاف' : '▶️ تشغيل') : ''}${M.ex ? b('ex', '🧩 ' + M.ex, !!S.E) : ''}${M.cut ? b('cut', '✂️ قطع', S.cut) : ''}${M.near ? b('zoom', '🔍 ' + (M.nz || 'الأسنان'), !!zoomT) : ''}${b('home', '↺ الوضع')}${b('big', '⛶ تكبير', box2.classList.contains('tall'))}</div>`;
 };
 const home = () => { yaw = M.yaw || 0; el = M.el || .2; zm = 1; dirty = 3; };
 const frame = () => {
@@ -96,12 +96,12 @@ const frame = () => {
   eye = [c[0] + d * sin(yaw) * cos(el), c[1] + d * sin(el), c[2] + d * cos(yaw) * cos(el)]; const a = Math.max(d * .02, d - ext_), z = d + ext_; V = mul([1 / tf / asp, 0, 0, 0, 0, 1 / tf, 0, 0, 0, 0, -(z + a) / (z - a), -1, 0, 0, -2 * z * a / (z - a), 0], look(eye, c));
   gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.useProgram(pr.p); gl.uniformMatrix4fv(pr.V, false, V); gl.uniform3fv(pr.eye, eye);
   const go = (q, al) => { gl.uniformMatrix4fv(pr.M, false, q.m ? q.m() : I()); gl.uniform3fv(pr.col, q.col.call ? q.col() : q.col); gl.uniform1f(pr.metal, q.metal); gl.uniform1f(pr.flat_, q.flat ? 1 : 0); gl.uniform1f(pr.al, al); gl.bindVertexArray(q.vao); gl.drawArrays(gl.TRIANGLES, 0, q.n); };
-  gl.disable(gl.BLEND); parts.forEach(q => { if (!q.flat) go(q, 1); }); gl.disable(gl.DEPTH_TEST); parts.forEach(q => { const k = q.a ? cl(q.a()) : 1; if (q.flat && k > .5) go(q, 1); });
+  gl.disable(gl.BLEND); parts.forEach(q => { if (!q.flat) go(q, 1); }); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); parts.forEach(q => { const k = q.a ? cl(q.a()) : 1; if (q.flat && k > .02) go(q, k * (q.al || 1)); });
   M.L.forEach(l => { const p = l[0](), q = [0, 1, 3].map(r => V[r] * p[0] + V[4 + r] * p[1] + V[8 + r] * p[2] + V[12 + r]), k = l[2] ? cl(l[2]()) : 1, e = l.el, hw = e.offsetWidth / 2, hh = e.offsetHeight / 2, x = (q[0] / q[2] * .5 + .5) * w, y = (.5 - q[1] / q[2] * .5) * h; e.style.opacity = k; e.style.transform = `translate(${cl(x, hw + 4, w - hw - 4) - hw}px,${cl(y, hh + 2, h - hh - 2) - hh}px)`; });
 };
 const loop = now => {
   raf = 0; if (!on) return; if (!cv.isConnected) { stop(); return; } const raw_ = (now - pt) / 1000, dt = Math.min(.05, raw_); pt = now;
-  if (run && M.mo) S.t += dt; for (const [k, t] of [['e', S.E], ['zoom', zoomT]]) { const g = t - S[k]; if (Math.abs(g) > .002) { S[k] += g * Math.min(1, dt * 5); dirty = 2; } else if (g) { S[k] = t; dirty = 2; } }
+  if (run && M.mo) S.t += dt; for (const [k, t] of [['e', S.E], ['zoom', zoomT]]) { const g = t - S[k]; if (Math.abs(g) > .002) { S[k] += g * Math.min(1, dt * 5); dirty = 2; if (k === 'e' && M.dyn) build(); } else if (g) { S[k] = t; dirty = 2; if (k === 'e' && M.dyn) build(); } }
   const b = cv.getBoundingClientRect(), vis = b.bottom > 0 && b.top < innerHeight; if (vis && (run && M.mo || dirty > 0)) { frame(); dirty--; if (run && M.mo && raw_ < .5) { acc += raw_; n++; if (acc > 1.5) { if (n / acc < 36 && dpr > 1) dpr = Math.max(1, dpr - .4); acc = n = 0; } } } raf = requestAnimationFrame(loop);
 };
 const stop = () => { on = false; if (raf) cancelAnimationFrame(raf); raf = 0; };
@@ -110,6 +110,7 @@ const click = e => {
   if (k === 'run') run = !run; else if (k === 'ex') S.E = S.E ? 0 : 1; else if (k === 'cut') { S.cut = !S.cut; build(); } else if (k === 'zoom') { zoomT = zoomT ? 0 : 1; zm = 1; } else if (k === 'home') { S.E = 0; zoomT = 0; home(); } else if (k === 'big') box2.classList.toggle('tall'); buttons(); dirty = 4;
 };
 const api = {
+  _h: { part, dim, S, ZR, f, OK, BAD, GLASS }, add: (i, fn) => { models[i] = fn; },
   has: i => !!models[i] && !fail && typeof WebGL2RenderingContext !== 'undefined',
   mount(elm, i, r) {
     if (!gl && !init()) return false; stop(); const fresh = id !== i; id = i; raw = r; if (fresh) Object.assign(S, { e: 0, E: 0, cut: true, st: 0, zoom: 0 }), zoomT = 0;

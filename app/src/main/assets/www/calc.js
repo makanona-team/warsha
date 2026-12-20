@@ -168,7 +168,7 @@ const shaft = {
       main: [['عامل الأمان للقطر ' + fmt(v.d) + ' مم', fmt(n, 3), '', n >= v.nd ? 'big ok' : n >= 1 ? 'big warn' : 'big bad'], ['أصغر قطر آمن', fmt(Math.ceil(dmin * 10) / 10, 4), 'mm', 'big'], ['أمان التعب', fmt(c.nf, 3), ''], ['أمان الخضوع', fmt(c.ny, 3), ''], ['رد الفعل A', fmt(RA), 'N'], ['رد الفعل B', fmt(RB), 'N'], ['أكبر انحناء', fmt(Mx / 1000), 'N·m'], ['أكبر سهم', fmt(def, 3), 'mm']],
       verdict: n >= v.nd ? ['ok', `القطر ${fmt(v.d)} مم آمن للمطلوب.`] : n >= 1 ? ['warn', `يتحمل، لكن أمانه أقل من المطلوب. استخدم ${fmt(Math.ceil(dmin))} مم أو أكثر.`] : ['bad', `القطر غير كافٍ وسينكسر بالتعب أو يتشوه. استخدم ${fmt(Math.ceil(dmin))} مم أو أكثر.`],
       note: 'الحساب لعمود دوّار بقطر واحد وفتل ثابت. القوى المحورية غير محسوبة.',
-      warn, steps, svg: svg(238, b, 'مخطط القوى وعزم الانحناء والفتل'), raw: { c, dmin, RA, RB, def, n, Mx },
+      warn, steps, svg: svg(238, b, 'مخطط القوى وعزم الانحناء والفتل'), raw: { c, dmin, RA, RB, def, n, Mx, pts: xs.map(x => [x, M(x)]) },
     };
   },
 };
@@ -200,7 +200,7 @@ const key = {
       main: [['مقاس الخابور', `${b}×${h}×${fmt(v.L)}`, 'mm', 'big'], ['عامل الأمان', fmt(n, 3), '', n >= v.nd ? 'big ok' : n >= 1 ? 'big warn' : 'big bad'], ['ضغط السطح', fmt(p), 'MPa'], ['إجهاد القص', fmt(tau), 'MPa'], ['عمق المجرى في العمود t₁', t1, 'mm'], ['عمق المجرى في السرة t₂', t2, 'mm'], ['أقصر طول قياسي كافٍ', std || '—', std ? 'mm' : '']],
       verdict: n >= v.nd ? ['ok', 'الخابور كافٍ.'] : ['bad', std ? `الخابور قصير على هذا العزم. استخدم طول ${std} مم أو أكثر.` : 'لا يكفي خابور واحد. كبّر العمود أو استخدم خابورين.'],
       warn, steps: [['الطول الفعّال', v.form === 'A' ? 'lt = L − b' : 'lt = L', `${fmt(lt)} mm`], ['العزم التصميمي', 'T·KA', `${fmt(v.T)} × ${fmt(v.KA)} = ${fmt(T_ / 1000)} N·m`], ['ضغط السطح', 'p = 2T / (d · (h − t₁) · lt)', `2 × ${fmt(T_)} / (${fmt(v.d)} × ${fmt(h - t1)} × ${fmt(lt)}) = ${fmt(p)} MPa`], ['المسموح', 'p ≤ 0.9 · Re', `${fmt(pa)} MPa  →  n = ${fmt(np, 3)}`], ['القص', 'τ = 2T / (d · b · lt)', `${fmt(tau)} MPa ≤ 0.577·Re = ${fmt(ta)}  →  n = ${fmt(nt, 3)}`]],
-      svg: svg(184, g, 'مقطع العمود والخابور'), raw: { p, tau, n, b, h },
+      svg: svg(184, g, 'مقطع العمود والخابور'), raw: { p, tau, n, b, h, t1, t2 },
     };
   },
 };
@@ -366,7 +366,7 @@ const run = (tool, raw) => { // يفحص ثم يحسب
     const [x, e] = check(f, raw[f.k]); v[f.k] = x; if (e) errs[f.k] = e;
   });
   if (Object.keys(errs).length) return { errs };
-  try { return tool.calc(v); } catch (e) { if (e.user) return { error: e.message }; throw e; }
+  try { const o = tool.calc(v); if (o.raw) o.raw.v = v; return o; } catch (e) { if (e.user) return { error: e.message }; throw e; }
 };
 const api = { _h: { fail, fmt, T, Ln, svg, arrowV, dimH }, tools: [drive, shaft, key, bearing, fits, bend], run, defaults, fmt, num, _: { goodman, yieldN, endur, beam, deflect, holeTol, shaftTol, eqLoad, Kauto, BRG } };
 if (typeof module !== 'undefined') module.exports = api; else root.Calc = api;
