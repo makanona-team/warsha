@@ -15,9 +15,9 @@ with sync_playwright() as p:
         pg.screenshot(path=f'{out}/{n}.png',full_page=full)
     def nav(h): pg.evaluate('h=>{location.hash=h}',h); pg.wait_for_timeout(250)
     shot('00home',False)
-    for i in (3,4,8): pg.evaluate('i=>__dbg.set(i,4)',i); pg.wait_for_timeout(600); shot(f'0{i}scene',False)
+    for i in (3,8,9): pg.evaluate('i=>__dbg.set(i,4)',i); pg.wait_for_timeout(600); shot(f'0{i}scene',False)
     nav('tools'); shot('10tools')
-    for t in 'drive shaft key bearing fits bend'.split():
+    for t in 'drive shaft key bearing fits bend tdh ppow npsh popt paff ptest motor cable energy'.split():
         nav('t-'+t); shot('20'+t)
         pg.click('#r2 summary'); pg.click('#rp'); pg.wait_for_timeout(200); shot('30rep-'+t); nav('t-'+t)
     # إدخال خاطئ ثم عربي
@@ -27,6 +27,9 @@ with sync_playwright() as p:
     nav('saved'); shot('40saved'); pg.click('[data-o]'); pg.wait_for_timeout(200); assert pg.input_value('#f-P')=='٧٫٥'
     nav('t-fits'); pg.select_option('#f-adv','press'); assert 'H7/p6' in pg.inner_text('#r1'); pg.select_option('#f-s','n'); assert pg.input_value('#f-adv')=='own'
     nav('t-bend'); pg.select_option('#f-pr','hat'); assert pg.locator('.it').count()==5; pg.fill('#f-lg-0-l','30'); assert pg.input_value('#f-pr')=='own'
+    nav('t-tdh'); pg.fill('#f-Q','60'); H=pg.inner_text('#r1 .big strong').split()[0]; pg.click('[data-nx="0"]'); pg.wait_for_timeout(250); assert pg.input_value('#f-Q')=='60' and abs(float(pg.input_value('#f-H'))-float(H))<.1; pg.click('[data-nx="0"]'); pg.wait_for_timeout(250); assert pg.evaluate('location.hash')=='#t-motor'; pg.click('[data-nx="0"]'); pg.wait_for_timeout(250); assert pg.evaluate('location.hash')=='#t-cable'
+    nav('t-popt'); pg.select_option('#f-arr','p'); assert 'ضعف' in pg.inner_text('#r1'); pg.click('[data-del="pt.3"]'); assert pg.locator('.it').count()==3
+    nav('t-npsh'); pg.fill('#f-z','-9'); assert 'ستتكهف' in pg.inner_text('#r1'); shot('21npsh-bad')
     for t in ('vernier','micro'):
         nav('t-'+t); shot('50'+t)
         pg.click('[data-v=hard]'); pg.fill('#ans','3'); pg.click('#ck'); pg.wait_for_timeout(100); shot('51'+t+'-ans'); pg.click('#nx')

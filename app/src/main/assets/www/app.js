@@ -22,7 +22,7 @@ const enabled = t => on('tool_' + t.id);
 const open = u => { if (N) N.openUrl(u); else window.open(u, '_blank'); };
 const vib = ms => { if (N) try { N.vibrate(ms); } catch (e) {} };
 const vote = id => { const v = store.get('votes', {}); if (!v[id]) { v[id] = 1; store.set('votes', v); use('want_' + id); } toast('سُجّل طلبك، وهذا يحدد ما نبنيه أولاً.'); };
-const cardBtn = id => id[0] === '~' ? `<button class="go soon" data-vote="${id.slice(1)}">⏳ قريباً، أريدها</button>` : `<a class="go" href="#t-${id}">${byId(id).icon} ${{ drive: 'افتح الحاسبة', shaft: 'الأعمدة', key: 'الخوابير', fits: 'التوافقات', bearing: 'البيرنغات', bend: 'افتح الحاسبة', vernier: 'القدمة', micro: 'الميكرومتر' }[id]}</a>`;
+const cardBtn = id => id[0] === '~' ? `<button class="go soon" data-vote="${id.slice(1)}">⏳ قريباً، أريدها</button>` : `<a class="go" href="#t-${id}">${byId(id).icon} ${{ drive: 'افتح الحاسبة', shaft: 'الأعمدة', key: 'الخوابير', fits: 'التوافقات', bearing: 'البيرنغات', bend: 'افتح الحاسبة', vernier: 'القدمة', micro: 'الميكرومتر', tdh: 'الرفع الكلي', motor: 'المحرك' }[id]}</a>`;
 document.addEventListener('click', e => { const v = e.target.closest('[data-vote]'); if (v) vote(v.dataset.vote); });
 
 /* ---------- المظهر ---------- */
@@ -39,7 +39,7 @@ const fieldHtml = (f, v, path, er) => {
 const resHtml = r => { // [مختصر أعلى، تفاصيل أسفل]
   if (r.errs) return ['<p class="v bad">أكمل الخانات المعلّمة بالأحمر لتظهر النتيجة.</p>', '']; if (r.error) return [`<p class="v bad">${esc(r.error)}</p>`, ''];
   const big = r.main.filter(m => (m[3] || '').startsWith('big')), small = r.main.filter(m => !(m[3] || '').startsWith('big'));
-  return [r.svg + `<div class="big">${big.map(m => `<div class="${m[3].slice(4)}"><span>${m[0]}</span><strong>${m[1]} <small>${/[\u0600-\u06ff]/.test(m[2]) ? `<bdi dir="rtl">${m[2]}</bdi>` : m[2]}</small></strong></div>`).join('')}</div>` + (r.verdict ? `<p class="v ${r.verdict[0]}">${r.verdict[1]}</p>` : '') + r.warn.map(w => `<p class="v warn">⚠️ ${w}</p>`).join(''),
+  return [r.svg + `<div class="big">${big.map(m => `<div class="${m[3].slice(4)}"><span>${m[0]}</span><strong>${m[1]} <small>${/[\u0600-\u06ff]/.test(m[2]) ? `<bdi dir="rtl">${m[2]}</bdi>` : m[2]}</small></strong></div>`).join('')}</div>` + (r.verdict ? `<p class="v ${r.verdict[0]}">${r.verdict[1]}</p>` : '') + r.warn.map(w => `<p class="v warn">⚠️ ${w}</p>`).join('') + (r.next ? `<div class="nx">${r.next.map((n, i) => enabled(byId(n[0])) ? `<button data-nx="${i}">${n[1]} ←</button>` : '').join('')}</div>` : ''),
     small.map(m => `<div class="kv"><span>${m[0]}</span><b${ar(m[2])}>${m[1]} ${m[2]}</b></div>`).join('') + tableHtml(r.table) + (r.note ? `<p class="s" style="margin-top:8px">${r.note}</p>` : '') + `<details><summary>🧮 خطوات الحساب</summary>${stepsHtml(r)}</details>`];
 };
 const ar = u => /[\u0600-\u06ff]/.test(u) ? ' style="direction:rtl"' : '';
@@ -66,6 +66,7 @@ const setP = (p, val) => { const q = p.split('.'), { t, v } = cur, f = t.fields.
 const calcView = t => {
   cur = { t, v: draft(t) };
   view.innerHTML = head(t.icon + ' ' + t.name, '#tools') + `<div class="c" id="r1" aria-live="polite"></div><div class="c" id="form"></div><div class="c" id="r2"></div><div class="row"><button class="go" id="rp" style="flex:2">📄 تقرير PDF</button><button class="b" id="sv">💾 حفظ</button><button class="b" id="rs">↺ البداية</button></div>`;
+  $('r1').onclick = e => { const b = e.target.closest('[data-nx]'); if (!b) return; const n = cur.r.next[b.dataset.nx], T = byId(n[0]), keep = cur.name; store.set('d-' + T.id, { ...draft(T), ...n[2] }); pendingName = keep || null; location.hash = 't-' + T.id; toast('انتقلت النتيجة إلى ' + T.name + '.'); };
   const F = $('form'); form(); recalc();
   F.oninput = e => { const p = e.target.dataset.p; if (!p || e.target.tagName === 'SELECT') return; const pr = cur.v.pr; setP(p, e.target.value); if (pr !== cur.v.pr) { const s = $('f-pr'); if (s) s.value = 'own'; } recalc(); };
   F.onchange = e => { const p = e.target.dataset.p; if (!p || e.target.tagName !== 'SELECT') return; setP(p, e.target.value); form(); recalc(); };
@@ -132,7 +133,7 @@ const simView = S => {
 const head = (t, back) => `<div class="top">${back ? `<a class="ib" href="${back}" aria-label="رجوع">→</a>` : ''}<h1>${t}</h1></div>`;
 const toolsView = () => {
   const u = store.get('use', {}), li = t => `<a class="li" href="#t-${t.id}"><span class="e">${t.icon}</span><div><b>${t.name}</b><span class="s">${t.desc}</span></div></a>`;
-  view.innerHTML = head('🧰 الأدوات') + `<div class="c"><h2>الحاسبات</h2>${C.tools.filter(enabled).map(li).join('')}</div><div class="c"><h2>محاكيات القياس</h2>${[M.SIM.vernier, M.SIM.micro].filter(enabled).map(li).join('')}</div><div class="c"><h2>في الإصدارات القادمة</h2>${Object.entries(SOON).map(([k, s]) => `<div class="li"><span class="e">${s[0]}</span><div><b>${s[1]}</b><span class="s">${s[2]}</span></div><button class="pill" style="min-height:44px" data-vote="${k}">${store.get('votes', {})[k] ? '✓ طلبتها' : 'أريدها'}</button></div>`).join('')}</div>`;
+  view.innerHTML = head('🧰 الأدوات') + `<div class="c"><h2>تصميم الآلات</h2>${C.tools.filter(t => !t.grp && enabled(t)).map(li).join('')}</div>${[['pump', '💧 المضخات'], ['motor', '⚡ محرك المضخة والكهرباء']].map(([g, n]) => { const L = C.tools.filter(t => t.grp === g && enabled(t)); return L.length ? `<div class="c"><h2>${n}</h2>${L.map(li).join('')}</div>` : ''; }).join('')}<div class="c"><h2>محاكيات القياس</h2>${[M.SIM.vernier, M.SIM.micro].filter(enabled).map(li).join('')}</div><div class="c"><h2>في الإصدارات القادمة</h2>${Object.entries(SOON).map(([k, s]) => `<div class="li"><span class="e">${s[0]}</span><div><b>${s[1]}</b><span class="s">${s[2]}</span></div><button class="pill" style="min-height:44px" data-vote="${k}">${store.get('votes', {})[k] ? '✓ طلبتها' : 'أريدها'}</button></div>`).join('')}</div>`;
 };
 const savedView = () => {
   const L = store.get('saved', []); view.innerHTML = head('💾 المحفوظات') + (L.length ? `<input id="q" placeholder="🔍 ابحث بالاسم" style="margin-bottom:12px"><div id="ls"></div>` : '<div class="c"><p>لا توجد حسابات محفوظة بعد.</p><p class="s">افتح أي حاسبة واضغط «حفظ»، فترجع إليها من هنا مع كل أرقامها.</p><a class="go" href="#tools">🧰 افتح الأدوات</a></div>');
@@ -164,7 +165,7 @@ const moreView = () => {
 };
 
 /* ---------- التحديث والتحكم عن بعد ---------- */
-const NEWTXT = 'أول إصدار من ورشة المهندس:\n• آلة متحركة تدخل منها إلى كل أداة\n• نقل الحركة والأعمدة والخوابير والبيرنغات\n• توافقات ISO 286 وثني الصاج\n• محاكي القدمة والميكرومتر مع اختبار\n• تقرير PDF بالعربي لكل حساب';
+const NEWTXT = 'أول إصدار من ورشة المهندس:\n• آلة متحركة تدخل منها إلى كل أداة\n• نقل الحركة والأعمدة والخوابير والبيرنغات\n• توافقات ISO 286 وثني الصاج\n• المضخات: الرفع والقدرة والتكهف ونقطة التشغيل وفحص الاستلام\n• محرك المضخة وكابله وكلفة الضخ\n• محاكي القدمة والميكرومتر مع اختبار\n• تقرير PDF بالعربي لكل حساب';
 const hasUpdate = () => N && info.vc < (cfg.latestVersion || 0), must = () => N && info.vc < (cfg.minVersion || 0);
 const badge = () => { const n = unread(), b = $('unread'); b.hidden = !n; b.textContent = n; };
 const update = () => { if (N) N.update(); };

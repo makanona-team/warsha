@@ -3,6 +3,7 @@ const REPO = 'makanona-team/warsha';
 const apk = (name) => `https://github.com/${REPO}/releases/download/v${name}/warsha.apk`;
 const LABELS = {
   telemetry: 'استقبال الإحصائيات والأعطال', tool_drive: 'نقل الحركة', tool_shaft: 'الأعمدة والعزوم', tool_key: 'الخوابير', tool_bearing: 'عمر البيرنغ',
+  tool_tdh: 'الرفع الكلي', tool_ppow: 'قدرة المضخة', tool_npsh: 'التكهف', tool_popt: 'نقطة التشغيل', tool_paff: 'تغيير السرعة أو المروحة', tool_ptest: 'فحص استلام مضخة', tool_motor: 'محرك المضخة', tool_cable: 'كابل المحرك', tool_energy: 'كلفة الضخ',
   tool_fits: 'التوافقات', tool_bend: 'ثني الصاج', tool_vernier: 'محاكي القدمة', tool_micro: 'محاكي الميكرومتر',
 };
 const DAY = 86400;
@@ -37,7 +38,7 @@ export default {
     }
     if (p === '/ping' && m === 'POST') {
       const b = await body(req, 8000); if (!b || !/^[\w-]{8,40}$/.test(b.id || '')) return json({ ok: false }, 400);
-      const use = {}; Object.entries(b.use && typeof b.use === 'object' ? b.use : {}).slice(0, 22).forEach(([k, n]) => { if (/^\w{2,14}$/.test(k) && Number.isFinite(n)) use[k] = Math.min(n | 0, 99999); });
+      const use = {}; Object.entries(b.use && typeof b.use === 'object' ? b.use : {}).slice(0, 32).forEach(([k, n]) => { if (/^\w{2,14}$/.test(k) && Number.isFinite(n)) use[k] = Math.min(n | 0, 99999); });
       await env.KV.put('dev:' + b.id, '1', { metadata: { vc: b.vc | 0, vn: clip(b.vn, 12), model: clip(b.model, 40), a: clip(b.android, 6), f: +b.first || Date.now(), ts: Date.now(), ad: b.admin ? 1 : 0, use }, expirationTtl: 180 * DAY });
       return json({ ok: true });
     }
@@ -109,7 +110,7 @@ input,textarea{width:100%;padding:10px;border-radius:12px;border:1px solid var(-
 <script>
 let K='',S;try{K=localStorage.getItem('wk')||''}catch(e){}
 const $=i=>document.getElementById(i),e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),d=t=>t?new Date(t).toLocaleString('ar-SY-u-nu-latn',{dateStyle:'medium',timeStyle:'short'}):'';
-const NM={drive:'نقل الحركة',shaft:'الأعمدة',key:'الخوابير',bearing:'البيرنغات',fits:'التوافقات',bend:'ثني الصاج',vernier:'القدمة',micro:'الميكرومتر',pdf:'تقارير PDF',exam_vernier:'اختبار القدمة',exam_micro:'اختبار الميكرومتر',gear:'المسننات',beam:'الجوائز',cam:'الكامات',road:'مسار التعلم'};
+const NM={tdh:'الرفع الكلي',ppow:'قدرة المضخة',npsh:'التكهف',popt:'نقطة التشغيل',paff:'تغيير السرعة',ptest:'فحص استلام',motor:'محرك المضخة',cable:'الكابل',energy:'كلفة الضخ',drive:'نقل الحركة',shaft:'الأعمدة',key:'الخوابير',bearing:'البيرنغات',fits:'التوافقات',bend:'ثني الصاج',vernier:'القدمة',micro:'الميكرومتر',pdf:'تقارير PDF',exam_vernier:'اختبار القدمة',exam_micro:'اختبار الميكرومتر',gear:'المسننات',beam:'الجوائز',cam:'الكامات',road:'مسار التعلم'};
 async function api(p,b){const r=await fetch('/admin/api/'+p,{method:b?'POST':'GET',headers:{'x-key':K,'content-type':'application/json'},body:b?JSON.stringify(b):undefined}),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j}
 const act=async(p,b)=>{try{await api(p,b);await load()}catch(x){alert(x.message)}};
 async function load(){try{S=await api('state')}catch(x){$('login').hidden=false;$('app').hidden=true;if(K)$('er').textContent=x.message;return}$('login').hidden=true;$('app').hidden=false;draw()}

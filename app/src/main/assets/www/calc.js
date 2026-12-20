@@ -235,7 +235,7 @@ const bearing = {
     const good = q.h >= v.Lh, cx = 92, cy = 88; let g = `<circle cx="${cx}" cy="${cy}" r="74" class="p1"/><circle cx="${cx}" cy="${cy}" r="58" class="w"/>`;
     for (let i = 0; i < 9; i++) g += `<circle cx="${cx + 49 * Math.sin(i * PI / 4.5)}" cy="${cy + 49 * Math.cos(i * PI / 4.5)}" r="10" class="p2"/>`;
     g += `<circle cx="${cx}" cy="${cy}" r="40" class="p1"/><circle cx="${cx}" cy="${cy}" r="27" class="w"/>` + (v.Fr ? arrowV(cx, cy - 20, cy + 24, 'ro') : '');
-    const w = Math.min(1, q.h / (v.Lh * 2)) * 150; g += T(350, 40, 'العمر مقابل المطلوب', { a: 'start', ar: 1, c: 'b' }) + `<rect x="200" y="54" width="150" height="16" rx="4" class="bg"/><rect x="200" y="54" width="${Math.max(2, w)}" height="16" rx="4" class="${good ? 'go' : 'gb'}"/>` + Ln(275, 48, 275, 76, 'l') + T(275, 92, fmt(v.Lh) + ' h') + T(275, 122, `P = ${fmt(q.P)} N`) + T(275, 142, `C/P = ${fmt(B.C * 1000 / q.P, 3)}`);
+    const w = Math.min(1, q.h / (v.Lh * 2)) * 150; g += T(350, 40, 'العمر مقابل المطلوب', { a: 'start', ar: 1, c: 'b' }) + `<rect x="200" y="54" width="150" height="16" rx="4" class="bg"/><rect x="200" y="54" width="${Math.max(2, w)}" height="16" rx="4" class="${good ? 'gg' : 'gb'}"/>` + Ln(275, 48, 275, 76, 'l') + T(275, 92, fmt(v.Lh) + ' h') + T(275, 122, `P = ${fmt(q.P)} N`) + T(275, 142, `C/P = ${fmt(B.C * 1000 / q.P, 3)}`);
     return {
       main: [['العمر المتوقع L10h', q.h > 1e6 ? 'أكثر من مليون' : fmt(q.h), 'ساعة', good ? 'big ok' : 'big bad'], ['الحمل المكافئ P', fmt(q.P), 'N', 'big'], ['يوازي', q.h > 8760e2 ? 'أكثر من 100' : fmt(q.h / 8760, 3), 'سنة تشغيل مستمر'], ['الأمان الستاتيكي s₀', fmt(q.s0, 3), ''], ['الحمل C المطلوب للعمر المحدد', fmt(need, 3), 'kN']],
       verdict: good ? ['ok', `${B.id} يحقق العمر المطلوب.`] : ['bad', alt ? `العمر أقل من المطلوب. جرّب ${alt.b.id} بنفس القطر الداخلي، عمره ${fmt(alt.h)} ساعة.` : `العمر أقل من المطلوب. تحتاج بيرنغ حمله C لا يقل عن ${fmt(need, 3)} kN.`],
@@ -366,6 +366,6 @@ const run = (tool, raw) => { // يفحص ثم يحسب
   if (Object.keys(errs).length) return { errs };
   try { return tool.calc(v); } catch (e) { if (e.user) return { error: e.message }; throw e; }
 };
-const api = { tools: [drive, shaft, key, bearing, fits, bend], run, defaults, fmt, num, _: { goodman, yieldN, endur, beam, deflect, holeTol, shaftTol, eqLoad, Kauto, BRG } };
+const api = { _h: { fail, fmt, T, Ln, svg, arrowV, dimH }, tools: [drive, shaft, key, bearing, fits, bend], run, defaults, fmt, num, _: { goodman, yieldN, endur, beam, deflect, holeTol, shaftTol, eqLoad, Kauto, BRG } };
 if (typeof module !== 'undefined') module.exports = api; else root.Calc = api;
 })(this);

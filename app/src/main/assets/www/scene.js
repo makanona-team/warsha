@@ -19,6 +19,7 @@ const S=[
 {n:'🔄 الكامات',h:'🔄 الكامات',p:'شكل الكامة هو الذي يقرر متى ينزل المكبس وكم يقف ومتى يعود. النابض يبقي البكرة ملامسة لها.',v:['~cam'],c:[1,3.45,0],R:1.6,y:.62,t:.16,g:['cam','ram','shaft']},
 {n:'📄 ثني الصاج',h:'📄 ثني الصاج',p:'السنبك يدفع الصاج داخل القالب. الأداة تحسب لك طول القطعة قبل الثني حتى تخرج بالمقاس الصحيح.',v:['bend'],c:[1,1.5,.1],R:1.3,y:.3,t:.2,g:['press','ram']},
 {n:'📏 القياس',h:'📏 القدمة والميكرومتر',p:'القطعة خرجت، والآن نقيسها. ستتدرب على قراءة التدريج بإصبعك ويصحح لك التطبيق كل قراءة.',v:['vernier','micro'],c:[-.95,1.45,1.75],R:1.2,y:-.12,t:.16,g:['mic']},
+{n:'💧 المضخات',h:'💧 المضخات ومحركاتها',p:'السائل يدخل من المركز، والمروحة تقذفه إلى الحلزون فيخرج بضغط أعلى. احسب الرفع أولاً، ثم القدرة والمحرك.',v:['tdh','motor'],c:[2.15,1.75,1.7],R:1.55,y:-.8,t:.18,g:['pump']},
 {n:'🧰 الكل',h:'🧰 اختر من أين تبدأ',p:'',c:[.1,3.5,-.4],R:4.15,y:.4,t:.3}];
 const N=S.length,TAB=64;let live=true;
 $('nav').innerHTML=S.map((s,i)=>`<button data-go="${i}">${s.n}</button>`).join('');
@@ -173,6 +174,17 @@ for(const s of[1,-1])add('press',box(0,.86,0,.045,-.5,.5,.004),C.sheet,{metal:1,
  add('mic',rev([[.8,.1],[.8,.112],[.92,.145],[.92,.05]]),C.sheet,{metal:.8,m:mT});add('mic',cyl(1.3,1.45,.075,.01,24),C.steel,{metal:.9,m:mT});
  add('mic',box(-.026,.026,-.28,.5,-.16,.16,.004),C.sheet,{metal:.9,m:mT});
  add('mic',[...box(-.2,.2,-.95,-.82,-.25,.25,.02),...box(-.05,.05,-.84,-.46,-.05,.05,.01)],C.black,{m:mT})}
+// مضخة طاردة مركزية بمحركها، ومقطع الحلزون مفتوح لتظهر المروحة
+{const mT=()=>T(0,1.35,1.7),spiral=[...Array(72)].map((_,i)=>{const a=i/72*2*PI,r=.43+.17*((((PI/2-a)/(2*PI))%1+1)%1);return[r*cos(a),r*sin(a)]});
+ add('pump',ext(spiral,1.55,1.95,mYZ,.02,.385),C.blue,{m:mT});add('pump',ring(1.88,1.97,0,.43,.01),C.dark,{m:mT});
+ const up=mul(T(0,0,.49),RZ(PI/2));add('pump',xf(cyl(0,.92,.115,.01,28),mul(T(1.75,0,0),up)),C.blue,{m:mT});add('pump',xf(cyl(.92,1.0,.2,.01,28),mul(T(1.75,0,0),up)),C.steel,{metal:.9,m:mT});
+ add('pump',ring(1.0,1.56,.1,.145,.01,36),C.blue,{m:mT});add('pump',ring(.94,1.02,.1,.22,.01,36),C.steel,{metal:.9,m:mT});
+ const b=[...ring(1.82,1.87,0,.365,.01,48),...cyl(1.58,1.86,.085,.02,28)];for(let i=0;i<6;i++){const o=[],n=10;for(let j=0;j<=n;j++){const r=mix(.07,.355,j/n),a=.95*j/n;o.push([r*cos(a)-.014*sin(a),r*sin(a)+.014*cos(a)])}for(let j=n;j>=0;j--){const r=mix(.07,.355,j/n),a=.95*j/n;o.push([r*cos(a)+.014*sin(a),r*sin(a)-.014*cos(a)])}b.push(...xf(ext(o,1.62,1.83,mYZ,0),RX(i*PI/3)))}
+ add('pump',b,C.brass,{metal:.75,m:()=>mul(mT(),RX(-t*1.9))});
+ add('pump',cyl(1.95,2.45,.06,.01,20),C.steel,{metal:.95,m:()=>mul(mT(),RX(-t*1.9))});add('pump',ring(2.08,2.3,.05,.15,.02,28),C.red,{m:()=>mul(mT(),RX(-t*1.9))});
+ const z=28,p=[];for(let i=0;i<z;i++){const a=i/z*2*PI,w=PI/z;for(const[r,k]of[[.3,-.98],[.3,-.42],[.37,-.3],[.37,.3],[.3,.42]])p.push([r*cos(a+k*w),r*sin(a+k*w)])}
+ add('pump',ext(p,2.48,3.3,mYZ,0,.1),C.green,{m:mT});add('pump',[...ring(2.4,2.5,.05,.37,.02),...ring(3.28,3.55,0,.36,.04)],C.dark,{m:mT});add('pump',box(2.7,3.05,.34,.5,-.14,.14,.02),C.green,{m:mT});
+ add('pump',[...box(2.5,3.3,-.75,-.28,-.26,.26,.02),...box(1.62,1.92,-.75,-.4,-.22,.22,.02)],C.dgreen,{m:mT})}
 // الأسهم والمخططات (k = المحطة التي تظهر فيها)
 const arrow=(a,b,r=.05)=>{const d=sub(b,a),l=Math.hypot(...d),x=norm(d),y=norm(cross(Math.abs(x[1])>.9?[0,0,1]:[0,1,0],x)),z=cross(x,y);return xf(rev([[0,0],[0,r],[l-r*5,r],[l-r*5,r*2.6],[l,0]],20),[...x,0,...y,0,...z,0,...a,1])};
 const arc=(x,R,a0,a1,r)=>{const o=[],n=40;for(let i=0;i<n;i++)for(let k=0;k<10;k++){const pt=(i,k)=>{const a=mix(a0,a1,i/n),b=k/10*2*PI,nr=[sin(b),cos(b)*cos(a),cos(b)*sin(a)];return[[x+r*nr[0],R*cos(a)+r*nr[1],R*sin(a)+r*nr[2]],nr]};const[A,a]=pt(i,k),[B,b]=pt(i+1,k),[D,d]=pt(i+1,k+1),[E,e]=pt(i,k+1);tri(o,A,B,D,a,b,d);tri(o,A,D,E,a,d,e)}
@@ -188,6 +200,7 @@ function arrowLine(a,b){const d=sub(b,a),l=Math.hypot(...d),x=norm(d),y=norm(cro
 add('fx',arrow([XB+.17,Y+1.5,0],[XB+.17,Y+.84,0],.05),C.or,{k:4});
 add('fx',arrow([1.75,3.35,0],[1.75,2.5,0],.05),C.or,{k:5});
 add('fx',arrow([1,2.65,.75],[1,1.95,.75],.05),C.or,{k:6});
+add('fx',arrow([.45,1.35,1.7],[.92,1.35,1.7],.05),hex('#1d8fe0'),{k:8});add('fx',arrow([1.75,2.42,2.19],[1.75,2.95,2.19],.05),hex('#1d8fe0'),{k:8});
 /* بطاقات القيم فوق الرسم */
 const L=[
 [1,()=>[1.45,PY+.95,PZ],`العزم <bdi>${f(T1,1)} N·m</bdi>`],
@@ -196,9 +209,10 @@ const L=[
 [4,()=>[XB+.17,Y+1.68,0],`حمل البيرنغ <bdi>${f(RB)} N</bdi>`],[4,()=>[XB+1.45,Y-.62,0],'الحلقة الداخلية على العمود <bdi>Ø20 k6</bdi>'],
 [5,()=>[1.75,3.55,0],`القوة <bdi>${Fc} N</bdi>`],[5,()=>[1,4.95,0],()=>`المشوار <bdi>${f((base0-fy())*U*1000,1)} mm</bdi>`],
 [6,()=>[1,2.85,.75],`<bdi>${Fc} N</bdi>`],
-[7,()=>[-1.2,2.35,1.75],'سماكة الصاج <bdi>2.00 mm</bdi>']];
+[7,()=>[-1.2,2.35,1.75],'سماكة الصاج <bdi>2.00 mm</bdi>'],
+[8,()=>[.65,1.0,1.7],'السحب'],[8,()=>[1.75,3.12,2.19],'الدفع']];
 for(const l of L){l.el=document.createElement('div');l.el.style.opacity=0;if(typeof l[2]=='string')l.el.innerHTML=l[2];if(gl)$('labels').append(l.el)}
-const pickOf={motor:1,gears:2,house:2,shaft:3,bearA:3,bear:4,house2:4,cam:5,ram:6,guide:6,press:6,mic:7};
+const pickOf={motor:1,gears:2,house:2,shaft:3,bearA:3,bear:4,house2:4,cam:5,ram:6,guide:6,press:6,mic:7,pump:8};
 
 /* ---------- المظللات ---------- */
 if(gl){
@@ -246,7 +260,7 @@ const camera=()=>{const p=cl(scrollY/secH,0,N-1),i=Math.min(N-2,Math.floor(p)),e
  const rw=right-left,rh=Math.max(120,bot-top),cx=(left+right)/2,cy=(top+bot)/2,tf=Math.tan(.26),half=Math.min(rw,rh)/vh*tf,d=R/half*(wide?.95:1);
  const el=mix(a.t,b.t,e),ya=mix(a.y,b.y,e)+yawU;eye=[c[0]+d*sin(ya)*cos(el),c[1]+d*sin(el),c[2]+d*cos(ya)*cos(el)];
  const asp=vw/vh,nr=.4*Math.max(1,d*.12),fa=d+40,ox=cx/vw*2-1,oy=1-cy/vh*2,Pm=[1/tf/asp,0,0,0,0,1/tf,0,0,-ox,-oy,-(fa+nr)/(fa-nr),-1,0,0,-2*fa*nr/(fa-nr),0];V=mul(Pm,look(eye,c));
- w8={};for(const[k,s]of[[i,1-e],[i+1,e]]){const g=S[k].g;for(const q of['base','house','house2','motor','gears','shaft','bearA','bear','cam','ram','guide','press','mic'])w8[q]=(w8[q]||0)+s*(!g||g.includes(q)?1:0)}};
+ w8={};for(const[k,s]of[[i,1-e],[i+1,e]]){const g=S[k].g;for(const q of['base','house','house2','motor','gears','shaft','bearA','bear','cam','ram','guide','press','mic','pump'])w8[q]=(w8[q]||0)+s*(!g||g.includes(q)?1:0)}};
 const mode=m=>gl.uniform1i(main.u.mode,m);
 const draw=(q,pr,al)=>{gl.uniformMatrix4fv(pr.u.M,false,q._m);if(pr.u.al)gl.uniform1f(pr.u.al,al);gl.bindVertexArray(q.vao);gl.drawArrays(gl.TRIANGLES,0,q.n)};
 const prep=()=>{for(const q of parts){q._m=q.m?q.m():(q._m||I());q._a=q.k!=null?sm(.55,.95,1-Math.abs(pos-q.k))*(q.al||1):mix(q.g=='base'?.16:.085,1,sm(0,1,w8[q.g]))*(q.a?q.a():1)}};
