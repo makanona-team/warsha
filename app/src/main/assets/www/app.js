@@ -86,7 +86,7 @@ const report = () => {
   <h2>النتائج</h2><div class="two">${r.main.map(m => `<div class="kv"><span>${m[0]}</span><b${ar(m[2])}>${m[1]} ${m[2]}</b></div>`).join('')}</div>${tableHtml(r.table)}${r.verdict ? `<p class="v ${r.verdict[0]}">${r.verdict[1]}</p>` : ''}${r.warn.map(w => `<p class="v warn">${w}</p>`).join('')}
   <h2>خطوات الحساب</h2>${stepsHtml(r)}${r.note ? `<p class="s">${r.note}</p>` : ''}<p class="s">النتائج للمساعدة في التصميم الأولي، ويراجعها مهندس مسؤول قبل التنفيذ. ورشة المهندس ${esc(info.vn)}</p></article>`;
   const sync = () => { $('oj').textContent = $('rj').value || '—'; $('oe').textContent = $('re').value || '—'; cur.name = $('rj').value; }; sync(); $('rj').oninput = $('re').oninput = sync;
-  $('pr').onclick = () => { use('pdf'); if (N) N.print(`${t.name} - ${cur.name || date()}`); else { try { window.print(); } catch (e) {} toast('الطباعة وحفظ PDF يعملان داخل تطبيق أندرويد.'); } };
+  $('pr').onclick = () => { use('pdf'); if (N) N.print(`${t.name} - ${cur.name || date()}`); else if (window.top !== window) toast('الطباعة غير متاحة في هذه المعاينة. استخدم النسخة غير المتصلة أو التطبيق.'); else { const o = document.title; document.title = `${t.name} - ${cur.name || date()}`; window.print(); document.title = o; } };
 };
 
 /* ---------- المحاكيات ---------- */

@@ -228,7 +228,8 @@ const bearing = {
     const q = life(B), need = Math.pow(v.Lh * 60 * v.n / 1e6, 1 / p) * q.P / 1000, warn = [];
     if (q.P > .5 * B.C * 1000) warn.push('الحمل أكبر من نصف C، وعندها لا تُعتمد معادلة العمر. اختر بيرنغ أكبر.');
     if (q.s0 < 1) warn.push(`الأمان الستاتيكي ${fmt(q.s0, 2)} أقل من 1، وقد تنطبع الكريات في المجرى.`);
-    if (!roller && Fa > .5 * B.C0 * 1000) warn.push('الحمل المحوري أكبر من نصف C₀، وهو كثير على بيرنغ مجرى عميق.');
+    const fl = B.id.startsWith('60') ? .25 : .5; // حد الكتالوج: ربع C₀ للسلسلة الخفيفة 6000، ونصفه لـ 6200 و6300
+    if (!roller && Fa > fl * B.C0 * 1000) warn.push(`الحمل المحوري أكبر من ${fl === .25 ? 'ربع' : 'نصف'} C₀، وهو الحد المعتاد لهذه السلسلة. اختر بيرنغ أكبر أو نوعاً يتحمل الحمل المحوري.`);
     if (q.P < .01 * B.C * 1000) warn.push('الحمل خفيف جداً (أقل من 1% من C). قد تنزلق الكريات بدل أن تتدحرج.');
     let alt = null; if (!own) { const L = BRG.filter(b => b.d === B.d).map(b => ({ b, h: life(b).h })).filter(x => x.h >= v.Lh && life(x.b).P <= .5 * x.b.C * 1000).sort((a, b) => a.b.C - b.b.C); alt = L[0]; }
     const good = q.h >= v.Lh, cx = 92, cy = 88; let g = `<circle cx="${cx}" cy="${cy}" r="74" class="p1"/><circle cx="${cx}" cy="${cy}" r="58" class="w"/>`;
