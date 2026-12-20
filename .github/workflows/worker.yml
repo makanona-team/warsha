@@ -1,0 +1,61 @@
+name: Deploy server
+
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/worker.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: { group: worker, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}'
+      CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}'
+      K: '${{ secrets.APP_SECRET }}'
+      TG_TOKEN: '${{ secrets.TG_TOKEN }}'
+      TG_CHAT: '${{ secrets.TG_CHAT }}'
+      GH_TOKEN: '${{ github.token }}'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: node tests/worker.test.mjs
+      - name: Check secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$K" ]; then echo "::error::أضف الأسرار CLOUDFLARE_API_TOKEN و CLOUDFLARE_ACCOUNT_ID و APP_SECRET"; exit 1; fi
+      - name: KV namespace
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces"
+          ID=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API?per_page=100" | jq -r '.result[]? | select(.title=="warsha-kv") | .id')
+          if [ -z "$ID" ]; then ID=$(curl -s -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" -d '{"title":"warsha-kv"}' "$API" | jq -r '.result.id // empty'); fi
+          if [ -z "$ID" ]; then echo "::error::تعذّر إنشاء KV. تأكد أن التوكن فيه Workers KV Storage: Edit و Workers Scripts: Edit"; exit 1; fi
+          sed -i "s/__KV_ID__/$ID/" worker/wrangler.toml
+      - name: Deploy
+        working-directory: worker
+        run: |
+          set -o pipefail
+          npx -y wrangler@3 deploy 2>&1 | tee out.txt
+          printf '%s' "$K" | npx -y wrangler@3 secret put ADMIN_KEY
+          if [ -n "$TG_TOKEN" ] && [ -n "$TG_CHAT" ]; then printf '%s' "$TG_TOKEN" | npx -y wrangler@3 secret put TG_TOKEN; printf '%s' "$TG_CHAT" | npx -y wrangler@3 secret put TG_CHAT; fi
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' out.txt | head -1)
+          [ -n "$URL" ] || { echo "::error::لم يُعرف رابط السيرفر"; exit 1; }
+          echo "URL=$URL" >> "$GITHUB_ENV"; echo "### لوحة الأدمن: $URL/admin" >> "$GITHUB_STEP_SUMMARY"
+      - name: Save bootstrap.json
+        run: |
+          echo "{\"api\":\"$URL\"}" > bootstrap.json
+          git config user.name github-actions; git config user.email actions@github.com
+          git add bootstrap.json
+          git diff --cached --quiet || { git commit -m "bootstrap: $URL"; git checkout -- worker; for i in 1 2 3; do git pull --rebase --autostash && git push && break; sleep 5; done; }
+      # إن سبق البناءُ السيرفرَ، نسجّل الإصدار الحالي الآن
+      - name: Register current release
+        run: |
+          VN=$(grep -oP "versionName '\K[^']+" app/build.gradle); VC=$(grep -oP 'versionCode \K\d+' app/build.gradle)
+          gh release view "v$VN" >/dev/null 2>&1 || exit 0
+          jq -n --argjson code "$VC" --arg name "$VN" --rawfile notes WHATSNEW.md '{code:$code,name:$name,notes:$notes}' > rel.json
+          sleep 8; curl -sf -X POST -H "x-key: $K" -H "content-type: application/json" --data @rel.json "$URL/admin/api/build" || echo "::warning::سجّل الإصدار بإعادة تشغيل Deploy server"

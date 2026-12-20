@@ -1,0 +1,209 @@
+// واجهة ورشة المهندس. Native هو جسر أندرويد، وكل شيء يعمل بدونه في المتصفح عدا ما يخص النظام.
+const App = (() => {
+'use strict';
+const $ = i => document.getElementById(i), N = window.Native || null, C = window.Calc, M = window.Sim;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mem = {}, store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? (k in mem ? mem[k] : d) : JSON.parse(v); } catch (e) { return k in mem ? mem[k] : d; } }, set(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const tools = [...C.tools, M.SIM.vernier, M.SIM.micro], byId = id => tools.find(t => t.id === id);
+const SOON = { gear: ['⚙️', 'المسننات', 'تصميم زوج مسننات متحرك وفحص إجهاد السن', 2], beam: ['🌉', 'الجوائز', 'قص وعزم وانحناء لأشكال تحميل ومقاطع مختلفة', 2], cam: ['🔄', 'الكامات', 'رسم الكامة من مخطط الحركة', 3], road: ['🎓', 'مسار التعلم', 'خطوات تعلم التصميم بالعربي', 3] };
+const date = t => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { day: 'numeric', month: 'long' }).format(new Date(t || Date.now()));
+const dateY = t => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(t || Date.now()));
+const view = $('view');
+let cfg = {}, info = { vc: 0, vn: 'نسخة الويب' }, toastT;
+
+/* ---------- عام ---------- */
+const toast = m => { let t = $('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); } t.textContent = m; clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2800); };
+const close = () => { const d = $('dlg'); if (d) d.remove(); };
+// نافذة: buttons = [[النص, الدالة, الصنف]]
+const dialog = (title, html, buttons, lock) => { close(); const d = document.createElement('div'); d.id = 'dlg'; if (lock) d.dataset.lock = 1; d.innerHTML = `<div role="dialog" aria-modal="true"><h2>${title}</h2>${html}<div class="row">${buttons.map((b, i) => `<button class="${b[2] || 'b'}" data-i="${i}">${b[0]}</button>`).join('')}</div></div>`; d.onclick = e => { const b = e.target.closest('[data-i]'); if (b) { const f = buttons[b.dataset.i][1]; if (!f || f() !== false) close(); } else if (e.target === d && !lock) close(); }; document.body.append(d); const q = d.querySelector('input,button'); if (q) q.focus(); };
+const use = id => { const u = store.get('use', {}); u[id] = (u[id] || 0) + 1; store.set('use', u); if (N) try { N.usage(JSON.stringify(u)); } catch (e) {} };
+const on = k => !(cfg.switches && cfg.switches[k] === false);
+const enabled = t => on('tool_' + t.id);
+const open = u => { if (N) N.openUrl(u); else window.open(u, '_blank'); };
+const vib = ms => { if (N) try { N.vibrate(ms); } catch (e) {} };
+const vote = id => { const v = store.get('votes', {}); if (!v[id]) { v[id] = 1; store.set('votes', v); use('want_' + id); } toast('سُجّل طلبك، وهذا يحدد ما نبنيه أولاً.'); };
+const cardBtn = id => id[0] === '~' ? `<button class="go soon" data-vote="${id.slice(1)}">⏳ قريباً، أريدها</button>` : `<a class="go" href="#t-${id}">${byId(id).icon} ${{ drive: 'افتح الحاسبة', shaft: 'الأعمدة', key: 'الخوابير', fits: 'التوافقات', bearing: 'البيرنغات', bend: 'افتح الحاسبة', vernier: 'القدمة', micro: 'الميكرومتر' }[id]}</a>`;
+document.addEventListener('click', e => { const v = e.target.closest('[data-vote]'); if (v) vote(v.dataset.vote); });
+
+/* ---------- المظهر ---------- */
+const mq = matchMedia('(prefers-color-scheme:dark)');
+const theme = () => { const t = store.get('theme', 'auto'), r = t === 'auto' ? ((N ? info.night : mq.matches) ? 'dark' : 'light') : t; document.documentElement.dataset.theme = r; if (N) try { N.bars(r === 'dark'); } catch (e) {} };
+if (mq.addEventListener) mq.addEventListener('change', theme);
+
+/* ---------- حاسبة عامة ---------- */
+const fieldHtml = (f, v, path, er) => {
+  const id = 'f-' + path.replace(/\./g, '-');
+  if (f.t === 'sel') return `<label class="f ${path.includes('.') || f.own ? '' : 'full'}"><span>${f.l}</span><select id="${id}" data-p="${path}">${f.o.map(o => `<option value="${o[0]}" ${String(v) === String(o[0]) ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`;
+  return `<label class="f ${er ? 'bad' : ''}"><span>${f.l} ${f.u ? `<em>${f.u}</em>` : ''}</span><input id="${id}" data-p="${path}" inputmode="${f.min != null && f.min >= 0 ? 'decimal' : 'text'}" autocomplete="off" value="${esc(v)}">${f.h ? `<small>${f.h}</small>` : ''}<small class="er" id="${id}-e" ${er ? '' : 'hidden'}>${er || ''}</small></label>`;
+};
+const resHtml = r => { // [مختصر أعلى، تفاصيل أسفل]
+  if (r.errs) return ['<p class="v bad">أكمل الخانات المعلّمة بالأحمر لتظهر النتيجة.</p>', '']; if (r.error) return [`<p class="v bad">${esc(r.error)}</p>`, ''];
+  const big = r.main.filter(m => (m[3] || '').startsWith('big')), small = r.main.filter(m => !(m[3] || '').startsWith('big'));
+  return [r.svg + `<div class="big">${big.map(m => `<div class="${m[3].slice(4)}"><span>${m[0]}</span><strong>${m[1]} <small>${/[\u0600-\u06ff]/.test(m[2]) ? `<bdi dir="rtl">${m[2]}</bdi>` : m[2]}</small></strong></div>`).join('')}</div>` + (r.verdict ? `<p class="v ${r.verdict[0]}">${r.verdict[1]}</p>` : '') + r.warn.map(w => `<p class="v warn">⚠️ ${w}</p>`).join(''),
+    small.map(m => `<div class="kv"><span>${m[0]}</span><b${ar(m[2])}>${m[1]} ${m[2]}</b></div>`).join('') + tableHtml(r.table) + (r.note ? `<p class="s" style="margin-top:8px">${r.note}</p>` : '') + `<details><summary>🧮 خطوات الحساب</summary>${stepsHtml(r)}</details>`];
+};
+const ar = u => /[\u0600-\u06ff]/.test(u) ? ' style="direction:rtl"' : '';
+const tableHtml = t => t ? `<table class="tb"><thead><tr>${t.h.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${t.r.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '';
+const stepsHtml = r => r.steps.map(s => `<div class="st"><b>${s[0]}</b><code>${esc(s[1])}</code><code>${esc(s[2])}</code></div>`).join('');
+let cur = null; // الأداة المفتوحة
+const draft = t => { const d = C.defaults(t), s = store.get('d-' + t.id, null); if (s) t.fields.forEach(f => { if (!(f.k in s)) return; if (f.t === 'sel' && !f.o.some(o => String(o[0]) === String(s[f.k]))) return; if (f.t === 'list' && !Array.isArray(s[f.k])) return; d[f.k] = s[f.k]; }); return d; };
+const shown = (f, v) => !f.show || f.show(v);
+const form = () => {
+  const { t, v } = cur, r = C.run(t, v), er = r.errs || {}, one = f => {
+    if (!shown(f, v)) return '';
+    if (f.t !== 'list') return fieldHtml(f, v[f.k], f.k, er[f.k]);
+    const rows = v[f.k]; return `<div class="ls"><b>${f.l}</b>${rows.map((row, i) => `<div class="it">${f.f.map(g => g.notFirst && !i ? '<span class="f"></span>' : fieldHtml(g, row[g.k], `${f.k}.${i}.${g.k}`, er[`${f.k}.${i}.${g.k}`])).join('')}<button class="x" data-del="${f.k}.${i}" aria-label="حذف" ${rows.length <= (f.minN || 1) ? 'disabled style="opacity:.3"' : ''}>✕</button></div>`).join('')}${rows.length < f.max ? `<button class="b" data-add="${f.k}">＋ أضف ${f.add}</button>` : ''}</div>`;
+  };
+  const adv = t.fields.filter(f => f.adv), det = $('adv');
+  $('form').innerHTML = `<div class="fg">${t.fields.filter(f => !f.adv).map(one).join('')}</div>` + (adv.length ? `<details id="adv" ${det && det.open ? 'open' : ''}><summary>⚙️ خيارات متقدمة</summary><div class="fg">${adv.map(one).join('')}</div></details>` : '');
+};
+const recalc = () => {
+  const { t, v } = cur, r = cur.r = C.run(t, v), [a, b] = resHtml(r), d = document.querySelector('#r2 details'), op = d && d.open; $('r1').innerHTML = a; $('r2').innerHTML = b; $('r2').hidden = !b; if (op && $('r2').querySelector('details')) $('r2').querySelector('details').open = true;
+  document.querySelectorAll('#form [data-p]').forEach(i => { const e = $(i.id + '-e'); if (!e) return; const m = (r.errs || {})[i.dataset.p]; e.hidden = !m; e.textContent = m || ''; i.parentNode.classList.toggle('bad', !!m); });
+  ['sv', 'rp'].forEach(i => { $(i).disabled = !r.main; $(i).style.opacity = r.main ? 1 : .45; }); store.set('d-' + t.id, v);
+};
+const setP = (p, val) => { const q = p.split('.'), { t, v } = cur, f = t.fields.find(x => x.k === q[0]); if (q.length === 1) { v[q[0]] = val; if (f.own) v.adv = 'own'; if (f.set) f.set(v); return f; } const row = v[q[0]][+q[1]]; row[q[2]] = val; const g = f.f.find(x => x.k === q[2]); if (g.set) g.set(row); if (t.id === 'bend') v.pr = 'own'; return g; };
+const calcView = t => {
+  cur = { t, v: draft(t) };
+  view.innerHTML = head(t.icon + ' ' + t.name, '#tools') + `<div class="c" id="r1" aria-live="polite"></div><div class="c" id="form"></div><div class="c" id="r2"></div><div class="row"><button class="go" id="rp" style="flex:2">📄 تقرير PDF</button><button class="b" id="sv">💾 حفظ</button><button class="b" id="rs">↺ البداية</button></div>`;
+  const F = $('form'); form(); recalc();
+  F.oninput = e => { const p = e.target.dataset.p; if (!p || e.target.tagName === 'SELECT') return; const pr = cur.v.pr; setP(p, e.target.value); if (pr !== cur.v.pr) { const s = $('f-pr'); if (s) s.value = 'own'; } recalc(); };
+  F.onchange = e => { const p = e.target.dataset.p; if (!p || e.target.tagName !== 'SELECT') return; setP(p, e.target.value); form(); recalc(); };
+  F.onclick = e => { const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]'); if (a) { const f = t.fields.find(x => x.k === a.dataset.add), o = {}; f.f.forEach(g => { o[g.k] = g.d; }); cur.v[f.k].push(o); if (t.id === 'bend') cur.v.pr = 'own'; form(); recalc(); } else if (d && !d.disabled) { const [k, i] = d.dataset.del.split('.'); cur.v[k].splice(+i, 1); if (t.id === 'bend') { cur.v.pr = 'own'; cur.v[k][0].a = 0; } form(); recalc(); } };
+  $('rs').onclick = () => dialog('إرجاع القيم الأولى؟', '<p>ستُستبدل القيم التي أدخلتها بالمثال الأصلي.</p>', [['إرجاع', () => { cur.v = C.defaults(t); form(); recalc(); }, 'go'], ['إلغاء']]);
+  $('sv').onclick = () => { if (!cur.r.main) return; dialog('💾 حفظ الحساب', `<label class="f full"><span>اسم الحساب أو المشروع</span><input id="nm" value="${esc(cur.name || t.name)}" style="text-align:start;direction:rtl"></label>`, [['حفظ', () => { const L = store.get('saved', []), m = cur.r.main.filter(x => (x[3] || '').startsWith('big')).map(x => `${x[0]}: ${x[1]} ${x[2]}`); cur.name = $('nm').value.trim() || t.name; L.unshift({ id: Date.now(), tool: t.id, name: cur.name, v: JSON.parse(JSON.stringify(cur.v)), sum: m }); store.set('saved', L.slice(0, 300)); if (N) N.dirty(); toast('حُفظ في المحفوظات.'); }, 'go'], ['إلغاء']]); };
+  $('rp').onclick = () => { if (cur.r.main) location.hash = 'report'; };
+};
+
+/* ---------- التقرير ---------- */
+const report = () => {
+  if (!cur || !cur.r || !cur.r.main) { location.hash = 'tools'; return; }
+  const { t, v, r } = cur, P = store.get('prof', {}), ins = [];
+  t.fields.forEach(f => { if (!shown(f, v)) return; if (f.t === 'list') v[f.k].forEach((row, i) => ins.push([`${f.add} ${i + 1}`, f.f.filter(g => !(g.notFirst && !i)).map(g => g.t === 'sel' ? `<bdi dir="rtl">${g.o.find(o => o[0] === row[g.k])[1]}</bdi>` : `${esc(C.num(row[g.k]))} ${g.u}`).join(' ، ')])); else if (f.t === 'sel') ins.push([f.l, `<bdi dir="rtl">${f.o.find(o => String(o[0]) === String(v[f.k]))[1]}</bdi>`]); else ins.push([f.l, `${C.num(v[f.k])} ${f.u || ''}`]); });
+  view.innerHTML = `<div class="np">${head('📄 التقرير', '#t-' + t.id)}<div class="c"><div class="fg"><label class="f"><span>المشروع</span><input id="rj" value="${esc(cur.name || '')}" style="text-align:start;direction:rtl"></label><label class="f"><span>إعداد</span><input id="re" value="${esc(P.name || '')}" style="text-align:start;direction:rtl"></label></div></div><button class="go" id="pr" style="margin-bottom:12px">🖨️ طباعة أو حفظ PDF</button></div>
+  <article class="sheet"><h1>${t.name}</h1><div class="meta"><span>المشروع: <b id="oj"></b></span><span>إعداد: <b id="oe"></b></span>${P.org ? `<span>الجهة: <b>${esc(P.org)}</b></span>` : ''}<span>التاريخ: <b>${dateY()}</b></span></div>
+  <h2>المعطيات</h2><div class="two">${ins.map(i => `<div class="kv"><span>${i[0]}</span><b style="white-space:normal">${i[1]}</b></div>`).join('')}</div>${r.svg}
+  <h2>النتائج</h2><div class="two">${r.main.map(m => `<div class="kv"><span>${m[0]}</span><b${ar(m[2])}>${m[1]} ${m[2]}</b></div>`).join('')}</div>${tableHtml(r.table)}${r.verdict ? `<p class="v ${r.verdict[0]}">${r.verdict[1]}</p>` : ''}${r.warn.map(w => `<p class="v warn">${w}</p>`).join('')}
+  <h2>خطوات الحساب</h2>${stepsHtml(r)}${r.note ? `<p class="s">${r.note}</p>` : ''}<p class="s">النتائج للمساعدة في التصميم الأولي، ويراجعها مهندس مسؤول قبل التنفيذ. ورشة المهندس ${esc(info.vn)}</p></article>`;
+  const sync = () => { $('oj').textContent = $('rj').value || '—'; $('oe').textContent = $('re').value || '—'; cur.name = $('rj').value; }; sync(); $('rj').oninput = $('re').oninput = sync;
+  $('pr').onclick = () => { use('pdf'); if (N) N.print(`${t.name} - ${cur.name || date()}`); else { try { window.print(); } catch (e) {} toast('الطباعة وحفظ PDF يعملان داخل تطبيق أندرويد.'); } };
+};
+
+/* ---------- المحاكيات ---------- */
+const simView = S => {
+  const id = S.id, isM = id === 'micro', K = 'sim-' + id, o = Object.assign({ mode: 'practice', level: 'mid', res: '0.05', zoom: 1, pan: 0 }, store.get(K, {})), st = () => store.get('st-' + id, { n: 0, ok: 0, streak: 0, best: 0, exam: 0 });
+  let q = null, r = isM ? 7.28 : 24.35, done = false, aid = false, ex = null, tm = null, msg = '';
+  const res = () => isM ? .01 : +(o.mode === 'explore' ? o.res : o.level === 'easy' ? '0.1' : o.level === 'hard' ? '0.02' : '0.05'), rs = () => isM ? '0.01' : String(res());
+  const val = () => o.mode === 'explore' ? r : q.v + q.e;
+  const next = () => { q = M.pick(id, ex ? (ex.i % 2 ? 'hard' : 'mid') : o.level, res()); done = false; aid = false; msg = ''; o.pan = 0; };
+  const scr = () => { const x = Math.max(0, val()), p = { zoom: o.zoom, pan: o.pan, aid: aid || o.mode === 'explore' }; $('scr').innerHTML = isM ? M.micro(x, p) : M.vernier(x, rs(), p); $('tool').innerHTML = isM ? M.microTool(Math.min(25, x)) : M.vernierTool(x); if (o.mode === 'explore') $('sum').innerHTML = sum(x, 0); };
+  const sum = (x, e) => S.split(x, res()).map(([v, c], i) => `${i ? '<span>+</span>' : ''}<span class="${c}">${M.fx(v, res())}</span>`).join('') + (e ? `<span>${e > 0 ? '−' : '+'}</span><span class="a4">${M.fx(Math.abs(e), res())}</span>` : '') + `<span>= ${M.fx(x - e, res())} mm</span>`;
+  const draw = () => {
+    const s = st(), seg = (k, L) => `<div class="seg">${L.map(([v, l]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${String(o[k]) === String(v)}">${l}</button>`).join('')}</div>`;
+    view.innerHTML = head(S.icon + ' ' + S.name, '#tools') + (ex ? `<div class="c"><div class="kv"><span>السؤال ${ex.i + 1} من 10</span><b id="tm"></b></div></div>` : seg('mode', [['practice', '🎯 تدريب'], ['explore', '✋ استكشاف']]) + (o.mode === 'practice' ? seg('level', isM ? [['easy', 'سهل'], ['mid', 'متوسط'], ['hard', 'خطأ صفري']] : [['easy', 'دقة 0.1'], ['mid', 'دقة 0.05'], ['hard', '0.02 وخطأ صفري']]) : isM ? '' : seg('res', [['0.1', '0.1'], ['0.05', '0.05'], ['0.02', '0.02']]))) +
+      `<div class="c"><div class="scr" id="scr"></div>${!isM && o.zoom > 1 ? '<label class="f" style="margin-top:8px"><span>حرّك العدسة على الورنية</span><input type="range" id="pan" min="0" max="100" style="padding:0;direction:rtl"></label>' : ''}<div id="tool" style="margin-top:8px"></div><div class="row" style="margin-top:8px"><button class="b" id="zm">${o.zoom > 1 ? '🔎 تصغير' : '🔎 تكبير'}</button>${o.mode === 'practice' && !ex ? `<button class="b" id="aid" aria-pressed="${aid}">🎨 ${aid ? 'إخفاء الألوان' : 'لوّن الخطوط'}</button>` : ''}</div></div>` +
+      (o.mode === 'explore' ? `<div class="c"><div class="sum" id="sum"></div><div class="pad">${[-1, -res(), res(), 1].map(d => `<button data-d="${d}">${d > 0 ? '+' : '−'}${M.fx(Math.abs(d), res())}</button>`).join('')}</div><p class="s">اسحب التدريج بإصبعك، أو استخدم الأزرار للحركة الدقيقة.</p></div>`
+        : `<div class="c">${q.e ? `<p class="v info">الخطأ الصفري لهذه الأداة: <bdi>${q.e > 0 ? '+' : '−'}${M.fx(Math.abs(q.e), res())} mm</bdi></p>` : ''}<label class="f"><span>كم القراءة${q.e ? ' بعد التصحيح' : ''}؟ <em>mm</em></span><input id="ans" inputmode="decimal" autocomplete="off" ${done ? 'disabled' : ''}></label>${msg}<div class="row" style="margin-top:10px">${done ? '<button class="go" id="nx">التالي</button>' : '<button class="go" id="ck" style="flex:2">تحقق</button>' + (ex ? '' : '<button class="b" id="sh">أظهر الجواب</button>')}</div></div>`) +
+      (ex ? '<button class="b w" id="qt">إنهاء الاختبار</button>' : `<div class="c"><h2>📊 إحصائياتك</h2><div class="kv"><span>قراءات</span><b>${s.n}</b></div><div class="kv"><span>الصحيحة</span><b>${s.n ? Math.round(s.ok / s.n * 100) + '%' : '—'}</b></div><div class="kv"><span>متتالية الآن / الأفضل</span><b>${s.streak} / ${s.best}</b></div><div class="kv"><span>أفضل اختبار</span><b>${s.exam ? s.exam + ' / 10' : '—'}</b></div><button class="go alt" id="xm">⏱️ اختبار: 10 قراءات في 4 دقائق</button></div><div class="c"><h2>📖 كيف تقرأ؟</h2>${S.how(rs()).map(h => `<div class="st"><b style="color:inherit;font-weight:700">${h[0]}</b>${h[1]}</div>`).join('')}</div>`);
+    if (ex) tick(); scr(); bind();
+  };
+  const tick = () => { const e = $('tm'); if (!ex || !e) return; const s = Math.max(0, Math.ceil((ex.end - Date.now()) / 1000)); e.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (!s) finish(); };
+  const finish = () => { const k = ex.ok, n = ex.i; clearInterval(tm); ex = null; const s = st(); s.exam = Math.max(s.exam, k); store.set('st-' + id, s); next(); draw(); dialog('⏱️ نتيجة الاختبار', `<p>أجبت ${k} صحيحة من 10${n < 10 ? `، ووصلت إلى السؤال ${Math.min(10, n + 1)}` : ''}.\n${k >= 9 ? 'ممتاز، قراءتك جاهزة للعمل.' : k >= 7 ? 'جيد. راجع أخطاء الخطأ الصفري.' : 'تدرّب أكثر على المستوى المتوسط ثم أعد الاختبار.'}</p>`, [['حسناً', null, 'go']]); };
+  const answer = () => {
+    const a = C.num($('ans').value); if (isNaN(a)) { toast('اكتب القراءة أولاً.'); return; } const why = M.diagnose(id, a, q, res()), s = st(), ok = !why; s.n++; if (ok) { s.ok++; s.streak++; s.best = Math.max(s.best, s.streak); } else s.streak = 0; store.set('st-' + id, s); vib(ok ? 20 : 60);
+    if (ex) { if (ok) ex.ok++; ex.i++; if (ex.i >= 10) { finish(); return; } next(); draw(); $('ans').focus(); return; }
+    done = true; aid = true; msg = `<p class="v ${ok ? 'ok' : 'bad'}" style="margin-top:10px">${ok ? '✅ صحيح.' : '❌ كتبت <bdi>' + C.fmt(a, 6) + '</bdi>. ' + why}</p><div class="sum">${sum(q.v + q.e, q.e)}</div>`; draw();
+  };
+  const bind = () => {
+    view.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { o[b.dataset.k] = b.dataset.v; store.set(K, o); if (o.mode === 'explore') r = M.rd(r, res()); else next(); draw(); });
+    const c = (i, f) => { const e = $(i); if (e) e.onclick = f; };
+    c('zm', () => { o.zoom = o.zoom > 1 ? 1 : isM ? 1.5 : 2.2; o.pan = 0; const a = $('ans') && $('ans').value; draw(); if (a && $('ans')) $('ans').value = a; }); c('aid', () => { const a = $('ans').value; aid = !aid; draw(); $('ans').value = a; });
+    c('ck', answer); c('nx', () => { next(); draw(); }); c('sh', () => { done = true; aid = true; msg = `<div class="sum">${sum(q.v + q.e, q.e)}</div>`; draw(); });
+    c('xm', () => { ex = { i: 0, ok: 0, end: Date.now() + 240000 }; o.mode = 'practice'; if (!isM) o.level = 'mid'; next(); draw(); tm = setInterval(tick, 500); use('exam_' + id); window.scrollTo(0, 0); }); c('qt', () => { clearInterval(tm); ex = null; next(); draw(); });
+    const a = $('ans'); if (a) a.onkeydown = e => { if (e.key === 'Enter' && !done) answer(); };
+    const p = $('pan'); if (p) { p.value = o.pan * 100; p.oninput = () => { o.pan = p.value / 100; scr(); }; }
+    view.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { r = Math.min(S.max, Math.max(0, +M.rd(r + +b.dataset.d, res()).toFixed(2))); vib(8); scr(); });
+    const z = $('scr'); if (o.mode === 'explore') { let g = null; z.onpointerdown = e => { g = { x: e.clientX, y: e.clientY, r }; try { z.setPointerCapture(e.pointerId); } catch (x) {} }; z.onpointermove = e => { if (!g) return; const w = z.clientWidth / 360, k = isM ? (Math.abs(e.clientX - g.x) > Math.abs(e.clientY - g.y) ? (e.clientX - g.x) / w / (15 * o.zoom) : (e.clientY - g.y) / w / 64 / o.zoom / (2 * Math.PI) * .5) : (e.clientX - g.x) / w / (7.1 * o.zoom); const nr = Math.min(S.max, Math.max(0, +M.rd(g.r + k, res()).toFixed(2))); if (nr !== r) { r = nr; scr(); } }; z.onpointerup = z.onpointercancel = () => { g = null; }; } else z.style.touchAction = 'pan-y';
+  };
+  leave = () => clearInterval(tm); next(); draw();
+};
+
+/* ---------- الصفحات ---------- */
+const head = (t, back) => `<div class="top">${back ? `<a class="ib" href="${back}" aria-label="رجوع">→</a>` : ''}<h1>${t}</h1></div>`;
+const toolsView = () => {
+  const u = store.get('use', {}), li = t => `<a class="li" href="#t-${t.id}"><span class="e">${t.icon}</span><div><b>${t.name}</b><span class="s">${t.desc}</span></div></a>`;
+  view.innerHTML = head('🧰 الأدوات') + `<div class="c"><h2>الحاسبات</h2>${C.tools.filter(enabled).map(li).join('')}</div><div class="c"><h2>محاكيات القياس</h2>${[M.SIM.vernier, M.SIM.micro].filter(enabled).map(li).join('')}</div><div class="c"><h2>في الإصدارات القادمة</h2>${Object.entries(SOON).map(([k, s]) => `<div class="li"><span class="e">${s[0]}</span><div><b>${s[1]}</b><span class="s">${s[2]}</span></div><button class="pill" style="min-height:44px" data-vote="${k}">${store.get('votes', {})[k] ? '✓ طلبتها' : 'أريدها'}</button></div>`).join('')}</div>`;
+};
+const savedView = () => {
+  const L = store.get('saved', []); view.innerHTML = head('💾 المحفوظات') + (L.length ? `<input id="q" placeholder="🔍 ابحث بالاسم" style="margin-bottom:12px"><div id="ls"></div>` : '<div class="c"><p>لا توجد حسابات محفوظة بعد.</p><p class="s">افتح أي حاسبة واضغط «حفظ»، فترجع إليها من هنا مع كل أرقامها.</p><a class="go" href="#tools">🧰 افتح الأدوات</a></div>');
+  if (!L.length) return; const draw = () => { const q = $('q').value.trim(); $('ls').innerHTML = L.filter(s => !q || (s.name + (byId(s.tool) || {}).name).includes(q)).map(s => { const t = byId(s.tool); return t ? `<div class="c"><h2>${t.icon} ${esc(s.name)}</h2><p class="s">${t.name}، ${date(s.id)}</p><p>${s.sum.map(esc).join('<br>')}</p><div class="row"><button class="go" data-o="${s.id}" style="flex:2">فتح</button><button class="b red" data-x="${s.id}">حذف</button></div></div>` : ''; }).join('') || '<p class="s">لا نتائج بهذا الاسم.</p>'; };
+  draw(); $('q').oninput = draw; $('ls').onclick = e => { const o = e.target.closest('[data-o]'), x = e.target.closest('[data-x]'); if (o) { const s = L.find(i => i.id == o.dataset.o); store.set('d-' + s.tool, s.v); pendingName = s.name; location.hash = 't-' + s.tool; } if (x) dialog('حذف الحساب؟', '<p>لا يمكن استرجاعه بعد الحذف.</p>', [['حذف', () => { store.set('saved', L.filter(i => i.id != x.dataset.x)); if (N) N.dirty(); savedView(); }, 'b red'], ['إلغاء']]); };
+};
+let pendingName = null;
+const news = () => (cfg.announcements || []).slice().sort((a, b) => b.ts - a.ts), unread = () => { const r = store.get('read', []); return news().filter(n => !r.includes(n.id)).length; };
+const newsView = () => { const L = news(); view.innerHTML = head('🔔 الإعلانات', '#home') + (L.map(n => `<div class="c"><h2>${esc(n.title)}</h2><p style="white-space:pre-line">${esc(n.body)}</p><p class="s">${date(n.ts)}</p>${/^https:\/\//.test(n.url || '') ? `<button class="b" data-u="${esc(n.url)}">فتح الرابط</button>` : ''}</div>`).join('') || '<div class="c"><p>لا توجد إعلانات.</p></div>'); store.set('read', L.map(n => n.id)); if (N) N.newsRead(JSON.stringify(L.map(n => n.id))); badge(); view.onclick = e => { const u = e.target.closest('[data-u]'); if (u) open(u.dataset.u); }; };
+const moreView = () => {
+  const P = store.get('prof', {}), th = store.get('theme', 'auto'), row = (i, e, t, s) => `<button class="li" id="${i}"><span class="e">${e}</span><div><b>${t}</b><span class="s">${s}</span></div></button>`;
+  const ba = N ? N.batteryOk() : true, no = N ? N.notifOk() : true;
+  view.innerHTML = head('☰ المزيد') + `<div class="c"><h2>👤 بيانات التقارير</h2><div class="fg"><label class="f"><span>اسمك</span><input id="pn" value="${esc(P.name || '')}" style="direction:rtl;text-align:start"></label><label class="f"><span>الشركة أو الجهة</span><input id="po" value="${esc(P.org || '')}" style="direction:rtl;text-align:start"></label></div></div>
+  <div class="c"><h2>🎨 المظهر</h2><div class="seg" style="margin:0">${[['auto', 'تلقائي'], ['light', '☀️ فاتح'], ['dark', '🌙 داكن']].map(([v, l]) => `<button data-th="${v}" aria-pressed="${th === v}">${l}</button>`).join('')}</div></div>
+  <div class="c"><h2>📦 التطبيق</h2>${N ? row('mu', '🔄', 'فحص التحديث', hasUpdate() ? `متوفر ${esc(cfg.latestName)}` : `نسختك ${esc(info.vn)}`) : ''}<a class="li" href="#news"><span class="e">🔔</span><div><b>الإعلانات</b><span class="s">${unread() ? unread() + ' غير مقروء' : 'لا جديد'}</span></div></a>${row('mw', '✨', 'ما الجديد', 'تغييرات نسختك')}${N ? row('mg', '🔋', 'ضمان وصول الإشعارات', ba && no ? '✅ كل شيء جاهز' : '⚠️ يحتاج خطوة منك') : ''}</div>
+  ${N ? `<div class="c"><h2>☁️ نسخة احتياطية</h2><p class="s">تحفظ حساباتك وإعداداتك على السيرفر برمز خاص بك. من يملك الرمز يستطيع قراءة النسخة.</p><div class="row"><button class="b" id="bk">حفظ نسخة</button><button class="b" id="br">استرجاع برمز</button></div></div>` : ''}
+  <div class="c"><h2>🔒 الخصوصية</h2><p class="s">حساباتك تبقى على هاتفك. يرسل التطبيق فقط نوع الجهاز والإصدار وعدد مرات فتح كل أداة وتقارير الأعطال، لتحسينه.</p>${N ? `<label class="kv" style="min-height:44px"><span style="color:inherit">إرسال الإحصائيات</span><input type="checkbox" id="tl" style="width:24px;height:24px" ${store.get('tele', true) ? 'checked' : ''}></label>` : ''}</div>
+  <div class="c"><h2>ℹ️ عن التطبيق</h2><p>ورشة المهندس، أدوات تصميم ميكانيكي بالعربي تعمل بدون إنترنت.</p><p class="s">نتائج الحاسبات للمساعدة في التصميم الأولي، ولا تغني عن المعيار الأصلي ومراجعة مهندس مسؤول.</p><p class="s">أداء المشهد: ${esc(api.perf || 'افتح الرئيسية بضع ثوانٍ لقياسه')}</p><button class="b w" id="vr">الإصدار ${esc(info.vn)}</button>${N && N.isAdmin() ? '<button class="go alt" id="ad">🛠️ لوحة الأدمن</button><button class="b w" id="ao" style="margin-top:8px">الخروج من وضع المطوّر</button>' : ''}</div>`;
+  const sp = () => store.set('prof', { name: $('pn').value.trim(), org: $('po').value.trim() }); $('pn').oninput = $('po').oninput = sp;
+  view.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { store.set('theme', b.dataset.th); theme(); moreView(); });
+  const c = (i, f) => { const e = $(i); if (e) e.onclick = f; };
+  c('mu', () => { if (hasUpdate()) update(); else { toast('جارٍ الفحص…'); N.refresh(true); } }); c('mw', () => dialog('✨ الجديد في ' + esc(info.vn), `<p>${esc(NEWTXT)}</p>`, [['حسناً', null, 'go']]));
+  c('mg', () => dialog('🔋 ضمان وصول الإشعارات', `<p>بعض الهواتف توقف التطبيقات في الخلفية، فلا تصلك إعلانات التحديث.</p><div class="kv"><span>إذن الإشعارات</span><b>${no ? '✅' : '❌'}</b></div><div class="kv"><span>الاستثناء من توفير البطارية</span><b>${ba ? '✅' : '❌'}</b></div><p class="s">في شاومي وهواوي وأوبو فعّل أيضاً «التشغيل التلقائي» من صفحة التطبيق.</p>`, [...(no ? [] : [['السماح بالإشعارات', () => N.askNotif(), 'go']]), ...(ba ? [] : [['استثناء البطارية', () => N.askBattery(), 'go']]), ['صفحة التطبيق', () => N.appSettings()], ['إغلاق']]));
+  c('bk', () => { toast('جارٍ الحفظ…'); N.backup(JSON.stringify({ saved: store.get('saved', []), prof: store.get('prof', {}), theme: store.get('theme', 'auto') })); });
+  c('br', () => dialog('☁️ استرجاع نسخة', '<p>تُضاف الحسابات المسترجعة إلى الموجودة عندك.</p><label class="f"><span>الرمز</span><input id="rc" autocapitalize="characters"></label>', [['استرجاع', () => { const k = $('rc').value.trim().toUpperCase(); if (k.length < 8) { toast('الرمز غير مكتمل.'); return false; } N.restore(k); }, 'go'], ['إلغاء']]));
+  const tl = $('tl'); if (tl) tl.onchange = () => { store.set('tele', tl.checked); N.telemetry(tl.checked); };
+  let taps = 0; c('vr', () => { if (++taps < 7 || !N) return; taps = 0; dialog('وضع المطوّر', '<label class="f"><span>مفتاح الأدمن</span><input id="ak" type="password"></label>', [['دخول', () => { N.admin($('ak').value.trim()); }, 'go'], ['إلغاء']]); });
+  c('ad', () => N.openAdmin()); c('ao', () => { N.admin(''); moreView(); });
+};
+
+/* ---------- التحديث والتحكم عن بعد ---------- */
+const NEWTXT = 'أول إصدار من ورشة المهندس:\n• آلة متحركة تدخل منها إلى كل أداة\n• نقل الحركة والأعمدة والخوابير والبيرنغات\n• توافقات ISO 286 وثني الصاج\n• محاكي القدمة والميكرومتر مع اختبار\n• تقرير PDF بالعربي لكل حساب';
+const hasUpdate = () => N && info.vc < (cfg.latestVersion || 0), must = () => N && info.vc < (cfg.minVersion || 0);
+const badge = () => { const n = unread(), b = $('unread'); b.hidden = !n; b.textContent = n; };
+const update = () => { if (N) N.update(); };
+const apply = () => {
+  badge(); const u = $('up'), hid = store.get('later', {}), showUp = hasUpdate() && !must() && !(hid.v === cfg.latestVersion && Date.now() - hid.t < 864e5);
+  u.hidden = !showUp; if (showUp) { u.innerHTML = `<span>نسختك ${esc(info.vn)}، متوفر ${esc(cfg.latestName)}</span><button id="ug">تحديث</button><button class="n" id="ul">لاحقاً</button>`; $('ug').onclick = update; $('ul').onclick = () => { store.set('later', { v: cfg.latestVersion, t: Date.now() }); apply(); }; } if (window.Scene) Scene.size();
+  const d = $('dlg'); if (must() && !(d && d.dataset.up)) { dialog('🔄 يلزم تحديث التطبيق', `<p>نسختك ${esc(info.vn)} لم تعد مدعومة. التحديث يأخذ دقيقة، وحساباتك المحفوظة تبقى كما هي.</p><p class="s">${esc(cfg.whatsNew || '')}</p>`, [['تحديث الآن', () => { update(); return false; }, 'go']], true); $('dlg').dataset.up = 1; }
+};
+const onNative = (type, data) => {
+  if (type === 'config') { try { cfg = JSON.parse(data) || {}; } catch (e) { return; } apply(); if (location.hash === '#more') moreView(); }
+  else if (type === 'checked') toast(data === 'ok' ? (hasUpdate() ? `متوفر إصدار ${cfg.latestName}.` : 'نسختك هي الأحدث.') : 'تعذّر الاتصال. تأكد من الإنترنت.');
+  else if (type === 'dl') { const p = +data; if (!$('pg')) { dialog('🔄 جارٍ التنزيل', '<progress id="pg" max="100"></progress><p id="pp" class="s"></p>', [], true); $('dlg').dataset.up = 1; } $('pg').value = p; $('pp').textContent = p + '%'; }
+  else if (type === 'dlend') { close(); apply(); }
+  else if (type === 'dlfail') { close(); dialog('تعذّر التحديث', `<p>${esc(data)}</p>`, [['إعادة المحاولة', update, 'go'], ['التنزيل من المتصفح', () => N.openApk()], ['إغلاق', () => setTimeout(apply, 0)]]); }
+  else if (type === 'backup') { if (!data) toast('تعذّر الحفظ. تأكد من الإنترنت.'); else dialog('☁️ حُفظت النسخة', `<p>احتفظ بهذا الرمز، فهو الطريقة الوحيدة لاسترجاعها على هاتف آخر:</p><div class="sum">${esc(data)}</div>`, [['نسخ الرمز', () => { N.copy(data); toast('نُسخ.'); }, 'go'], ['إغلاق']]); }
+  else if (type === 'restore') { if (!data) { toast('لم نجد نسخة بهذا الرمز، أو لا يوجد إنترنت.'); return; } try { const b = JSON.parse(data), L = store.get('saved', []), ids = new Set(L.map(x => x.id)), add = (b.saved || []).filter(x => !ids.has(x.id)); store.set('saved', L.concat(add).sort((a, c) => c.id - a.id)); if (b.prof && !(store.get('prof', {}).name)) store.set('prof', b.prof); toast(`استُرجعت ${add.length} حسابات.`); route(); } catch (e) { toast('النسخة غير صالحة.'); } }
+  else if (type === 'admin') { toast(data === 'ok' ? 'تم الدخول. ستصلك النسخ التجريبية أيضاً.' : 'المفتاح خاطئ أو لا يوجد إنترنت.'); if (location.hash === '#more') moreView(); }
+  else if (type === 'night') { info.night = data === '1'; theme(); }
+  else if (type === 'toast') toast(data);
+  else if (type === 'resume' && location.hash === '#more') moreView();
+};
+
+/* ---------- التنقل ---------- */
+let leave = null, pos = {}, prev = null;
+const route = () => {
+  const h = (location.hash || '#home').slice(1), home = h === 'home' || h === ''; if (leave) { leave(); leave = null; } const d = $('dlg'); if (d && !d.dataset.lock) close();
+  if (prev !== null) pos[prev] = window.scrollY; view.onclick = null;
+  $('home').hidden = !home; view.hidden = home; document.documentElement.classList.toggle('home', home);
+  if (window.Scene) home ? Scene.show() : Scene.hide();
+  if (h === 'tools') toolsView(); else if (h === 'saved') savedView(); else if (h === 'more') moreView(); else if (h === 'news') newsView(); else if (h === 'report') report();
+  else if (h.startsWith('t-')) { const t = byId(h.slice(2)); if (!t) { location.hash = 'tools'; return; } if (!enabled(t)) view.innerHTML = head(t.icon + ' ' + t.name, '#tools') + '<div class="c"><p>هذه الأداة متوقفة مؤقتاً للصيانة، وستعود قريباً.</p></div>'; else { if (prev !== 'report') use(t.id); t.calc ? calcView(t) : simView(t); if (pendingName && cur) { cur.name = pendingName; pendingName = null; } } }
+  const tab = home ? 'home' : h === 'saved' || h === 'more' ? h : h === 'news' ? 'home' : 'tools'; document.querySelectorAll('#tabs a').forEach(a => { a.hash === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  window.scrollTo({ top: home || h === 'tools' || h === 'saved' ? pos[h] || 0 : 0, behavior: 'auto' }); prev = home ? 'home' : h;
+};
+// يعيد true إذا عالجت الصفحة زر الرجوع
+const back = () => { const d = $('dlg'); if (d) { if (!d.dataset.lock) close(); return true; } const h = location.hash.slice(1); if (!h || h === 'home') return false; location.hash = h === 'report' && cur ? 't-' + cur.t.id : h.startsWith('t-') ? 'tools' : 'home'; return true; };
+window.addEventListener('error', e => { if (N) try { N.jsError(`${e.message} @ ${(e.filename || '').split('/').pop()}:${e.lineno}:${e.colno}\n${e.error && e.error.stack || ''}`); } catch (x) {} });
+const start = () => { $('date').textContent = date(); if (N) { try { info = JSON.parse(N.info()); cfg = JSON.parse(N.config() || '{}'); } catch (e) {} N.telemetry(store.get('tele', true)); } theme(); window.addEventListener('hashchange', route); route(); apply(); if (N) N.refresh(false); };
+const api = { cardBtn, start, onNative, back, dialog, toast, perf: '' };
+return api;
+})();
+window.App = App;

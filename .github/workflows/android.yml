@@ -1,0 +1,80 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, dev]
+    paths: ['app/**', 'tests/**', 'build.gradle', 'settings.gradle', 'gradle.properties', 'WHATSNEW.md', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: false }
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Calculation tests
+        run: node tests/calc.test.js
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+
+      # المفتاح يُنشأ هنا مرة واحدة ويُحفظ مشفّراً، فلا يمر بأي محادثة ولا جهاز
+      - name: Signing key
+        if: github.ref == 'refs/heads/main'
+        env: { K: '${{ secrets.APP_SECRET }}' }
+        run: |
+          if [ -z "$K" ]; then echo "::warning::السر APP_SECRET غير موجود، بناء تجريبي بدون نشر"; echo "NOSIGN=1" >> "$GITHUB_ENV"; exit 0; fi
+          if [ ${#K} -lt 16 ]; then echo "::error::اجعل APP_SECRET 16 حرفاً على الأقل"; exit 1; fi
+          PASS=$(printf 'ks:%s' "$K" | sha256sum | cut -c1-48); echo "::add-mask::$PASS"; echo "KS_PASS=$PASS" >> "$GITHUB_ENV"
+          if [ ! -f keystore.enc ]; then
+            if gh release view --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "::error::ملف keystore.enc مفقود رغم وجود إصدارات. استرجعه من سجل المستودع ولا تنشئ مفتاحاً جديداً"; exit 1; fi
+            keytool -genkeypair -storetype PKCS12 -keystore app/release.jks -alias warsha -keyalg RSA -keysize 3072 -validity 12000 -dname "CN=Warsha" -storepass "$PASS" -keypass "$PASS"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in app/release.jks -out keystore.enc -pass env:K
+            git config user.name github-actions; git config user.email actions@github.com
+            git add keystore.enc; git commit -m "signing key (encrypted)"
+            for i in 1 2 3; do git pull --rebase --autostash && git push && break; sleep 5; done
+            git fetch -q; git cat-file -e origin/main:keystore.enc || { echo "::error::تعذّر حفظ المفتاح، أوقفت البناء"; exit 1; }
+          else
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in keystore.enc -out app/release.jks -pass env:K || { echo "::error::APP_SECRET لا يطابق المفتاح المحفوظ"; exit 1; }
+          fi
+      - name: Build
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Version
+        run: |
+          echo "VN=$(grep -oP "versionName '\K[^']+" app/build.gradle)" >> "$GITHUB_ENV"
+          echo "VC=$(grep -oP 'versionCode \K\d+' app/build.gradle)" >> "$GITHUB_ENV"
+
+      # أول إصدار يُنشر مباشرة، وما بعده Pre-release حتى تنشره من لوحة الأدمن
+      - name: Publish release
+        if: github.ref == 'refs/heads/main' && env.NOSIGN != '1'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk warsha.apk
+          if gh release view "v$VN" >/dev/null 2>&1; then
+            echo "الإصدار $VN منشور سابقاً، أستبدل الملف"; gh release upload "v$VN" warsha.apk --clobber
+          else
+            FLAG=--prerelease; [ "$(gh release list --limit 1 | wc -l)" = 0 ] && FLAG=--latest
+            gh release create "v$VN" warsha.apk --title "ورشة المهندس $VN" --notes-file WHATSNEW.md $FLAG
+          fi
+          echo "### [تنزيل $VN]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$VN/warsha.apk)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tell server
+        if: github.ref == 'refs/heads/main' && env.NOSIGN != '1'
+        env: { K: '${{ secrets.APP_SECRET }}' }
+        run: |
+          git fetch -q; API=$(git show origin/main:bootstrap.json | jq -r '.api // empty')
+          [ -n "$API" ] || { echo "::warning::السيرفر غير منشور بعد"; exit 0; }
+          jq -n --argjson code "$VC" --arg name "$VN" --rawfile notes WHATSNEW.md '{code:$code,name:$name,notes:$notes}' > rel.json
+          curl -sf -X POST -H "x-key: $K" -H "content-type: application/json" --data @rel.json "$API/admin/api/build" || echo "::warning::تعذّر إبلاغ السيرفر"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: build, path: "app/build/outputs/apk/release/*.apk\nbuild.log" }

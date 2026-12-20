@@ -1,0 +1,217 @@
+package com.makanona.warsha;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.NotificationManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.PowerManager;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
+import android.provider.Settings;
+import android.view.View;
+import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.lang.ref.WeakReference;
+
+public class MainActivity extends Activity {
+    private static final String HOME = "file:///android_asset/www/index.html";
+    private static WeakReference<MainActivity> live = new WeakReference<>(null);
+    private WebView web;
+    private boolean ready, busy, waitInstall;
+    private String page;
+
+    /** رسالة إلى الواجهة، من أي خيط. */
+    static void send(String type, String data) {
+        MainActivity a = live.get();
+        if (a == null) return;
+        a.runOnUiThread(() -> {
+            if (a.web != null && a.ready) a.web.evaluateJavascript("App.onNative(" + JSONObject.quote(type) + "," + JSONObject.quote(data == null ? "" : data) + ")", null);
+        });
+    }
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        Store.init(this);
+        Store.id();
+        live = new WeakReference<>(this);
+        page = getIntent().getStringExtra("page");
+        web = new WebView(this);
+        web.setBackgroundColor(getColor(R.color.win));
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowContentAccess(false);
+        s.setTextZoom(100);
+        web.addJavascriptInterface(new Bridge(), "Native");
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if (r.getUrl().toString().startsWith("file:///android_asset/www/")) return false;
+                view(r.getUrl().toString());
+                return true;
+            }
+            @Override public void onPageFinished(WebView v, String u) { ready = true; openPage(); }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                Remote.saveCrash("WebView renderer gone, crashed=" + d.didCrash());
+                web = null;
+                recreate();
+                return true;
+            }
+        });
+        setContentView(web);
+        if (b == null || web.restoreState(b) == null) web.loadUrl(HOME);
+        if (Build.VERSION.SDK_INT >= 33 && !Store.flag("askedNotif", false) && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            Store.setFlag("askedNotif", true);
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); if (web != null) web.saveState(b); }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); page = i.getStringExtra("page"); openPage(); }
+
+    private void openPage() {
+        if (page == null || !ready || web == null || !page.matches("[a-z]+")) return;
+        web.evaluateJavascript("location.hash='" + page + "'", null);
+        page = null;
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        live = new WeakReference<>(this);
+        if (web != null) { web.onResume(); web.resumeTimers(); }
+        send("resume", "");
+        if (waitInstall) { waitInstall = false; if (getPackageManager().canRequestPackageInstalls()) startUpdate(); }
+    }
+
+    @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
+
+    @Override protected void onDestroy() { if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
+
+    @Override public void onRequestPermissionsResult(int r, String[] p, int[] g) { super.onRequestPermissionsResult(r, p, g); send("resume", ""); }
+
+    @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); send("night", night() ? "1" : "0"); }
+
+    private boolean night() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
+
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() {
+        if (web == null || !ready) { super.onBackPressed(); return; }
+        web.evaluateJavascript("App.back()", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
+    }
+
+    private void view(String u) {
+        if (!u.startsWith("https://")) return;
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Exception e) { send("toast", "لا يوجد متصفح لفتح الرابط."); }
+    }
+
+    private void startUpdate() {
+        if (busy) return;
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            waitInstall = true;
+            send("toast", "اسمح للتطبيق بتثبيت التحديث مرة واحدة ثم ارجع.");
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); }
+            catch (Exception e) { waitInstall = false; view(Updater.url()); }
+            return;
+        }
+        busy = true;
+        send("dl", "0");
+        Remote.BG.execute(() -> {
+            try {
+                File f = Updater.download(getApplicationContext(), p -> send("dl", String.valueOf(p)));
+                Updater.install(getApplicationContext(), f);
+                send("dlend", "");
+            } catch (Exception e) {
+                String m = e.getMessage();
+                send("dlfail", m != null && m.matches("(?s).*[\\u0600-\\u06ff].*") ? m : "انقطع التنزيل. تأكد من الإنترنت وأعد المحاولة.");
+            } finally { busy = false; }
+        });
+    }
+
+    /** ما تستدعيه الصفحة. يعمل على خيط خلفي، لذلك نرجع إلى خيط الواجهة عند اللزوم. */
+    private class Bridge {
+        @JavascriptInterface public String info() {
+            try { return new JSONObject().put("vc", BuildConfig.VERSION_CODE).put("vn", BuildConfig.VERSION_NAME).put("night", night()).toString(); } catch (Exception e) { return "{}"; }
+        }
+        @JavascriptInterface public String config() { return Remote.config(); }
+        @JavascriptInterface public void refresh(boolean force) {
+            Remote.BG.execute(() -> {
+                String t = Remote.refresh(getApplicationContext(), force);
+                if (t != null) send("config", t);
+                if (force) send("checked", t != null ? "ok" : "");
+            });
+        }
+        @JavascriptInterface public void update() { runOnUiThread(MainActivity.this::startUpdate); }
+        @JavascriptInterface public void openApk() { runOnUiThread(() -> view(Updater.url())); }
+        @JavascriptInterface public void openUrl(String u) { runOnUiThread(() -> view(u)); }
+        @JavascriptInterface public void openAdmin() { runOnUiThread(() -> view(Store.get("api", "") + "/admin")); }
+        @JavascriptInterface public void print(String title) {
+            runOnUiThread(() -> {
+                try {
+                    getSystemService(PrintManager.class).print(title, web.createPrintDocumentAdapter(title),
+                            new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+                } catch (Exception e) { send("toast", "خدمة الطباعة غير متاحة على هذا الجهاز."); }
+            });
+        }
+        @JavascriptInterface public void vibrate(int ms) {
+            try { getSystemService(Vibrator.class).vibrate(VibrationEffect.createOneShot(Math.max(1, Math.min(ms, 200)), VibrationEffect.DEFAULT_AMPLITUDE)); } catch (Exception ignored) { }
+        }
+        @SuppressWarnings("deprecation")
+        @JavascriptInterface public void bars(boolean dark) {
+            runOnUiThread(() -> {
+                getWindow().setStatusBarColor(Color.parseColor(dark ? "#101B1A" : "#EEF1EC"));
+                getWindow().setNavigationBarColor(Color.parseColor(dark ? "#182725" : "#FFFFFF"));
+                getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            });
+        }
+        @JavascriptInterface public void usage(String json) { Store.set("use", json); }
+        @JavascriptInterface public void telemetry(boolean on) { Store.setFlag("tele", on); }
+        @JavascriptInterface public void newsRead(String json) { Store.set("readNews", json); }
+        @JavascriptInterface public void jsError(String s) { Remote.saveCrash("JS " + s); }
+        @JavascriptInterface public void dirty() { }
+        @JavascriptInterface public void backup(String data) { Remote.BG.execute(() -> send("backup", Remote.backup(data))); }
+        @JavascriptInterface public void restore(String code) { Remote.BG.execute(() -> send("restore", Remote.restore(code))); }
+        @JavascriptInterface public void copy(String s) { runOnUiThread(() -> getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("warsha", s))); }
+        @JavascriptInterface public boolean batteryOk() { return getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()); }
+        @JavascriptInterface public boolean notifOk() { return getSystemService(NotificationManager.class).areNotificationsEnabled(); }
+        @SuppressLint("BatteryLife")
+        @JavascriptInterface public void askBattery() {
+            runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { appSettings(); } });
+        }
+        @JavascriptInterface public void askNotif() {
+            runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())); } catch (Exception e) { appSettings(); } });
+        }
+        @JavascriptInterface public void appSettings() {
+            runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { } });
+        }
+        @JavascriptInterface public boolean isAdmin() { return !Store.get("adminKey", "").isEmpty(); }
+        @JavascriptInterface public void admin(String key) {
+            if (key.isEmpty()) { Store.set("adminKey", ""); refresh(true); return; }
+            Remote.BG.execute(() -> {
+                String a = Remote.base();
+                boolean ok = !a.isEmpty() && Remote.http(a + "/admin/api/check", null, key) != null;
+                if (ok) { Store.set("adminKey", key); Store.num("pingAt", 0); String t = Remote.refresh(getApplicationContext(), true); if (t != null) send("config", t); }
+                send("admin", ok ? "ok" : "");
+            });
+        }
+    }
+}

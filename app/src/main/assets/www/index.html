@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="home"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ورشة المهندس</title>
+<meta name="claude:search" content="Arabic mechanical engineering toolbox: power transmission, shafts, keys, bearings, ISO 286 fits, sheet metal bending calculators, plus vernier caliper and micrometer reading simulators, entered from an animated 3D machine. Engineering calculator app, offline, dark and light.">
+<link rel="stylesheet" href="style.css">
+<script>try{const t=JSON.parse(localStorage.getItem('theme')||'"auto"');document.documentElement.dataset.theme=t=='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):t}catch(e){document.documentElement.dataset.theme='light'}</script>
+</head><body>
+<div id="home">
+<canvas id="gl" aria-label="آلة ميكانيكية متحركة: محرك ومسننات وعمود وكامة ومكبس"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<header><div id="up" hidden></div><div class="bar"><b>⚙️ ورشة المهندس</b><span class="dt" id="date"></span><button id="pause" class="ib" aria-label="إيقاف الحركة">⏸️</button><a class="ib" href="#news" aria-label="الإعلانات">🔔<i id="unread" hidden></i></a></div><nav id="nav" aria-label="أجزاء الآلة"></nav></header>
+<div id="deck"></div>
+<main id="steps"></main>
+</div>
+<main id="view" hidden></main>
+<nav id="tabs" aria-label="الأقسام"><a href="#home"><span>🏠</span>الرئيسية</a><a href="#tools"><span>🧰</span>الأدوات</a><a href="#saved"><span>💾</span>المحفوظات</a><a href="#more"><span>☰</span>المزيد</a></nav>
+<script src="calc.js"></script>
+<script src="sim.js"></script>
+<script src="app.js"></script>
+<script src="scene.js"></script>
+<script>App.start()</script>
+</body></html>
