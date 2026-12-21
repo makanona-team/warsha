@@ -24,24 +24,25 @@ with sync_playwright() as p:
     shot('00home',False)
     pg.click('#sync'); assert pg.evaluate("calls.some(c=>c[0]=='refresh'&&c[1]===true)"); pg.evaluate('App.onNative("checked","ok")'); assert 'هي الأحدث' in pg.inner_text('#toast'); assert 'فراس الموسى' in pg.inner_text('#deck'); pg.wait_for_timeout(2900)
     for i in (3,8,9): pg.evaluate('i=>__dbg.set(i,4)',i); pg.wait_for_timeout(600); shot(f'0{i}scene',False)
-    nav('tools'); shot('10tools'); assert pg.locator('.cats a').count()==6; pg.fill('#q','ترس'); assert pg.locator('#ls .li').count()==3; pg.fill('#q','لحام'); assert pg.locator('#ls a.li').count()==2; pg.fill('#q','كامات'); assert 'قريباً' in pg.inner_text('#ls'); pg.fill('#q','')
-    ids=pg.evaluate("App.cats.map(c=>c.id)"); allt=pg.evaluate("App.cats.flatMap(c=>c.t)"); assert len(allt)==24 and len(set(allt))==24
+    nav('tools'); shot('10tools'); assert pg.locator('.cats a').count()==8; pg.fill('#q','ترس'); assert pg.locator('#ls .li').count()==3; pg.fill('#q','لحام'); assert pg.locator('#ls a.li').count()==2; pg.fill('#q','كامات'); assert 'قريباً' in pg.inner_text('#ls'); pg.fill('#q','')
+    ids=pg.evaluate("App.cats.map(c=>c.id)"); allt=pg.evaluate("App.cats.flatMap(c=>c.t)"); assert len(allt)==40 and len(set(allt))==40
     for c_ in ids: nav('c-'+c_); shot('11cat-'+c_)
     nav('t-gear'); assert pg.evaluate('App.back()') and pg.evaluate('location.hash')=='#c-mach'; assert pg.evaluate('App.back()') and pg.evaluate('location.hash')=='#tools'
     # ثلاثي الأبعاد
     def v3(t,o,name): pg.evaluate('o=>View3D._.frame(o[0],o[1])',[t,o]); pg.wait_for_timeout(60); pg.locator('.v3').screenshot(path=f'{out}/{name}.png')
-    for t in 'bearing fits gear gcut gfind drive shaft key bend bolt tap weld rod ppow ptest paff popt tdh npsh motor cable'.split():
+    for t in 'bearing fits gear gcut gfind drive shaft key bend bolt tap weld rod ppow ptest paff popt tdh npsh motor cable flange tank ptank sub solar hammer acload cold wt sch'.split():
         nav('t-'+t); pg.click('[data-m="3"]'); pg.wait_for_timeout(250); assert pg.evaluate('View3D.on'); shot('80'+t); v3(1.3,{'e':0},'81'+t)
         if t in('bearing','fits'): v3(1.3,{'e':1},'82'+t); v3(1.3,{'e':0,'cut':False},'83'+t)
         if t in('gear','gcut'): v3(1.3,{'zoom':1},'82'+t)
         pg.click('[data-m="2"]'); assert not pg.evaluate('View3D.on') and pg.locator('#pic svg').count()==1; pg.evaluate("localStorage.removeItem('v3')")
     nav('t-fits'); pg.click('[data-m="3"]'); pg.select_option('#f-adv','shrink'); pg.wait_for_timeout(250); v3(1,{'e':0,'cut':True},'84fits-press'); pg.click('[data-st="1"]'); pg.click('#rp'); pg.wait_for_timeout(200); assert pg.locator('.sheet svg').count()==1 and not pg.evaluate('View3D.on'); nav('t-bearing'); assert pg.evaluate('View3D.on'); pg.select_option('#f-b','own'); pg.select_option('#f-ty','r'); pg.wait_for_timeout(250); v3(1,{'e':0},'84roller')
     bx=pg.locator('.v3c').bounding_box(); pg.mouse.move(bx['x']+80,bx['y']+80); pg.mouse.down(); pg.mouse.move(bx['x']+160,bx['y']+110,steps=3); pg.mouse.up(); pg.click('[data-v3=big]'); pg.click('[data-v3=ex]'); pg.click('[data-v3=home]')
+    nav('t-ppow'); pg.select_option('.uu[data-u=Q]','US gpm'); pg.wait_for_timeout(150); assert abs(float(pg.input_value('#f-Q'))-220.1)<1; pg.select_option('.uu[data-u=Q]','m³/h'); pg.wait_for_timeout(150); assert abs(float(pg.input_value('#f-Q'))-50)<.1; pg.select_option('#f-pt','rc'); assert pg.input_value('#f-eta')=='85'; assert 'الوضع المتقدم' in pg.inner_text('#form')
     nav('t-bend'); pg.click('[data-v3=ex]'); pg.wait_for_timeout(1500); assert 'طول الفرد' in pg.inner_text('.v3l'); nav('t-bolt'); pg.fill('#f-FA','200'); pg.click('#res [data-nx="0"]'); pg.wait_for_timeout(200); assert 'شُدّ كل برغي' in pg.inner_text('#res'); nav('t-weld'); pg.fill('#f-F','90'); pg.click('#res [data-nx="0"]'); pg.wait_for_timeout(200); assert 'يتحمل' in pg.inner_text('#res')
     nav('t-gear'); pg.fill('#f-P','30'); assert pg.input_value('#f-pre')=='own'; pg.wait_for_timeout(250); v3(1,{'zoom':0},'85gear-bad'); pg.click('#res [data-nx="0"]'); pg.wait_for_timeout(250); assert 'آمن' in pg.inner_text('#res'); pg.select_option('#f-pre','hvy'); assert pg.input_value('#f-m')=='6'; pg.click('[data-m="2"]')
     nav('t-drive'); pg.click('#res [data-nx="0"]'); pg.wait_for_timeout(200); assert pg.input_value('#f-z2')=='80'; nav('t-gfind'); pg.click('#res [data-nx="0"]'); pg.wait_for_timeout(200); assert pg.evaluate('location.hash')=='#t-gcut'
     pg.evaluate("localStorage.clear()"); nav('home'); pg.reload(); pg.wait_for_timeout(700)
-    for t in 'drive gear gfind gcut bolt tap weld rod shaft key bearing fits bend tdh ppow npsh popt paff ptest motor cable energy'.split():
+    for t in 'drive gear gfind gcut bolt tap weld rod shaft key bearing fits bend tdh ppow npsh popt paff ptest motor cable energy solar sub peco hammer ptank tank flange p2h acload cold acrun units wt sch hard mats'.split():
         nav('t-'+t); shot('20'+t)
         pg.click('#r2 summary'); pg.click('#rp'); pg.wait_for_timeout(200); shot('30rep-'+t); nav('t-'+t)
     # إدخال خاطئ ثم عربي

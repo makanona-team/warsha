@@ -358,16 +358,20 @@ const check = (f, raw) => { // يعيد [قيمة, خطأ]
   if (f.max != null && x > f.max) return [x, `أكبر قيمة ${f.max}`]; return [x, null];
 };
 const defaults = tool => { const v = {}; tool.fields.forEach(f => { v[f.k] = f.t === 'list' ? f.d.map(r => ({ ...r })) : f.d; }); return v; };
+// وحدات اختيارية بجانب الخانة: القيمة تُحوّل إلى الوحدة الأساسية قبل الفحص والحساب
+const UK = { q: [['m³/h', 1], ['L/min', .06], ['L/s', 3.6], ['US gpm', .227125], ['برميل/يوم', .0066245]], h: [['m', 1], ['ft', .3048]], p: [['bar', 1], ['psi', .0689476], ['kPa', .01], ['kg/cm²', .980665]] };
+const ukOf = f => f.uk || (f.u === 'm³/h' ? 'q' : f.u === 'bar' ? 'p' : f.u === 'm' && /رفع/.test(f.l) ? 'h' : null);
+const unitF = (f, raw) => { const k = ukOf(f), u = k && raw[f.k + '~'], q = u && UK[k].find(x => x[0] === u); return q ? q[1] : 1; };
 const run = (tool, raw) => { // يفحص ثم يحسب
   const v = {}, errs = {}; tool.fields.forEach(f => { if (f.t === 'sel') v[f.k] = raw[f.k]; });
   tool.fields.forEach(f => {
     if (f.t === 'sel') return; if (f.t === 'list') { v[f.k] = raw[f.k].map((r, i) => { const o = {}; f.f.forEach(g => { if (g.t === 'sel') { o[g.k] = r[g.k]; return; } if (g.notFirst && !i) { o[g.k] = 0; return; } const [x, e] = check(g, r[g.k]); o[g.k] = x; if (e) errs[`${f.k}.${i}.${g.k}`] = e; }); return o; }); return; }
     if (f.show && !f.show({ ...raw, ...v })) { const q = num(raw[f.k]); v[f.k] = isNaN(q) ? f.d : q; return; }
-    const [x, e] = check(f, raw[f.k]); v[f.k] = x; if (e) errs[f.k] = e;
+    const uf = unitF(f, raw), q = num(raw[f.k]); const [x, e] = check(f, uf !== 1 && !isNaN(q) ? String(q * uf) : raw[f.k]); v[f.k] = x; if (e) errs[f.k] = e;
   });
   if (Object.keys(errs).length) return { errs };
   try { const o = tool.calc(v); if (o.raw) o.raw.v = v; return o; } catch (e) { if (e.user) return { error: e.message }; throw e; }
 };
-const api = { _h: { fail, fmt, T, Ln, svg, arrowV, dimH }, tools: [drive, shaft, key, bearing, fits, bend], run, defaults, fmt, num, _: { goodman, yieldN, endur, beam, deflect, holeTol, shaftTol, eqLoad, Kauto, BRG } };
+const api = { _h: { fail, fmt, T, Ln, svg, arrowV, dimH }, tools: [drive, shaft, key, bearing, fits, bend], run, defaults, fmt, num, UK, ukOf, _: { goodman, yieldN, endur, beam, deflect, holeTol, shaftTol, eqLoad, Kauto, BRG } };
 if (typeof module !== 'undefined') module.exports = api; else root.Calc = api;
 })(this);

@@ -5,18 +5,19 @@ const $ = i => document.getElementById(i), N = window.Native || null, C = window
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mem = {}, store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? (k in mem ? mem[k] : d) : JSON.parse(v); } catch (e) { return k in mem ? mem[k] : d; } }, set(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const tools = [...C.tools, M.SIM.vernier, M.SIM.micro], byId = id => tools.find(t => t.id === id);
-const SOON = { cam: ['🔄', 'الكامات', 'رسم الكامة من مخطط الحركة'], belt: ['➰', 'السيور والجنازير', 'اختيار المقاس والطول والشد'], cutp: ['🏭', 'التشغيل', 'سرعات القطع والتغذية وزمن القطعة'],
-  pipe: ['🛢️', 'الأنابيب والفلنجات', 'السماكة وجداول Schedule وضغط الاختبار'], hyd: ['💨', 'الهيدروليك والهواء', 'أسطوانات ومضخات وضواغط'], solar: ['☀️', 'الطاقة الشمسية للمضخات', 'عدد الألواح والإنفرتر والضخ اليومي'], hvac: ['🌡️', 'التكييف والمبادلات', 'أحمال التبريد والمبادلات الحرارية'],
+const SOON = { cam: ['🔄', 'الكامات', 'رسم الكامة من مخطط الحركة'], belt: ['➰', 'السيور والجنازير', 'اختيار المقاس والطول والشد'], cutp: ['🏭', 'التشغيل', 'سرعات القطع والتغذية وزمن القطعة'], hyd: ['💨', 'الهيدروليك والهواء', 'أسطوانات ومضخات وضواغط'],
   beam: ['🌉', 'الجوائز', 'قص وعزم وانحناء لمقاطع مختلفة'], lift: ['🏗️', 'الرفع', 'الكابلات والشواكل وزوايا التعليق'], maint: ['🛠️', 'الصيانة', 'الاهتزاز والمحاذاة والتزييت'], form: ['✅', 'نماذج الاستلام', 'قوائم فحص ميدانية مع صور وتوقيع'],
-  pocket: ['📚', 'جيب المهندس', 'أوزان ووحدات ومواد وقساوة'], road: ['🎓', 'مسار التعلم', 'خطوات تعلم التصميم بالعربي'], quiz: ['🎤', 'أسئلة المقابلات', 'ميكانيك وتفتيش ولحام'], dict: ['🔤', 'قاموس هندسي', 'عربي وإنكليزي مع رسم'] };
-// أقسام القائمة: كل أداة حالية أو قادمة في قسم واحد
+  hx: ['♨️', 'المبادلات الحرارية', 'المساحة والفرق الحراري'], road: ['🎓', 'مسار التعلم', 'خطوات تعلم التصميم بالعربي'], quiz: ['🎤', 'أسئلة المقابلات', 'ميكانيك وتفتيش ولحام'], dict: ['🔤', 'قاموس هندسي', 'عربي وإنكليزي مع رسم'] };
+// أقسام القائمة: كل أداة حالية أو قادمة في قسم واحد. المضخات أولاً
 const CATS = [
+  { id: 'flow', i: '💧', n: 'المضخات', d: 'رفع وقدرة وشمسي وغاطسة', t: ['ppow', 'tdh', 'npsh', 'p2h', 'popt', 'paff', 'ptest', 'sub', 'solar'], s: [] },
+  { id: 'pipe', i: '🛢️', n: 'الأنابيب والخزانات', d: 'فلنجات وطرق مائي وخزانات', t: ['flange', 'peco', 'hammer', 'ptank', 'tank', 'sch'], s: ['hyd'] },
+  { id: 'power', i: '⚡', n: 'المحركات والطاقة', d: 'محرك وكابل وكلفة', t: ['motor', 'cable', 'energy'], s: [] },
+  { id: 'hvac', i: '❄️', n: 'التكييف والتبريد', d: 'منازل وغرف تبريد وتشغيل', t: ['acload', 'cold', 'acrun'], s: ['hx'] },
   { id: 'mach', i: '⚙️', n: 'عناصر الآلات', d: 'مسننات وأعمدة وبيرنغات', t: ['drive', 'gear', 'shaft', 'key', 'bearing', 'fits'], s: ['belt', 'cam'] },
-  { id: 'flow', i: '💧', n: 'المضخات والأنابيب', d: 'رفع وقدرة واستلام', t: ['tdh', 'ppow', 'npsh', 'popt', 'paff', 'ptest'], s: ['pipe', 'hyd'] },
-  { id: 'power', i: '⚡', n: 'المحركات والطاقة', d: 'محرك وكابل وكلفة', t: ['motor', 'cable', 'energy'], s: ['solar', 'hvac'] },
   { id: 'make', i: '🏭', n: 'التصنيع والورشة', d: 'براغي ولحام وثني ومسننات', t: ['bolt', 'tap', 'weld', 'rod', 'bend', 'gcut'], s: ['cutp'] },
+  { id: 'pocket', i: '📚', n: 'جيب المهندس', d: 'وحدات وأوزان ومواد وقساوة', t: ['units', 'wt', 'hard', 'mats', 'vernier', 'micro'], s: ['road', 'quiz', 'dict'] },
   { id: 'fix', i: '🛠️', n: 'الصيانة والرفع', d: 'قطع مكسورة وفحص', t: ['gfind'], s: ['maint', 'beam', 'lift', 'form'] },
-  { id: 'learn', i: '📏', n: 'القياس والتعلم', d: 'قدمة وميكرومتر', t: ['vernier', 'micro'], s: ['pocket', 'road', 'quiz', 'dict'] },
 ];
 const catOf = id => CATS.find(c => c.t.includes(id)) || CATS[0];
 const date = t => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { day: 'numeric', month: 'long' }).format(new Date(t || Date.now()));
@@ -47,7 +48,8 @@ if (mq.addEventListener) mq.addEventListener('change', theme);
 const fieldHtml = (f, v, path, er) => {
   const id = 'f-' + path.replace(/\./g, '-');
   if (f.t === 'sel') return `<label class="f ${path.includes('.') || f.own ? '' : 'full'}"><span>${f.l}</span><select id="${id}" data-p="${path}">${f.o.map(o => `<option value="${o[0]}" ${String(v) === String(o[0]) ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`;
-  return `<label class="f ${er ? 'bad' : ''}"><span>${f.l} ${f.u ? `<em>${f.u}</em>` : ''}</span><input id="${id}" data-p="${path}" inputmode="${f.min != null && f.min >= 0 ? 'decimal' : 'text'}" autocomplete="off" value="${esc(v)}">${f.h ? `<small>${f.h}</small>` : ''}<small class="er" id="${id}-e" ${er ? '' : 'hidden'}>${er || ''}</small></label>`;
+  const uk = !path.includes('.') && C.ukOf(f), uu = uk && (cur.v[f.k + '~'] || C.UK[uk][0][0]);
+  return `<label class="f ${er ? 'bad' : ''} ${uk ? 'full' : ''}"><span>${f.l} ${f.u && !uk ? `<em>${f.u}</em>` : ''}</span>${uk ? '<span class="uw">' : ''}<input id="${id}" data-p="${path}" inputmode="${f.min != null && f.min >= 0 ? 'decimal' : 'text'}" autocomplete="off" value="${esc(v)}">${uk ? `<select class="uu" data-u="${f.k}" aria-label="وحدة ${f.l}">${C.UK[uk].map(o => `<option ${o[0] === uu ? 'selected' : ''}>${o[0]}</option>`).join('')}</select></span>` : ''}${f.h ? `<small>${f.h}</small>` : ''}<small class="er" id="${id}-e" ${er ? '' : 'hidden'}>${er || ''}</small></label>`;
 };
 const resHtml = r => { // [مختصر أعلى، تفاصيل أسفل]
   if (r.errs) return ['', '<p class="v bad">أكمل الخانات المعلّمة بالأحمر لتظهر النتيجة.</p>', '']; if (r.error) return ['', `<p class="v bad">${esc(r.error)}</p>`, ''];
@@ -59,7 +61,7 @@ const ar = u => /[\u0600-\u06ff]/.test(u) ? ' style="direction:rtl;white-space:n
 const tableHtml = t => t ? `<table class="tb"><thead><tr>${t.h.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${t.r.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '';
 const stepsHtml = r => r.steps.map(s => `<div class="st"><b>${s[0]}</b><code>${esc(s[1])}</code><code>${esc(s[2])}</code></div>`).join('');
 let cur = null; // الأداة المفتوحة
-const draft = t => { const d = C.defaults(t), s = store.get('d-' + t.id, null); if (s) t.fields.forEach(f => { if (!(f.k in s)) return; if (f.t === 'sel' && !f.o.some(o => String(o[0]) === String(s[f.k]))) return; if (f.t === 'list' && !Array.isArray(s[f.k])) return; d[f.k] = s[f.k]; }); return d; };
+const draft = t => { const d = C.defaults(t), s = store.get('d-' + t.id, null); if (s) t.fields.forEach(f => { if (!(f.k in s)) return; if (f.t === 'sel' && !f.o.some(o => String(o[0]) === String(s[f.k]))) return; if (f.t === 'list' && !Array.isArray(s[f.k])) return; d[f.k] = s[f.k]; }); t.fields.forEach(f => { const k = C.ukOf(f); if (!k) return; const u = (s && s[f.k + '~']) || store.get('u-' + k, ''); if (!u || u === C.UK[k][0][0] || !C.UK[k].some(x => x[0] === u)) return; d[f.k + '~'] = u; if (!s || !(f.k in s)) d[f.k] = String(+(C.num(d[f.k]) / C.UK[k].find(x => x[0] === u)[1]).toPrecision(4)); }); return d; };
 const shown = (f, v) => !f.show || f.show(v);
 const form = () => {
   const { t, v } = cur, r = C.run(t, v), er = r.errs || {}, one = f => {
@@ -68,7 +70,7 @@ const form = () => {
     const rows = v[f.k]; return `<div class="ls"><b>${f.l}</b>${rows.map((row, i) => `<div class="it">${f.f.map(g => g.notFirst && !i ? '<span class="f"></span>' : fieldHtml(g, row[g.k], `${f.k}.${i}.${g.k}`, er[`${f.k}.${i}.${g.k}`])).join('')}<button class="x" data-del="${f.k}.${i}" aria-label="حذف" ${rows.length <= (f.minN || 1) ? 'disabled style="opacity:.3"' : ''}>✕</button></div>`).join('')}${rows.length < f.max ? `<button class="b" data-add="${f.k}">＋ أضف ${f.add}</button>` : ''}</div>`;
   };
   const adv = t.fields.filter(f => f.adv), det = $('adv');
-  $('form').innerHTML = `<div class="fg">${t.fields.filter(f => !f.adv).map(one).join('')}</div>` + (adv.length ? `<details id="adv" ${det && det.open ? 'open' : ''}><summary>⚙️ خيارات متقدمة</summary><div class="fg">${adv.map(one).join('')}</div></details>` : '');
+  $('form').innerHTML = `<div class="fg">${t.fields.filter(f => !f.adv).map(one).join('')}</div>` + (adv.length ? `<details id="adv" ${det && det.open ? 'open' : ''}><summary>⚙️ الوضع المتقدم <small class="s">(${adv.length} ${adv.length > 10 ? 'خانة' : 'خانات'} إضافية)</small></summary><div class="fg">${adv.map(one).join('')}</div></details>` : '');
 };
 const recalc = () => {
   const { t, v } = cur, r = cur.r = C.run(t, v), [g, a, b] = resHtml(r), d = document.querySelector('#r2 details'), op = d && d.open; draw3(r, g); $('res').innerHTML = a; $('r2').innerHTML = b; $('r2').hidden = !b; if (op && $('r2').querySelector('details')) $('r2').querySelector('details').open = true;
@@ -89,10 +91,10 @@ const calcView = t => {
   cur = { t, v: draft(t) };
   view.innerHTML = head(t.icon + ' ' + t.name, '#c-' + catOf(t.id).id) + `<div class="c" id="r1"><div class="seg m3" id="seg3"><button data-m="2">📐 رسم 2D</button><button data-m="3">🧊 مجسم 3D</button></div><div id="pic"></div><div id="res" aria-live="polite"></div></div><div class="c" id="form"></div><div class="c" id="r2"></div><div class="row"><button class="go" id="rp" style="flex:2 0 auto">📄 تقرير PDF</button><button class="b" id="sv">💾 حفظ</button><button class="b" id="rs">↺ البداية</button></div>`;
   leave = () => { clearTimeout(t3); if (window.View3D) View3D.stop(); };
-  $('r1').onclick = e => { const z = e.target.closest('[data-m]'); if (z) { store.set('v3', z.dataset.m === '3'); if (z.dataset.m === '3') use('v3'); recalc(); return; } const b = e.target.closest('[data-nx]'); if (!b) return; const n = cur.r.next[b.dataset.nx], T = byId(n[0]), keep = cur.name; if (T === t) { Object.assign(cur.v, n[2]); form(); recalc(); toast('طُبّق الحل.'); return; } store.set('d-' + T.id, { ...draft(T), ...n[2] }); pendingName = keep || null; location.hash = 't-' + T.id; toast('انتقلت النتيجة إلى ' + T.name + '.'); };
+  $('r1').onclick = e => { const z = e.target.closest('[data-m]'); if (z) { store.set('v3', z.dataset.m === '3'); if (z.dataset.m === '3') use('v3'); recalc(); return; } const b = e.target.closest('[data-nx]'); if (!b) return; const n = cur.r.next[b.dataset.nx], T = byId(n[0]), keep = cur.name; const base = o => Object.fromEntries(Object.keys(o).map(k => [k + '~', C.UK[C.ukOf(T.fields.find(f => f.k === k) || {})] ? C.UK[C.ukOf(T.fields.find(f => f.k === k))][0][0] : undefined]).filter(x => x[1])); if (T === t) { Object.assign(cur.v, n[2], base(n[2])); form(); recalc(); toast('طُبّق الحل.'); return; } store.set('d-' + T.id, { ...draft(T), ...n[2], ...base(n[2]) }); pendingName = keep || null; location.hash = 't-' + T.id; toast('انتقلت النتيجة إلى ' + T.name + '.'); };
   const F = $('form'); form(); recalc();
   F.oninput = e => { const p = e.target.dataset.p; if (!p || e.target.tagName === 'SELECT') return; const K = t.preset || 'pr', pr = cur.v[K]; setP(p, e.target.value); if (pr !== cur.v[K]) { const s = $('f-' + K); if (s) s.value = 'own'; } recalc(); };
-  F.onchange = e => { const p = e.target.dataset.p; if (!p || e.target.tagName !== 'SELECT') return; setP(p, e.target.value); form(); recalc(); };
+  F.onchange = e => { const u = e.target.dataset.u; if (u) { const f = t.fields.find(x => x.k === u), L = C.UK[C.ukOf(f)], a = L.find(x => x[0] === (cur.v[u + '~'] || L[0][0]))[1], b = L.find(x => x[0] === e.target.value)[1], q = C.num(cur.v[u]); cur.v[u + '~'] = e.target.value; if (!isNaN(q)) cur.v[u] = String(+(q * a / b).toPrecision(5)); store.set('u-' + C.ukOf(f), e.target.value); form(); recalc(); return; } const p = e.target.dataset.p; if (!p || e.target.tagName !== 'SELECT') return; setP(p, e.target.value); form(); recalc(); };
   F.onclick = e => { const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]'); if (a) { const f = t.fields.find(x => x.k === a.dataset.add), o = {}; f.f.forEach(g => { o[g.k] = g.d; }); cur.v[f.k].push(o); if (t.id === 'bend') cur.v.pr = 'own'; form(); recalc(); } else if (d && !d.disabled) { const [k, i] = d.dataset.del.split('.'); cur.v[k].splice(+i, 1); if (t.id === 'bend') { cur.v.pr = 'own'; cur.v[k][0].a = 0; } form(); recalc(); } };
   $('rs').onclick = () => dialog('إرجاع القيم الأولى؟', '<p>ستُستبدل القيم التي أدخلتها بالمثال الأصلي.</p>', [['إرجاع', () => { cur.v = C.defaults(t); form(); recalc(); }, 'go'], ['إلغاء']]);
   $('sv').onclick = () => { if (!cur.r.main) return; dialog('💾 حفظ الحساب', `<label class="f full"><span>اسم الحساب أو المشروع</span><input id="nm" value="${esc(cur.name || t.name)}" style="text-align:start;direction:rtl"></label>`, [['حفظ', () => { const L = store.get('saved', []), m = cur.r.main.filter(x => (x[3] || '').startsWith('big')).map(x => `${x[0]}: ${x[1]} ${x[2]}`); cur.name = $('nm').value.trim() || t.name; L.unshift({ id: Date.now(), tool: t.id, name: cur.name, v: JSON.parse(JSON.stringify(cur.v)), sum: m }); store.set('saved', L.slice(0, 300)); if (N) N.dirty(); toast('حُفظ في المحفوظات.'); }, 'go'], ['إلغاء']]); };

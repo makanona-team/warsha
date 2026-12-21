@@ -4,7 +4,7 @@
 const C = typeof module !== 'undefined' ? require('./calc.js') : root.Calc, { fail, fmt, T, Ln, svg } = C._h;
 const PI = Math.PI, G = 9.81, BAR = 1e5, sel = o => Object.entries(o).map(([k, v]) => [k, v[0]]);
 /* السوائل: [الاسم, الكثافة, اللزوجة cSt] */
-const FL = { w: ['ماء نظيف \u200e20°C\u200e', 998, 1], pw: ['مياه مصاحبة مالحة', 1080, 1.1], sea: ['ماء بحر', 1025, 1.05], die: ['ديزل', 840, 4], cr: ['نفط خام خفيف', 860, 10], own: ['سائل آخر، أدخل قيمه', 0, 0] };
+const FL = { w: ['ماء نظيف \u200e20°C\u200e', 998, 1], hw: ['ماء ساخن \u200e80°C\u200e', 972, .36], pw: ['مياه مصاحبة مالحة', 1080, 1.1], sea: ['ماء بحر', 1025, 1.05], cr: ['نفط خام خفيف', 860, 10], crh: ['نفط خام ثقيل', 930, 200], die: ['ديزل', 840, 4], jet: ['وقود طائرات', 800, 1.5], gas: ['بنزين', 740, .6], cnd: ['مكثفات هيدروكربونية', 720, .6], lpg: ['غاز مسال LPG', 540, .2], fo: ['فيول ثقيل (مازوت)', 960, 380], gly: ['ماء مع غليكول 30%', 1040, 2.5], own: ['سائل آخر، أدخل قيمه', 0, 0] };
 const flF = visc => [{ k: 'fl', l: 'السائل', t: 'sel', o: sel(FL), d: 'w' }, { k: 'rho', l: 'الكثافة', u: 'kg/m³', d: 1000, min: 300, max: 3000, show: v => v.fl === 'own' }, ...(visc ? [{ k: 'nu', l: 'اللزوجة الحركية', u: 'cSt', d: 1, min: 0, ex: 1, show: v => v.fl === 'own' }] : [])];
 const rho = v => v.fl === 'own' ? v.rho : FL[v.fl][1], nuu = v => v.fl === 'own' ? v.nu : FL[v.fl][2];
 const Qf = { k: 'Q', l: 'التدفق', u: 'm³/h', d: 50, min: 0, ex: 1 }, Hf = { k: 'H', l: 'الرفع الكلي', u: 'm', d: 40, min: 0, ex: 1 };
@@ -58,18 +58,27 @@ const margin = P => P < 22 ? 1.25 : P <= 55 ? 1.15 : 1.1, up = p => KW.find(k =>
 // مضخة بمقطع تدور مروحتها
 const pumpArt = (x, y, s) => { let b = ''; for (let i = 0; i < 6; i++) b += `<path d="M9 0C18 2 26 10 28 22" class="bl" transform="rotate(${i * 60})"/>`; return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-40 4A40 40 0 1 0 40 0L40 -62H20V-36A41 41 0 0 0 -40 4Z" class="p2"/><circle r="33" class="wa"/><g class="spin">${b}<circle r="10" class="p1"/></g><path d="M16 -62h28v-7h-28z" class="p1"/></g>`; };
 
+// أنواع المضخات ومردودها المعتاد
+const PT = { c: ['طاردة مركزية', 'auto'], ms: ['طاردة متعددة المراحل', 65], sb: ['غاطسة للآبار', 62], rc: ['ترددية (مكبسية)', 85], sc: ['لولبية أو مسننات', 70], dp: ['غشائية', 50], own: ['أدخل المردود بنفسي', 0] };
+const etaAuto = Q => Math.min(84, Math.max(45, 50 + 9.5 * Math.log10(Math.max(1, Q)) + 1.2 * Math.log10(Math.max(1, Q)) ** 2));
+const pipeIn = (Q, v) => { const L = [[15, 16], [20, 21], [25, 27], [32, 35], [40, 41], [50, 53], [65, 63], [80, 78], [100, 102], [125, 128], [150, 154], [200, 203], [250, 255], [300, 305], [350, 337], [400, 387], [450, 438], [500, 489], [600, 590]]; return L.find(d => Q / 3600 / (Math.PI * (d[1] / 1000) ** 2 / 4) <= v) || L[L.length - 1]; };
 const ppow = {
   id: 'ppow', grp: 'pump', icon: '💪', name: 'قدرة المضخة', desc: 'القدرة الهيدروليكية وقدرة العمود ونوع المروحة',
-  fields: [Qf, Hf, ...flF(), { k: 'eta', l: 'مردود المضخة', u: '%', d: 70, min: 5, max: 95, h: 'من منحنى المصنع. صغيرة 50 إلى 65، متوسطة 65 إلى 78، كبيرة 80 فأكثر' }, { k: 'n', l: 'سرعة المضخة', u: 'rpm', d: 2900, min: 100, max: 20000 }, { k: 'i', l: 'عدد المراحل', u: '', d: 1, min: 1, max: 200, adv: 1 }],
+  fields: [Qf, Hf, { k: 'pt', l: 'نوع المضخة', t: 'sel', o: Object.entries(PT).map(([k, q]) => [k, q[0]]), d: 'c', set: v => { if (PT[v.pt][1]) v.eta = PT[v.pt][1] === 'auto' ? Math.round(etaAuto(C.num(v.Q) || 50)) : PT[v.pt][1]; } }, { k: 'eta', l: 'مردود المضخة', u: '%', d: 70, min: 5, max: 95, h: 'يتغير مع نوع المضخة. الأدق من منحنى المصنع' }, ...flF().map(f => ({ ...f, adv: f.k !== 'fl' ? 1 : 0 })), { k: 'n', l: 'سرعة المضخة', u: 'rpm', d: 2900, min: 100, max: 20000, adv: 1 }, { k: 'i', l: 'عدد المراحل', u: '', d: 1, min: 1, max: 200, adv: 1 }],
   calc(v) {
     const r = rho(v), Ph = r * G * v.Q * v.H / 3.6e6, P = Ph / (v.eta / 100), m = margin(P), k = up(P * m), nq = v.n * Math.sqrt(v.Q / 3600) / Math.pow(v.H / v.i, .75), w = [], ty = nq < 10 ? 'أضيق من المعتاد للطاردة المركزية' : nq < 25 ? 'مروحة قطرية ضيقة، رفع عالٍ' : nq < 70 ? 'مروحة قطرية (فرنسيس)' : nq < 160 ? 'جريان مختلط' : 'جريان محوري';
     if (nq < 10) w.push(`السرعة النوعية ${fmt(nq, 3)} منخفضة جداً. زد عدد المراحل أو السرعة، أو فكّر بمضخة إزاحة موجبة.`); if (nq > 160) w.push('السرعة النوعية عالية جداً، وهذا مجال المضخات المحورية لا الطاردة المركزية.');
     if (v.eta > 85 && v.Q < 100) w.push('المردود المدخل متفائل لهذا التدفق. تأكد من منحنى المصنع.');
     const g = pumpArt(84, 104, 1.15) + T(350, 40, 'من المحرك إلى السائل', { a: 'start', ar: 1, c: 'b' }) + `<rect x="176" y="56" width="172" height="20" rx="4" class="fs"/><rect x="176" y="92" width="${(172 * v.eta / 100).toFixed(1)}" height="20" rx="4" class="wa"/>` + T(262, 71, `${fmt(P, 3)} kW`, { c: 'b' }) + T(180, 107, `${fmt(Ph, 3)} kW`, { a: 'start', c: 'b' }) + T(348, 134, `η = ${fmt(v.eta)} %`, { a: 'end' }) + T(348, 154, `nq = ${fmt(nq, 3)}`, { a: 'end' });
-    return { main: [['قدرة عمود المضخة', fmt(P, 3), 'kW', 'big'], ['المحرك القياسي المقترح', k ? fmt(k) : 'أكبر من 355', 'kW', 'big'], ['القدرة الهيدروليكية', fmt(Ph, 3), 'kW'], ['هامش المحرك المستخدم', fmt((m - 1) * 100), '%'], ['عزم العمود', fmt(9550 * P / v.n, 3), 'N·m'], ['السرعة النوعية nq', fmt(nq, 3), '']], verdict: ['info', `نوع المروحة المناسب: ${ty}.`],
-      note: 'هامش المحرك المعتاد: 25% تحت 22 kW، و15% حتى 55 kW، و10% فوقها. إن كانت المضخة ستعمل بتدفق أكبر من المطلوب، احسب القدرة عند أقصى تدفق.', warn: w,
+    const cen = ['c', 'ms', 'sb', 'own'].includes(v.pt), Ns = Math.min(3.2, (v.n * Math.sqrt(v.Q / 3600) / 190) ** (4 / 3)), su = pipeIn(v.Q, v.Q > 100 ? 2 : 1.5), di = pipeIn(v.Q, v.Q > 100 ? 3 : 2.5), cur3 = [];
+    let gc = g; if (cen) { const X = q => 30 + q / 1.3 * 300, Y = (y, top) => 150 - y / top * 120, Hc = q => v.H * (1.25 - .25 * q * q), Ec = q => Math.max(0, v.eta * (2 * q - q * q)), Pc = q => q ? r * G * v.Q * q * Hc(q) / 3.6e6 / (Ec(q) / 100) : P * .45, Nc = q => Ns * (.55 + .45 * q * q), pts = (fn, top) => [...Array(27)].map((_, i) => i * .05).map(q => `${X(q).toFixed(1)} ${Y(fn(q), top).toFixed(1)}`).join('L'), line = (d, c) => `<path d="M${d}" style="fill:none;stroke:${c};stroke-width:2.5"/>`;
+      [0, .5, .8, 1, 1.2].forEach(q => cur3.push([fmt(v.Q * q, 3), fmt(Hc(q), 3), fmt(Ec(q), 2), fmt(Pc(q), 3), fmt(Nc(q), 2)]));
+      gc = `<rect x="${X(.7)}" y="22" width="${X(1.2) - X(.7)}" height="128" style="fill:var(--ok);opacity:.12"/>` + Ln(30, 150, 330, 150, 'd') + Ln(X(1), 22, X(1), 150, 'd') + line(pts(Hc, v.H * 1.3), 'var(--ink)') + line(pts(Ec, 100), 'var(--vio)') + line(pts(Pc, Pc(1.3) * 1.15), 'var(--or)') + line(pts(Nc, Math.max(Nc(1.3) * 1.6, 1)), 'var(--ok)') + `<circle cx="${X(1)}" cy="${Y(v.H, v.H * 1.3)}" r="5" class="pk"/>`
+        + T(X(.05), Y(Hc(.05), v.H * 1.3) - 6, 'H', { a: 'start', c: 'b' }) + T(X(.55), Y(Ec(.55), 100) - 6, 'η', { c: 'b' }) + T(X(1.28), Y(Pc(1.28), Pc(1.3) * 1.15) - 6, 'P', { a: 'end', c: 'b' }) + T(X(1.28), Y(Nc(1.28), Math.max(Nc(1.3) * 1.6, 1)) - 6, 'NPSHr', { a: 'end', c: 'b' }) + T((X(.7) + X(1.2)) / 2, 16, 'مجال التشغيل الجيد', { ar: 1 }) + T(X(1), 166, `${fmt(v.Q)} m³/h`); }
+    return { main: [['قدرة عمود المضخة', fmt(P, 3), 'kW', 'big'], ['المحرك القياسي المقترح', k ? fmt(k) : 'أكبر من 355', 'kW', 'big'], ['قدرة العمود بالحصان', fmt(P / .7457, 3), 'HP'], ['القدرة الهيدروليكية', fmt(Ph, 3), 'kW'], ['هامش المحرك المستخدم', fmt((m - 1) * 100), '%'], ...(cen ? [['NPSH المطلوب التقريبي', fmt(Ns, 2), 'm']] : []), ['أنبوب السحب المقترح', `DN${su[0]}`, ''], ['أنبوب الدفع المقترح', `DN${di[0]}`, ''], ['عزم العمود', fmt(9550 * P / v.n, 3), 'N·m'], ['السرعة النوعية nq', fmt(nq, 3), '']], verdict: ['info', cen ? `نوع المروحة المناسب: ${ty}. اطلب من المورّد مضخة نقطة عملها ${fmt(v.Q)} م³/س و${fmt(v.H)} م قرب أعلى مردود.` : `${PT[v.pt][0]}: القدرة بالمردود المدخل.`], table: cen ? { h: ['Q m³/h', 'H m', 'η %', 'P kW', 'NPSHr'], r: cur3 } : null,
+      note: 'هامش المحرك المعتاد: 25% تحت 22 kW، و15% حتى 55 kW، و10% فوقها. المنحنى تقريبي لمضخة طاردة نقطة عملها عند أعلى مردود، والمعتمد منحنى المصنع. أقطار الأنابيب على سرعة 1.5 إلى 2 م/ث للسحب و2.5 إلى 3 للدفع.', warn: w,
       steps: [['القدرة الهيدروليكية', 'Ph = ρ · g · Q · H / 3.6×10⁶', `${fmt(r)} × 9.81 × ${fmt(v.Q)} × ${fmt(v.H)} / 3.6×10⁶ = ${fmt(Ph, 3)} kW`], ['قدرة العمود', 'P = Ph / η', `${fmt(Ph, 3)} / ${fmt(v.eta / 100)} = ${fmt(P, 3)} kW`], ['المحرك مع الهامش', 'P · m', `${fmt(P, 3)} × ${m} = ${fmt(P * m, 3)} → ${k || '—'} kW`], ['السرعة النوعية', 'nq = n · √Q / (H/i)^0.75', `${fmt(v.n)} × √${fmt(v.Q / 3600, 3)} / ${fmt(v.H / v.i)}^0.75 = ${fmt(nq, 3)}`]],
-      svg: svg(168, g, 'مقطع المضخة وميزان القدرة'), raw: { P, Ph, k, nq }, next: [['motor', 'اختر المحرك', { P: +P.toFixed(3), poles: v.n > 2000 ? '2' : v.n > 1200 ? '4' : '6' }], ['energy', 'كلفة الضخ', { Q: v.Q, H: v.H, eta: v.eta, fl: v.fl, rho: v.rho }]] };
+      svg: svg(cen ? 172 : 168, gc, cen ? 'منحنى المضخة التقريبي' : 'مقطع المضخة وميزان القدرة'), raw: { P, Ph, k, nq }, next: [['motor', 'اختر المحرك', { P: +P.toFixed(3), poles: v.n > 2000 ? '2' : v.n > 1200 ? '4' : '6' }], ['energy', 'كلفة الضخ', { Q: v.Q, H: v.H, eta: v.eta, fl: v.fl, rho: v.rho }]] };
   },
 };
 
@@ -215,6 +224,15 @@ const energy = {
   },
 };
 C.tools.push(tdh, ppow, npsh, popt, paff, ptest, motor, cable, energy);
+const p2h = {
+  id: 'p2h', grp: 'pump', icon: '🔄', name: 'الضغط إلى رفع', desc: 'حوّل قراءة المانومتر إلى متر رفع وبالعكس', kw: 'ضغط رفع متر عمود ماء head pressure',
+  fields: [{ k: 'dir', l: 'التحويل', t: 'sel', o: [['p', 'من ضغط إلى رفع'], ['h', 'من رفع إلى ضغط']], d: 'p' }, { k: 'p', l: 'الضغط', u: 'bar', d: 4, min: -1, max: 1000, show: v => v.dir === 'p' }, { k: 'H', l: 'الرفع', u: 'm', d: 40, min: -10, max: 10000, show: v => v.dir === 'h' }, ...flF()],
+  calc(v) {
+    const r = rho(v), H = v.dir === 'p' ? v.p * 1e5 / (r * G) : v.H, p = v.dir === 'h' ? v.H * r * G / 1e5 : v.p;
+    return { main: [['الرفع', fmt(H, 4), 'm', 'big'], ['الضغط', fmt(p, 4), 'bar', 'big'], ['بالقدم', fmt(H / .3048, 4), 'ft'], ['بالـ PSI', fmt(p * 14.5038, 4), 'psi'], ['بالكيلوباسكال', fmt(p * 100, 4), 'kPa']], verdict: ['info', `كل 1 بار من هذا السائل = ${fmt(1e5 / (r * G), 4)} م رفع.`], warn: [], note: 'للماء: 1 بار ≈ 10.2 م. السائل الأخف يحتاج رفعاً أكبر للضغط نفسه.', steps: [['العلاقة', 'H = P / (ρ · g)', `${fmt(p * 1e5)} / (${fmt(r)} × 9.81) = ${fmt(H, 4)} m`]], svg: '', raw: { H, p } };
+  },
+};
+C.tools.push(p2h);
 Object.assign(C._, { colebrook, pipe, patm, pvap, lsq2, ie3, KW, AMP, MM });
 if (typeof module !== 'undefined') module.exports = C;
 })(this);
