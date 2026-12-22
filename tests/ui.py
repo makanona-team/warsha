@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 out=sys.argv[1]; W=int(sys.argv[2]) if len(sys.argv)>2 else 390; dark=len(sys.argv)>3
 import subprocess
 STATE=subprocess.run(['node','--input-type=module','-e','''
-import {readFileSync,writeFileSync} from "node:fs";writeFileSync("/tmp/w.mjs",readFileSync("worker/src/index.js"));const W=(await import("/tmp/w.mjs")).default,M=new Map(),env={ADMIN_KEY:"k",KV:{get:async(k,t)=>{const v=M.get(k);return v==null?null:t==="json"?JSON.parse(v.v):v.v},put:async(k,v,o)=>{M.set(k,{v,m:o?.metadata})},delete:async k=>M.delete(k),getWithMetadata:async k=>({metadata:M.get(k)?.m}),list:async({prefix})=>({keys:[...M].filter(([k])=>k.startsWith(prefix)).map(([name,x])=>({name,metadata:x.m})),list_complete:true})}};
+import {readFileSync,writeFileSync} from "node:fs";const F="/tmp/w"+process.pid+".mjs";writeFileSync(F,readFileSync("worker/src/index.js"));const W=(await import(F)).default,M=new Map(),env={ADMIN_KEY:"k",KV:{get:async(k,t)=>{const v=M.get(k);return v==null?null:t==="json"?JSON.parse(v.v):v.v},put:async(k,v,o)=>{M.set(k,{v,m:o?.metadata})},delete:async k=>M.delete(k),getWithMetadata:async k=>({metadata:M.get(k)?.m}),list:async({prefix})=>({keys:[...M].filter(([k])=>k.startsWith(prefix)).map(([name,x])=>({name,metadata:x.m})),list_complete:true})}};
 const c=async(p,b)=>(await W.fetch(new Request("https://s.dev"+p,{method:b?"POST":"GET",headers:{"x-key":"k"},body:b?JSON.stringify(b):undefined}),env,{waitUntil(){}})).json();
 await c("/admin/api/build",{code:6,name:"1.1",notes:"a"});await c("/admin/api/publish",{code:6});await c("/admin/api/build",{code:7,name:"1.2",notes:"• المسننات",dev:"• للمطور"});
 for(const [i,m] of ["Samsung A54","Xiaomi Redmi 12","Samsung S21"].entries())await c("/ping",{id:"abcdefgh-"+i,vc:2,vn:"1.1",model:m,android:"14",use:{gear:5+i,bearing:9,want_bolt:1,v3:3}});
@@ -13,6 +13,7 @@ MOCK='window.STATE='+STATE+';window.ADM=0;window.ST=200;'+'''window.calls=[];win
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     c=b.new_context(viewport={'width':W,'height':800},color_scheme='dark' if dark else 'light',reduced_motion='reduce',has_touch=True,is_mobile=True)
+    c.add_init_script('''const D='{"home":{"done":1},"tool":{"done":1},"forms":{"done":1},"prj":{"done":1}}',cl=Storage.prototype.clear;Storage.prototype.clear=function(){cl.call(this);if(this===localStorage&&location.search!=='?tt')localStorage.setItem('tour',D)};try{if(location.search!=='?tt')localStorage.setItem('tour',D)}catch(e){}''')
     c.add_init_script(MOCK); pg=c.new_page(); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m:m.type=='error' and errs.append(m.text))
     pg.goto('file:///home/claude/warsha/app/src/main/assets/www/index.html'); pg.wait_for_timeout(900)
@@ -45,15 +46,37 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.clear()"); nav('home'); pg.reload(); pg.wait_for_timeout(700)
     for t in 'drive gear gfind gcut bolt tap weld rod shaft key bearing fits bend tdh ppow npsh popt paff ptest motor cable energy solar sub peco hammer ptank tank flange p2h acload cold acrun units wt sch hard mats'.split():
         nav('t-'+t); shot('20'+t)
-        pg.click('#r2 summary'); pg.click('#rp'); pg.wait_for_timeout(200); shot('30rep-'+t); nav('t-'+t)
+        pg.click('#stp summary'); pg.click('#rp'); pg.wait_for_timeout(200); shot('30rep-'+t); nav('t-'+t)
     # 1.5: وحدات التقرير، المشاركة، شريط النتيجة، المشاريع
-    nav('t-ppow'); pg.select_option('.uu[data-u=Q]','US gpm'); pg.fill('#f-Q','180'); assert not pg.is_visible('#sb'); pg.evaluate('scrollTo(0,900)'); pg.wait_for_timeout(250); assert pg.is_visible('#sb') and 'kW' in pg.inner_text('#sb'); shot('45bar',False); pg.fill('#f-Q',''); assert 'أكمل' in pg.inner_text('#sb'); pg.fill('#f-Q','180'); pg.click('#sb'); pg.wait_for_timeout(500); assert not pg.is_visible('#sb')
+    nav('t-ppow'); pg.select_option('.uu[data-u=Q]','US gpm'); pg.fill('#f-Q','180'); assert not pg.is_visible('#sb'); pg.evaluate('scrollTo(0,1500)'); pg.wait_for_timeout(250); assert pg.is_visible('#sb') and 'kW' in pg.inner_text('#sb'); shot('45bar',False); pg.fill('#f-Q',''); assert 'أكمل' in pg.inner_text('#sb'); pg.fill('#f-Q','180'); pg.evaluate('scrollTo(0,1500)'); pg.wait_for_timeout(200); pg.click('#sb'); pg.wait_for_timeout(500); assert not pg.is_visible('#sb')
     pg.click('#sh'); q=pg.evaluate("calls.filter(c=>c[0]=='share').pop()[1]"); assert '180 US gpm = 40.88' in q and 'فراس' in q; open(out+'/share.txt','w').write(q)
     pg.click('#rp'); pg.wait_for_timeout(150); assert '180 US gpm = 40.88 m³/h' in pg.inner_text('.sheet'); nav('t-ppow')
     pg.click('#sv'); pg.fill('#pj','محطة 1/2 & <ب>%'); shot('46save',False); pg.click('#dlg .go'); pg.click('[data-nx="0"]'); pg.wait_for_timeout(250); pg.click('#sv'); assert pg.input_value('#pj')=='محطة 1/2 & <ب>%'; pg.click('#dlg .go')
     nav('t-tank'); pg.click('#sv'); pg.click('[data-pj]'); pg.click('#dlg .go'); nav('saved'); shot('47saved'); pg.click('#ls a.li'); pg.wait_for_timeout(200); assert pg.locator('[data-o]').count()==3; shot('48prj'); pg.click('.btns a.go'); pg.wait_for_timeout(300); assert pg.locator('.part').count()==3 and pg.locator('.sheet svg').count()==3; shot('49prjrep'); pg.emulate_media(media='print'); pg.pdf(path=out+'/project.pdf',format='A4') ; pg.emulate_media(media='screen')
     assert pg.evaluate('App.back()'); pg.wait_for_timeout(150); pg.click('[data-o] >> nth=0'); pg.wait_for_timeout(200); pg.click('#sv'); assert 'تحديث المحفوظ' in pg.inner_text('#dlg'); pg.click('#dlg .go'); nav('saved'); pg.click('#ls a.li'); pg.wait_for_timeout(150); assert pg.locator('[data-o]').count()==3
     pg.click('#pn2'); pg.fill('#nn','الجفرة'); pg.click('#dlg .go'); pg.wait_for_timeout(200); assert 'الجفرة' in pg.inner_text('#view h1') and pg.locator('[data-o]').count()==3; pg.click('#ps'); assert 'الجفرة' in pg.evaluate("calls.filter(c=>c[0]=='share').pop()[1]"); assert pg.evaluate('App.back()') and pg.evaluate('location.hash')=='#saved'
+    # 1.8: الترتيب الجديد والفقاعات
+    pg.evaluate("localStorage.clear()"); nav('t-drive')
+    for t in pg.evaluate("App.cats.flatMap(c=>c.t)"):
+        nav('t-'+t); o=pg.evaluate("['form','r1','r2','r3','xp'].map(i=>document.getElementById(i)).filter(e=>e&&!e.hidden).map(e=>e.getBoundingClientRect().top)")
+        if o: assert len(o)>=4 and o==sorted(o),(t,o)
+    nav('t-solar'); shot('100order'); pg.click('#gp'); pg.wait_for_timeout(700); assert pg.evaluate("Math.abs(document.getElementById('r3').getBoundingClientRect().top)<60"); pg.evaluate('scrollTo(0,0)'); pg.wait_for_timeout(200); assert pg.is_visible('#sb'); shot('101bar',False)
+    pg.set_viewport_size({'width':W,'height':430}); pg.wait_for_timeout(200); assert not pg.is_visible('#tabs') and pg.is_visible('#sb'); pg.click('#form input >> nth=0'); shot('102kb',False); pg.set_viewport_size({'width':W,'height':800}); pg.wait_for_timeout(200); assert pg.is_visible('#tabs')
+    U='file:///home/claude/warsha/app/src/main/assets/www/index.html'; pg.goto(U+'?tt'); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(1000); assert '1 من 5' in pg.inner_text('#tour'); shot('103t1',False); pg.click('[data-tr=next]'); pg.click('[data-tr=next]'); assert '3 من 5' in pg.inner_text('#tour'); pg.wait_for_timeout(250); shot('104t3',False); pg.click('[data-tr=later]'); assert pg.locator('#tour').count()==0; nav('more'); nav('home'); pg.wait_for_timeout(900); assert pg.locator('#tour').count()==0
+    pg.reload(); pg.wait_for_timeout(1000); assert '3 من 5' in pg.inner_text('#tour'); pg.click('[data-tr=next]'); pg.wait_for_timeout(250); shot('105t4',False); pg.click('[data-tr=next]'); pg.wait_for_timeout(250); shot('106t5',False); pg.click('[data-tr=done]'); assert pg.evaluate("JSON.parse(localStorage.tour).home.done")==1 and pg.evaluate("JSON.parse(localStorage.use).tour_home_ok")==1; pg.reload(); pg.wait_for_timeout(1000); assert pg.locator('#tour').count()==0
+    nav('t-ppow'); pg.wait_for_timeout(800)
+    for i in range(4):
+        pg.wait_for_timeout(300); shot(f'107tool{i}',False); bx=pg.locator('.tb1').bounding_box(); assert bx['y']>=0 and bx['y']+bx['height']<=800
+        if i<3: pg.click('[data-tr=next]')
+    assert pg.evaluate('App.back()') and pg.evaluate('location.hash')=='#t-ppow' and pg.locator('#tour').count()==0
+    pg.reload(); pg.wait_for_timeout(1000); assert '4 من 4' in pg.inner_text('#tour'); pg.click('[data-tr=never]'); assert pg.evaluate("JSON.parse(localStorage.use).tour_tool_no")==1; nav('t-gear'); pg.wait_for_timeout(800); assert pg.locator('#tour').count()==0
+    nav('t-vernier'); pg.wait_for_timeout(800); assert pg.locator('#tour').count()==0
+    nav('forms'); pg.click('[data-new=pump]'); pg.wait_for_timeout(1000)
+    for i in range(3):
+        pg.wait_for_timeout(300); shot(f'108form{i}',False); pg.click('#tour .go')
+    assert pg.evaluate('scrollY')==0
+    pg.fill('[data-t=prj]','م'); nav('p-م'); pg.wait_for_timeout(900); shot('109prj0',False); pg.click('#tour .go'); pg.wait_for_timeout(300); shot('109prj1',False); pg.set_viewport_size({'width':W,'height':560}); pg.wait_for_timeout(300); bx=pg.locator('.tb1').bounding_box(); assert bx['y']+bx['height']<=560; pg.set_viewport_size({'width':W,'height':800}); pg.click('#tour .go')
+    nav('more'); pg.click('#tr'); pg.wait_for_timeout(1000); assert '1 من 5' in pg.inner_text('#tour'); nav('saved'); assert pg.locator('#tour').count()==0; pg.evaluate("App.onNative('config',JSON.stringify({switches:{tour:false}}))"); nav('more'); assert pg.locator('#tr').count()==0; pg.evaluate("App.onNative('config','{}')"); pg.goto(U); pg.evaluate('localStorage.clear()'); nav('home'); pg.reload(); pg.wait_for_timeout(500)
     # 1.7: التشخيص والنماذج ولحام PE
     pg.route('https://photo.warsha/**',lambda r:r.fulfill(status=200,content_type='image/svg+xml',body='<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#7aa"/><circle cx="200" cy="150" r="90" fill="#246"/></svg>') if 'gone' not in r.request.url else r.fulfill(status=404,body=''))
     pg.evaluate("localStorage.clear()"); nav('home'); pg.reload(); pg.wait_for_timeout(600); pg.click('.site a >> nth=0'); pg.wait_for_timeout(200); assert pg.locator('#view a.li').count()==16; shot('91fix'); pg.click('a[href="#fx-psuc"]'); pg.wait_for_timeout(200); shot('92q',False)
@@ -93,7 +116,7 @@ with sync_playwright() as p:
     pg.click('[data-add]'); assert pg.locator('.it').count()==3; pg.click('[data-del="st.2"]'); assert pg.locator('.it').count()==2
     pg.click('#sv'); pg.fill('#nm','سير <b>1'); pg.click('#dlg .go'); pg.click('#rs'); pg.click('#dlg .go'); assert pg.input_value('#f-P')=='5.5'
     nav('saved'); shot('40saved'); pg.click('[data-o]'); pg.wait_for_timeout(200); assert pg.input_value('#f-P')=='٧٫٥'
-    nav('t-fits'); pg.select_option('#f-adv','press'); assert 'H7/p6' in pg.inner_text('#r1'); pg.select_option('#f-s','n'); assert pg.input_value('#f-adv')=='own'
+    nav('t-fits'); pg.select_option('#f-adv','press'); assert 'H7/p6' in pg.inner_text('#view'); pg.select_option('#f-s','n'); assert pg.input_value('#f-adv')=='own'
     nav('t-bend'); pg.select_option('#f-pr','hat'); assert pg.locator('.it').count()==5; pg.fill('#f-lg-0-l','30'); assert pg.input_value('#f-pr')=='own'
     nav('t-tdh'); pg.fill('#f-Q','60'); H=pg.inner_text('#r1 .big strong').split()[0]; pg.click('[data-nx="0"]'); pg.wait_for_timeout(250); assert pg.input_value('#f-Q')=='60' and abs(float(pg.input_value('#f-H'))-float(H))<.1; pg.click('[data-nx="0"]'); pg.wait_for_timeout(250); assert pg.evaluate('location.hash')=='#t-motor'; pg.click('[data-nx="0"]'); pg.wait_for_timeout(250); assert pg.evaluate('location.hash')=='#t-cable'
     nav('t-popt'); pg.select_option('#f-arr','p'); assert 'ضعف' in pg.inner_text('#r1'); pg.click('[data-del="pt.3"]'); assert pg.locator('.it').count()==3
