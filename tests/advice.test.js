@@ -1,5 +1,5 @@
 // اختبار النصائح والحلول وورقة الطلب والمصطلحات. التشغيل: node tests/advice.test.js
-const W = '../app/src/main/assets/www/'; let C; for (const f of ['calc', 'pumps', 'gears', 'joints', 'flow2', 'hvac', 'pocket', 'meta', 'advice', 'extras']) C = require(W + f + '.js');
+const W = '../app/src/main/assets/www/'; let C; for (const f of ['calc', 'pumps', 'gears', 'joints', 'flow2', 'hvac', 'pocket', 'fuse', 'meta', 'advice', 'extras']) C = require(W + f + '.js');
 let bad = 0, n = 0; const seen = new Set(), ok = (t, c) => { n++; if (!c) { bad++; if (!seen.has(t)) { seen.add(t); console.log('✗', t); } } }, BAD = /NaN|undefined|Infinity|∞|null/;
 let sd = 777; const R = () => (sd = (sd * 1103515245 + 12345) % 2147483648) / 2147483648, copy = o => JSON.parse(JSON.stringify(o));
 const tool = i => C.tools.find(t => t.id === i), run = (i, o) => C.run(tool(i), { ...C.defaults(tool(i)), ...o }), adv = (i, o) => C.advise(tool(i), run(i, o)), lvl = (i, o, k) => (adv(i, o).find(x => x.k === k) || {}).l;

@@ -1,4 +1,4 @@
 <data-extraction-rules>
-    <cloud-backup><exclude domain="sharedpref" path="warsha.xml" /></cloud-backup>
+    <cloud-backup><exclude domain="file" path="photos" /><exclude domain="sharedpref" path="warsha.xml" /></cloud-backup>
     <device-transfer><exclude domain="sharedpref" path="warsha.xml" /></device-transfer>
 </data-extraction-rules>

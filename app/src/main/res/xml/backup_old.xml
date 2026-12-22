@@ -1,1 +1,1 @@
-<full-backup-content><exclude domain="sharedpref" path="warsha.xml" /></full-backup-content>
+<full-backup-content><exclude domain="file" path="photos" /><exclude domain="sharedpref" path="warsha.xml" /></full-backup-content>

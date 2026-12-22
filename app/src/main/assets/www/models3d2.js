@@ -68,5 +68,15 @@ const prof = (s, v) => { const { a, b, t, d } = v; switch (s) { case 'rd': retur
 N('wt', r => { const v = r.v, s = v.s, sz = s === 'pl' ? Math.max(v.a, v.b) : s === 'rd' || s === 'pp' ? v.d : s === 'rt' ? Math.max(v.a, v.b) : v.a, len = s === 'pl' ? v.a : Math.min(v.L * 1000, sz * 4), k = 6 / Math.max(sz, len), P = [];
   if (s === 'pl') P.push([box(0, v.b * k, 0, v.t * k, 0, v.a * k, .01), C.steel, ST]); else { const [g, hole] = prof(s, v); P.push([xf(g, mul(T(0, 0, 0), [len * k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1])), C.steel, ST]); if (hole) P.push([xf(hole, [len * k, 0, 0, 0, 0, k * .999, 0, 0, 0, 0, k * .999, 0, 0, 0, 0, 1]), C.dark, { metal: 0 }]); }
   const cx = s === 'pl' ? v.b * k / 2 : len * k / 2; return { P, L: [[() => [cx, 3.4, 0], `<bdi>${f(r.kgm)} ${s === 'pl' ? 'kg/m²' : 'kg/m'}</bdi>`]], R: 4, hy: 3.6, c: [cx, s === 'an' ? sz * k / 2 : 0, s === 'pl' ? v.a * k / 2 : 0], yaw: .7, el: .35, cap: s === 'pl' ? 'الصاج بأبعاده.' : len < v.L * 1000 ? 'الطول مختصر في الرسم.' : '' }; });
+/* لحام PE: أنبوبان وحافتا اللحام. التفكيك يظهر الصفيحة الحرارية بينهما */
+N('pefus', r => {
+  const k = 3 / r.D * 2 / 2, R = r.D / 2 * k, t = Math.max(r.e * k, .1), L = 3, b = Math.max(.1, t * .4), BLK = hex('#2b3a46'), cut = q => S.cut ? part(q, .55 * PI, 2.05 * PI, 72) : rev(q, 80), P = [];
+  for (const s of [-1, 1]) {
+    const m = () => T(s * S.e * 1.1, 0, 0), q = [[s * .02, R - t], [s * .02, R], [s * L, R], [s * L, R - t], [s * .02, R - t]], w = a => { const o = []; for (let i = 0; i <= 14; i++) { const g = i / 14 * 2 * PI; o.push([s * (b * .8 + b * .8 * cos(g)), a - b * .75 * sin(g) * s]); } return o; };
+    P.push([cut(s > 0 ? q.reverse() : q), BLK, { metal: .15, m }], [cut(w(R + b * .3)), C.blue, { metal: .1, m }], [cut(w(R - t - b * .3)), C.blue, { metal: .1, m }]);
+  }
+  P.push([cyl(-.09, .09, R * 1.25, .03, 64), C.red, { metal: .6, m: () => T(0, S.e > .3 ? 0 : -99, 0) }]);
+  return { P, L: [[() => [L * .6, R * 1.35, 0], `<bdi>Ø${f(r.D)} × ${f(r.e)} mm</bdi>`], [() => [0, -R * 1.5, 0], `تبريد <bdi>${f(r.cool)}</bdi> دقيقة`]], R: 4, hy: R * 1.6, yaw: .7, el: .25, cut: 1, ex: 'التسخين', cap: 'الحافتان الزرقاوان تلتفان للخارج والداخل، وحجمهما مكبّر للتوضيح.' };
+});
 N('sch', r => (() => { const v = { d: r.OD, t: r.t }, k = 6 / r.OD, len = r.OD * 1.4, P = [[S.cut ? part([[0, (r.OD / 2 - r.t) * k], [0, r.OD / 2 * k], [len * k, r.OD / 2 * k], [len * k, (r.OD / 2 - r.t) * k], [0, (r.OD / 2 - r.t) * k]], .62 * PI, 2.12 * PI, 64) : rev([[0, (r.OD / 2 - r.t) * k], [0, r.OD / 2 * k], [len * k, r.OD / 2 * k], [len * k, (r.OD / 2 - r.t) * k], [0, (r.OD / 2 - r.t) * k]], 72), C.steel, ST]]; void v; return { P, L: [[() => [len * k / 2, 4, 0], `<bdi>Ø${f(r.OD)} × ${f(r.t)} mm</bdi>`]], R: 4.6, hy: 4, c: [len * k / 2, 0, 0], yaw: .9, el: .25, cut: 1, cap: 'سماكة الجدار بنسبتها الحقيقية.' }; })());
 })();

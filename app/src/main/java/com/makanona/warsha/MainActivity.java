@@ -18,18 +18,23 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.lang.ref.WeakReference;
 
 public class MainActivity extends Activity {
@@ -69,6 +74,15 @@ public class MainActivity extends Activity {
                 view(r.getUrl().toString());
                 return true;
             }
+            /** صور النماذج: ملفات خاصة بالتطبيق تُعرض بعنوان داخلي لا يخرج إلى الشبكة. */
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                if (!"photo.warsha".equals(r.getUrl().getHost())) return null;
+                try {
+                    String n = r.getUrl().getLastPathSegment();
+                    if (n != null && n.matches("p[a-z0-9]+\\.jpg")) return new WebResourceResponse("image/jpeg", null, new FileInputStream(new File(Photos.dir(MainActivity.this), n)));
+                } catch (Exception ignored) { }
+                return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new ByteArrayInputStream(new byte[0]));
+            }
             @Override public void onPageFinished(WebView v, String u) { ready = true; openPage(); }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
                 Remote.saveCrash("WebView renderer gone, crashed=" + d.didCrash());
@@ -83,6 +97,37 @@ public class MainActivity extends Activity {
             Store.setFlag("askedNotif", true);
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
+    }
+
+    /** key = نموذج|بند|صورة. يُحفظ قبل فتح الكاميرا لأن النظام قد يغلق التطبيق أثناءها. */
+    private void takePhoto(String key, boolean cam) {
+        if (!key.matches("\\d+\\|[\\d.]+\\|p[a-z0-9]+")) return;
+        Store.set("shotKey", key);
+        try {
+            Intent i;
+            if (cam) {
+                Photos.shot(this).delete();
+                Uri u = Photos.uri(this);
+                i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, u).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                i.setClipData(ClipData.newRawUri("", u));
+            } else i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+            startActivityForResult(i, cam ? 7 : 8);
+        } catch (Exception e) { send("toast", cam ? "لا يوجد تطبيق كاميرا." : "لا يوجد معرض صور."); }
+    }
+
+    @Override protected void onActivityResult(int rq, int rs, Intent d) {
+        super.onActivityResult(rq, rs, d);
+        if ((rq != 7 && rq != 8) || rs != RESULT_OK) return;
+        String key = Store.get("shotKey", "");
+        Uri u = rq == 7 ? Uri.fromFile(Photos.shot(this)) : d == null ? null : d.getData();
+        if (key.isEmpty() || u == null) return;
+        Store.set("shotKey", "");
+        android.content.Context c = getApplicationContext();
+        Remote.BG.execute(() -> {
+            boolean ok = Photos.save(c, u, key.substring(key.lastIndexOf('|') + 1));
+            if (ok) Photos.done(key);
+            send("photo", ok ? "" : "تعذّر حفظ الصورة.");
+        });
     }
 
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); if (web != null) web.saveState(b); }
@@ -202,6 +247,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void dirty() { }
         @JavascriptInterface public void backup(String data) { Remote.BG.execute(() -> send("backup", Remote.backup(data))); }
         @JavascriptInterface public void restore(String code) { Remote.BG.execute(() -> send("restore", Remote.restore(code))); }
+        @JavascriptInterface public void photo(String key, boolean cam) { runOnUiThread(() -> takePhoto(key, cam)); }
+        /** الصور الجاهزة منذ آخر سؤال، ثم تُفرغ القائمة. */
+        @JavascriptInterface public String shots() { return Photos.take(); }
+        @JavascriptInterface public void photoDel(String ids) {
+            try { JSONArray a = new JSONArray(ids); for (int i = 0; i < a.length(); i++) if (a.getString(i).matches("p[a-z0-9]+")) new File(Photos.dir(MainActivity.this), a.getString(i) + ".jpg").delete(); } catch (Exception ignored) { }
+        }
         @JavascriptInterface public void share(String s) {
             runOnUiThread(() -> {
                 try { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, s), "مشاركة النتيجة")); }
