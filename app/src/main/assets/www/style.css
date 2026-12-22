@@ -3,7 +3,7 @@
 :root[data-theme=dark]{--bg:#101b1a;--bgt:rgba(16,27,26,.96);--ink:#eef4f1;--mut:#a9bab5;--card:#182725;--line:#2f4440;--blue:#7fb0ff;--onblue:#0b1a33;
 --ok:#6fdca0;--okbg:#173a29;--soon:#ffc477;--soonbg:#402c12;--bad:#ff9d93;--badbg:#45201c;--info:#8fd0fa;--infobg:#12344a;--p1:#546b7a;--p2:#3f6f61;--or:#ff9a42;--vio:#b08cff;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html.home{scroll-snap-type:y proximity}
+html.mach{scroll-snap-type:y proximity}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans Arabic","Noto Naskh UI","Segoe UI",Tahoma,sans-serif;overflow-x:hidden}
 button,a.go,a.b{font:inherit;color:inherit;cursor:pointer;text-decoration:none}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 h1,h2,h3{line-height:1.35;margin:0}bdi,.ltr{direction:ltr;unicode-bidi:isolate}[hidden]{display:none!important}
@@ -103,3 +103,18 @@ html{scroll-padding-top:70px}
 @media print{.part{break-before:page;margin-top:0}#sb{display:none!important}}
 #adv summary{line-height:1.5;padding:10px 0}#adv summary .s{font-weight:400}
 @media print{h2,h3{break-after:avoid}.kv,.st,.sheet svg,.sheet tr{break-inside:avoid}}
+
+/* الرئيسية الجديدة */
+#front{max-width:760px;margin:auto;padding-top:4px}#front .bar{padding:8px 16px 4px}#front #up{margin:4px 16px;border-radius:12px}#mach .bar b{font-size:18px}
+html.bare #deck,html.bare #labels,html.bare #nav,html.bare #tabs{display:none}
+.last{display:flex;align-items:center;gap:8px;background:var(--infobg);color:var(--info);border-radius:12px;padding:10px 14px;margin-bottom:12px;text-decoration:none;line-height:1.45}.last b{color:var(--ink);white-space:nowrap}.last span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.top4{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px}.top4::-webkit-scrollbar{display:none}.top4 a{flex:none;border:1px solid var(--line);background:var(--card);border-radius:22px;min-height:44px;line-height:26px;padding:8px 14px;font-size:14px;text-decoration:none;color:inherit}.h3{font-size:15px;margin:4px 0 8px;color:var(--mut)}
+/* ماذا تعني النتيجة */
+.ad{border-radius:12px;padding:10px 12px;margin:0 0 8px;line-height:1.55;border-inline-start:4px solid var(--line);background:var(--bg)}.ad p{margin:4px 0 0;font-size:15px}.ad .do{font-weight:500}.ad .do::before{content:"👉 "}.ad.bad{background:var(--badbg);border-color:var(--bad)}.ad.warn{background:var(--soonbg);border-color:var(--soon)}.ad.ok{border-color:var(--ok)}.ad.tip{border-color:var(--info)}.ad.bad>b{color:var(--bad)}.ad.warn>b{color:var(--soon)}
+details.ad{margin-top:0;padding:0 12px}details.ad summary{color:var(--ink);font-weight:500;line-height:1.5;padding:10px 0;min-height:44px}details.ad[open]{padding-bottom:10px}#why{margin-top:4px}#why>summary{font-size:16px}
+.ad button,.fixb{border:1px solid var(--blue);color:var(--blue);background:var(--card);border-radius:12px;min-height:44px;padding:6px 14px;margin-top:8px;font-size:15px}.fixb{width:100%;font-weight:700;margin:0 0 8px}
+u.q{text-decoration:underline dotted;text-underline-offset:4px;text-decoration-thickness:1.5px;text-decoration-color:var(--blue);cursor:help}
+.dot{display:inline-block;width:12px;height:12px;border-radius:6px;margin-inline-end:6px;background:var(--ok)}.dot.warn{background:var(--soon)}.dot.bad{background:var(--bad)}
+.tb.cmp td:first-child,.tb.cmp th:first-child{text-align:start;direction:rtl;font-size:13px}.tb.cmp td.new{font-weight:700;color:var(--blue)}
+.sheet .adl{font-size:14px;margin:0;padding:4px 0;border-bottom:1px solid var(--line);break-inside:avoid}.sheet ul{margin:4px 0;padding-inline-start:20px;font-size:15px}
+@media print{#front{display:none!important}}

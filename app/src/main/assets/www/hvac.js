@@ -26,7 +26,7 @@ const room = {
       verdict: ['info', pick ? `سبليت ${fmt(pick / 1000)} ألف وحدة (${fmt(pick / 12000, 2)} طن).` : 'قسّم الحمل على عدة أجهزة.'], warn, table: { h: ['المصدر', 'W', '%'], r: parts.map(([n, q]) => [n, fmt(q, 3), fmt(q / (tot / (1 + v.sf / 100)) * 100, 2)]) },
       note: 'طريقة مبسطة لذروة الحمل بعد الظهر. القدرة الاسمية للمكيف محسوبة عند 35 درجة، وعند 46 تنقص 10 إلى 15%، فاختر جهازاً مصمماً للحرارة العالية (T3) في المنطقة الشرقية.',
       steps: [['الجدران', 'U · A · (ΔT + 4)', `${WL[v.wl][1]} × ${fmt(wl - wa, 3)} × ${fmt(dT + 4)} = ${fmt(qw, 3)} W`], ['السقف', 'U · A · (ΔT + 16)', `${fmt(qr, 3)} W`], ['شمس النوافذ', 'A · SHGC · الإشعاع · التظليل', `${fmt(qs, 3)} W`], ['الأشخاص', '75 محسوس + 55 كامن', `${fmt(qp + ql, 3)} W`], ['التسرب', '0.34 · n · V · ΔT + الرطوبة', `${fmt(qi, 3)} W`], ['المجموع مع الهامش', '× (1 + هامش)', `${fmt(tot, 3)} W = ${fmt(btu, 3)} BTU/h`]],
-      svg: svg(160, g, 'مصادر حرارة الغرفة'), raw: { L: v.L, W: v.W, H: v.H, kW: tot / 1000, pick, win: v.win }, next: [['acrun', 'كلفة التشغيل والطاقة الشمسية', { Q: +(tot / 1000).toFixed(2), ty: 'inv' }]] };
+      svg: svg(160, g, 'مصادر حرارة الغرفة'), raw: { parts, L: v.L, W: v.W, H: v.H, kW: tot / 1000, pick, win: v.win }, next: [['acrun', 'كلفة التشغيل والطاقة الشمسية', { Q: +(tot / 1000).toFixed(2), ty: 'inv' }]] };
   },
 };
 
@@ -50,7 +50,7 @@ const cold = {
       verdict: ['info', `وحدة تبريد بقدرة ${fmt(kW, 3)} كيلوواط عند ${fmt(v.tr)} درجة غرفة و${fmt(v.ta)} خارجاً.`], warn, table: { h: ['المصدر', 'kWh/يوم', '%'], r: parts.map(([n, q]) => [n, fmt(q, 3), fmt(q / day * (1 + v.sf / 100) * 100, 2)]) },
       note: 'طريقة مبسطة على نهج ASHRAE. اختر الوحدة من كتالوج المصنع عند حرارة تبخر الغرفة وحرارة الجو الفعلية، فقدرة الضاغط تنقص كثيراً مع الحر. معامل الأداء تقديري.',
       steps: [['عزل البانل', 'U = 1 / (t/0.022 + 0.17)', `${fmt(U, 3)} W/m²K`], ['الجدران', 'U · A · ΔT · 24', `${fmt(qt, 3)} kWh`], ['المنتج', frz ? 'm · (cp₁ · ΔT₁ + L + cp₂ · ΔT₂)' : 'm · cp · ΔT', `${fmt(qp, 3)} kWh`], ['الهواء', 'V · تبديلات · ρ · Δh', `${fmt(ach, 3)} مرة/يوم → ${fmt(qair, 3)} kWh`], ['القدرة', rush ? '(المجموع + زيادة التبريد السريع) / ساعات العمل' : 'المجموع / ساعات العمل', `${rush ? `(${fmt(day, 3)} + ${fmt(rush, 3)})` : fmt(day, 3)} / ${fmt(v.rh)} = ${fmt(kW, 3)} kW`], ['الكهرباء', 'القدرة / COP', `${fmt(kWe, 3)} kW`]],
-      svg: svg(150, g, 'مصادر حمل غرفة التبريد'), raw: { L: v.L, W: v.W, H: v.H, pt: +v.pt, tr: v.tr, kW }, next: [['acrun', 'كلفة التشغيل والطاقة الشمسية', { Q: +kW.toFixed(2), n: 1, ty: 'fix', to: Math.max(20, v.ta), cop: +Math.min(7, Math.max(.8, cop / .95 / Math.max(.5, 1 - .02 * (Math.max(20, v.ta) - 35)))).toFixed(2), hd: Math.min(16, Math.round(v.rh * .6)), hn: v.rh - Math.min(16, Math.round(v.rh * .6)), lf: 100 }]] };
+      svg: svg(150, g, 'مصادر حمل غرفة التبريد'), raw: { parts, kWe, L: v.L, W: v.W, H: v.H, pt: +v.pt, tr: v.tr, kW }, next: [['acrun', 'كلفة التشغيل والطاقة الشمسية', { Q: +kW.toFixed(2), n: 1, ty: 'fix', to: Math.max(20, v.ta), cop: +Math.min(7, Math.max(.8, cop / .95 / Math.max(.5, 1 - .02 * (Math.max(20, v.ta) - 35)))).toFixed(2), hd: Math.min(16, Math.round(v.rh * .6)), hn: v.rh - Math.min(16, Math.round(v.rh * .6)), lf: 100 }]] };
   },
 };
 

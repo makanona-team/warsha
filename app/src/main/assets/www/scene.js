@@ -1,5 +1,5 @@
-// المشهد ثلاثي الأبعاد للصفحة الرئيسية. محرك WebGL2 صغير بلا مكتبات خارجية.
-{
+// المشهد ثلاثي الأبعاد لصفحة «الآلة 3D». لا يعمل إلا بعد SceneStart عند أول دخول، ويتوقف كلياً عند الخروج. محرك WebGL2 صغير بلا مكتبات خارجية.
+window.SceneStart=()=>{
 const $=i=>document.getElementById(i);
 /* ---------- أمثلة الأرقام: كلها محسوبة هنا ---------- */
 const U=.0409; // متر لكل وحدة رسم: المسافة بين المحورين 90 مم
@@ -19,15 +19,13 @@ const S=[
 {n:'🔄 الكامات',h:'🔄 الكامات',p:'شكل الكامة هو الذي يقرر متى ينزل المكبس وكم يقف ومتى يعود. النابض يبقي البكرة ملامسة لها.',v:['~cam'],c:[1,3.45,0],R:1.6,y:.62,t:.16,g:['cam','ram','shaft']},
 {n:'📄 ثني الصاج',h:'📄 ثني الصاج',p:'السنبك يدفع الصاج داخل القالب. الأداة تحسب لك طول القطعة قبل الثني حتى تخرج بالمقاس الصحيح.',v:['bend'],c:[1,1.5,.1],R:1.3,y:.3,t:.2,g:['press','ram']},
 {n:'📏 القياس',h:'📏 القدمة والميكرومتر',p:'القطعة خرجت، والآن نقيسها. ستتدرب على قراءة التدريج بإصبعك ويصحح لك التطبيق كل قراءة.',v:['vernier','micro'],c:[-.95,1.45,1.75],R:1.2,y:-.12,t:.16,g:['mic']},
-{n:'💧 المضخات',h:'💧 المضخات ومحركاتها',p:'السائل يدخل من المركز، والمروحة تقذفه إلى الحلزون فيخرج بضغط أعلى. احسب الرفع أولاً، ثم القدرة والمحرك.',v:['ppow','tdh'],c:[2.15,1.75,1.7],R:1.55,y:-.8,t:.18,g:['pump']},
-{n:'🧰 الكل',h:'🧰 اختر من أين تبدأ',p:'',c:[.1,3.5,-.4],R:4.15,y:.4,t:.3}];
+{n:'💧 المضخات',h:'💧 المضخات ومحركاتها',p:'السائل يدخل من المركز، والمروحة تقذفه إلى الحلزون فيخرج بضغط أعلى. احسب الرفع أولاً، ثم القدرة والمحرك.',v:['ppow','tdh'],c:[2.15,1.75,1.7],R:1.55,y:-.8,t:.18,g:['pump']}];
 // المضخات أول محطة. الأرقام في الأجزاء والعناوين تشير للترتيب الأصلي، وat تحوّلها
-const ORD=[0,8,1,2,3,4,5,6,7,9],at=i=>ORD.indexOf(i),S0=S.slice();ORD.forEach((o,i)=>{S[i]=S0[o]});
+const ORD=[0,8,1,2,3,4,5,6,7],at=i=>ORD.indexOf(i),S0=S.slice();ORD.forEach((o,i)=>{S[i]=S0[o]});
 const N=S.length,TAB=64;let live=true;
 $('nav').innerHTML=S.map((s,i)=>`<button data-go="${i}">${s.n}</button>`).join('');
 $('steps').innerHTML=S.map(()=>'<section></section>').join('');
-$('deck').innerHTML=S.map((s,i)=>i==0?`<article><h1>${s.h}</h1><p>${s.p}</p><button class="go" data-go="1">ابدأ الجولة</button><a class="go alt" href="#tools">🧰 كل الأدوات</a><p class="by">تجهيز: <b>${NEWS.by}</b></p></article>`
-:i==N-1?`<article><h2>${s.h}</h2><div class="grid two">${App.cats.map(c=>`<a href="#c-${c.id}">${c.i} ${c.n}</a>`).join('')}</div><a class="go" href="#tools">🧰 كل الأدوات</a></article>`
+$('deck').innerHTML=S.map((s,i)=>i==0?`<article><h1>${s.h}</h1><p>${s.p}</p><button class="go" data-go="1">ابدأ الجولة</button><p class="by">تجهيز: <b>${NEWS.by}</b></p></article>`
 :`<article><h2>${s.h}</h2><p>${s.p}</p><div class="acts">${s.v.map(App.cardBtn).join('')}</div></article>`).join('');
 const cards=[...$('deck').children],navB=[...$('nav').children];
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
@@ -238,12 +236,12 @@ const pick=(x,y)=>{camera();prep();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.vi
  const r=Math.round(12*dpr),px=new Uint8Array(r*r*4),X=Math.round(x*dpr-r/2),Yp=Math.round(cv.height-y*dpr-r/2);gl.readPixels(X,Yp,r,r,gl.RGBA,gl.UNSIGNED_BYTE,px);const cnt={};for(let i=0;i<px.length;i+=4){const k=Math.round(px[i]/30);if(k)cnt[k]=(cnt[k]||0)+1}
  const b=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];frame();if(b)go(at(+b[0]))};
 /* ---------- الحلقة، مع تخفيف تلقائي للأجهزة الضعيفة ---------- */
-let pt=0,acc=0,cn=0,fps=0;
-const loop=now=>{if(!live){pt=now;requestAnimationFrame(loop);return}const raw=(now-pt)/1000,dt=Math.min(.05,raw);pt=now;if(run)t+=dt;const dy=yawT-yawU;yawU+=dy*Math.min(1,dt*9);if(Math.abs(dy)>.001)dirty=2;
+let idle=0,pt=0,acc=0,cn=0,fps=0;
+const loop=now=>{if(!live){idle=1;return}const raw=(now-pt)/1000,dt=Math.min(.05,raw);pt=now;if(run)t+=dt;const dy=yawT-yawU;yawU+=dy*Math.min(1,dt*9);if(Math.abs(dy)>.001)dirty=2;
  if(run&&raw<.5){acc+=raw;cn++;if(acc>1.5){fps=Math.round(cn/acc);if(fps<38){if(dpr>1.3){dpr=Math.max(1.25,dpr-.4);size()}else if(shade)shade=0;else if(dpr>.9){dpr=.85;size()}}App.perf=`${fps} إطاراً/ث، دقة ${dpr.toFixed(2)}×، الظلال ${shade?'مفعّلة':'متوقفة'}`;acc=cn=0}}
  if(run||dirty>0){camera();frame();dirty--}requestAnimationFrame(loop)};
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();location.reload()});
 size();theme();requestAnimationFrame(loop);
-window.Scene={show(){live=true;size();theme()},hide(){live=false},size};window.__dbg={set:(s,T0)=>{scrollTo({top:s*secH,behavior:'instant'});run=false;if(T0!=null)t=T0;dirty=5},get fps(){return fps}};
+window.Scene={show(){live=true;size();theme();if(idle){idle=0;pt=performance.now();requestAnimationFrame(loop)}},hide(){live=false},size};window.__dbg={set:(s,T0)=>{scrollTo({top:s*secH,behavior:'instant'});run=false;if(T0!=null)t=T0;dirty=5},get fps(){return fps}};
 }else{window.Scene={show(){},hide(){},size(){}};const up=()=>{const k=Math.round(cl(scrollY/$('steps').children[0].offsetHeight,0,N-1));cards.forEach((c,i)=>{c.classList.toggle('on',i==k);c.style.opacity=i==k?1:0});navB.forEach((q,i)=>q.setAttribute('aria-current',i==k))};addEventListener('scroll',up,{passive:true});up()}
-}
+};
