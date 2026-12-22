@@ -7,16 +7,16 @@
 ## البنية
 - `app/src/main/assets/www`: الواجهة كلها. `calc.js` و`pumps.js` محرك الحسابات، `sim.js` المحاكيات، `scene.js` المشهد، `app.js` الشاشات.
 - `app/src/main/java`: غلاف أندرويد (تحديث داخلي، إشعارات، PDF، إحصائيات).
-- `worker`: سيرفر Cloudflare ولوحة الأدمن على `/admin`.
+- `worker`: سيرفر Cloudflare. لوحة التحكم داخل التطبيق (5 نقرات على اسمه).
 - `tests`: اختبارات الحسابات والسيرفر (تعمل قبل كل بناء) وفحص الواجهة `ui.py`.
 
 ## الأسرار (Settings → Secrets and variables → Actions)
 | السر | الاستخدام |
 |---|---|
-| `APP_SECRET` | 16 حرفاً فأكثر. يحمي مفتاح التوقيع وهو مفتاح لوحة الأدمن. **ضياعه يعني عدم القدرة على تحديث التطبيق** |
+| `APP_SECRET` | كلمة سر لوحة التحكم، 16 حرفاً فأكثر. يمكن تغييرها ثم إعادة تشغيل Deploy server |
+| `SIGN_SECRET` | 24 حرفاً عشوائياً فأكثر، تحمي مفتاح التوقيع. **احتفظ بنسخة منها، فضياعها يعني عدم القدرة على تحديث التطبيق** |
 | `CLOUDFLARE_API_TOKEN` | Workers Scripts: Edit و Workers KV Storage: Edit |
 | `CLOUDFLARE_ACCOUNT_ID` | حساب Cloudflare |
-| `TG_TOKEN` و `TG_CHAT` | اختياري: تنبيهات الأعطال والملخص اليومي |
 
 ## إصدار جديد
 1. ارفع `versionCode` و `versionName` في `app/build.gradle` (بعد 1.9 يأتي 2.0)، وحدّث `news.js` و `WHATSNEW.md` (للمستخدم) و `DEVNOTES.md` (للمطوّر).

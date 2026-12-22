@@ -96,7 +96,8 @@ final class Remote {
         Store.num("cfgAt", now);
         boolean sw = cfg().optJSONObject("switches") == null || cfg().optJSONObject("switches").optBoolean("telemetry", true);
         if (sw && Store.flag("tele", true)) {
-            if (now - Store.num("pingAt") > 20 * 3600_000L && http(a + "/ping", device(), null) != null) Store.num("pingAt", now);
+            // مرة كل 3 أيام، وفوراً بعد كل تحديث: الحد المجاني للسيرفر 1000 كتابة يومياً
+            if ((now - Store.num("pingAt") > 72 * 3600_000L || Store.num("pingVc") != BuildConfig.VERSION_CODE) && http(a + "/ping", device(), null) != null) { Store.num("pingAt", now); Store.num("pingVc", BuildConfig.VERSION_CODE); }
             String cr = Store.get("crash", "");
             if (!cr.isEmpty()) try {
                 String r = http(a + "/crash", device().put("trace", cr), null);

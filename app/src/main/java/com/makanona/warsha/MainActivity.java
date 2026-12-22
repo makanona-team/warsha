@@ -202,6 +202,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void dirty() { }
         @JavascriptInterface public void backup(String data) { Remote.BG.execute(() -> send("backup", Remote.backup(data))); }
         @JavascriptInterface public void restore(String code) { Remote.BG.execute(() -> send("restore", Remote.restore(code))); }
+        @JavascriptInterface public void share(String s) {
+            runOnUiThread(() -> {
+                try { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, s), "مشاركة النتيجة")); }
+                catch (Exception e) { send("toast", "لا يوجد تطبيق للمشاركة."); }
+            });
+        }
         @JavascriptInterface public void copy(String s) { runOnUiThread(() -> getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("warsha", s))); }
         @JavascriptInterface public boolean batteryOk() { return getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()); }
         @JavascriptInterface public boolean notifOk() { return getSystemService(NotificationManager.class).areNotificationsEnabled(); }

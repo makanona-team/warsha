@@ -18,8 +18,6 @@ jobs:
       CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}'
       CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}'
       K: '${{ secrets.APP_SECRET }}'
-      TG_TOKEN: '${{ secrets.TG_TOKEN }}'
-      TG_CHAT: '${{ secrets.TG_CHAT }}'
       GH_TOKEN: '${{ github.token }}'
     steps:
       - uses: actions/checkout@v4
@@ -42,10 +40,9 @@ jobs:
           set -o pipefail
           npx -y wrangler@3 deploy 2>&1 | tee out.txt
           printf '%s' "$K" | npx -y wrangler@3 secret put ADMIN_KEY
-          if [ -n "$TG_TOKEN" ] && [ -n "$TG_CHAT" ]; then printf '%s' "$TG_TOKEN" | npx -y wrangler@3 secret put TG_TOKEN; printf '%s' "$TG_CHAT" | npx -y wrangler@3 secret put TG_CHAT; fi
           URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' out.txt | head -1)
           [ -n "$URL" ] || { echo "::error::لم يُعرف رابط السيرفر"; exit 1; }
-          echo "URL=$URL" >> "$GITHUB_ENV"; echo "### لوحة الأدمن: $URL/admin" >> "$GITHUB_STEP_SUMMARY"
+          echo "URL=$URL" >> "$GITHUB_ENV"; echo "### السيرفر: $URL" >> "$GITHUB_STEP_SUMMARY"
       - name: Save bootstrap.json
         run: |
           echo "{\"api\":\"$URL\"}" > bootstrap.json

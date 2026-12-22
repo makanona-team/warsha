@@ -372,6 +372,12 @@ const run = (tool, raw) => { // يفحص ثم يحسب
   if (Object.keys(errs).length) return { errs };
   try { const o = tool.calc(v); if (o.raw) o.raw.v = v; return o; } catch (e) { if (e.user) return { error: e.message }; throw e; }
 };
-const api = { _h: { fail, fmt, T, Ln, svg, arrowV, dimH }, tools: [drive, shaft, key, bearing, fits, bend], run, defaults, fmt, num, UK, ukOf, _: { goodman, yieldN, endur, beam, deflect, holeTol, shaftTol, eqLoad, Kauto, BRG } };
+// مدخلات الأداة نصاً كما أدخلها المستخدم وبوحدته: [الاسم، القيمة، هل هي نص عربي]
+const inputs = (tool, raw) => { const out = [], lab = (g, x) => (g.o.find(o => String(o[0]) === String(x)) || ['', ''])[1];
+  tool.fields.forEach(f => { if (f.show && !f.show(raw)) return;
+    if (f.t === 'sel') { out.push([f.l, lab(f, raw[f.k]), true]); return; }
+    if (f.t === 'list') { raw[f.k].forEach((r, i) => out.push([`${f.add} ${i + 1}`, f.f.filter(g => !(g.notFirst && !i)).map(g => g.t === 'sel' ? lab(g, r[g.k]) : `\u2066${num(r[g.k])}${g.u ? ' ' + g.u : ''}\u2069`).join('، '), true])); return; }
+    const k = ukOf(f), q = unitF(f, raw), x = num(raw[f.k]), u = f.u || ''; out.push([f.l, q === 1 ? `${x} ${u}`.trim() : `${x} ${raw[f.k + '~']} = ${fmt(x * q)} ${UK[k][0][0]}`, false]); }); return out; };
+const api = { inputs, _h: { fail, fmt, T, Ln, svg, arrowV, dimH }, tools: [drive, shaft, key, bearing, fits, bend], run, defaults, fmt, num, UK, ukOf, _: { goodman, yieldN, endur, beam, deflect, holeTol, shaftTol, eqLoad, Kauto, BRG } };
 if (typeof module !== 'undefined') module.exports = api; else root.Calc = api;
 })(this);

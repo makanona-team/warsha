@@ -19,8 +19,10 @@ const S=[
 {n:'🔄 الكامات',h:'🔄 الكامات',p:'شكل الكامة هو الذي يقرر متى ينزل المكبس وكم يقف ومتى يعود. النابض يبقي البكرة ملامسة لها.',v:['~cam'],c:[1,3.45,0],R:1.6,y:.62,t:.16,g:['cam','ram','shaft']},
 {n:'📄 ثني الصاج',h:'📄 ثني الصاج',p:'السنبك يدفع الصاج داخل القالب. الأداة تحسب لك طول القطعة قبل الثني حتى تخرج بالمقاس الصحيح.',v:['bend'],c:[1,1.5,.1],R:1.3,y:.3,t:.2,g:['press','ram']},
 {n:'📏 القياس',h:'📏 القدمة والميكرومتر',p:'القطعة خرجت، والآن نقيسها. ستتدرب على قراءة التدريج بإصبعك ويصحح لك التطبيق كل قراءة.',v:['vernier','micro'],c:[-.95,1.45,1.75],R:1.2,y:-.12,t:.16,g:['mic']},
-{n:'💧 المضخات',h:'💧 المضخات ومحركاتها',p:'السائل يدخل من المركز، والمروحة تقذفه إلى الحلزون فيخرج بضغط أعلى. احسب الرفع أولاً، ثم القدرة والمحرك.',v:['tdh','motor'],c:[2.15,1.75,1.7],R:1.55,y:-.8,t:.18,g:['pump']},
+{n:'💧 المضخات',h:'💧 المضخات ومحركاتها',p:'السائل يدخل من المركز، والمروحة تقذفه إلى الحلزون فيخرج بضغط أعلى. احسب الرفع أولاً، ثم القدرة والمحرك.',v:['ppow','tdh'],c:[2.15,1.75,1.7],R:1.55,y:-.8,t:.18,g:['pump']},
 {n:'🧰 الكل',h:'🧰 اختر من أين تبدأ',p:'',c:[.1,3.5,-.4],R:4.15,y:.4,t:.3}];
+// المضخات أول محطة. الأرقام في الأجزاء والعناوين تشير للترتيب الأصلي، وat تحوّلها
+const ORD=[0,8,1,2,3,4,5,6,7,9],at=i=>ORD.indexOf(i),S0=S.slice();ORD.forEach((o,i)=>{S[i]=S0[o]});
 const N=S.length,TAB=64;let live=true;
 $('nav').innerHTML=S.map((s,i)=>`<button data-go="${i}">${s.n}</button>`).join('');
 $('steps').innerHTML=S.map(()=>'<section></section>').join('');
@@ -208,7 +210,7 @@ const setRun=r=>{run=r;$('pause').innerHTML=run?'<span>⏸️</span>إيقاف':
 const camera=()=>{const p=cl(scrollY/secH,0,N-1),i=Math.min(N-2,Math.floor(p)),e=sm(.12,.88,p-i),a=S[i],b=S[i+1];pos=i+e;
  const near=Math.round(pos);if(near!=last){last=near;yawT=0;navB.forEach((q,k)=>{q.setAttribute('aria-current',k==near)});const q=navB[near],nv=$('nav');nv.scrollTo({left:q.offsetLeft-nv.clientWidth/2+q.offsetWidth/2,behavior:calm.matches?'auto':'smooth'})}
  cards.forEach((c,k)=>{const o=1-cl(Math.abs(pos-k)*2.6);c.style.opacity=o;c.classList.toggle('on',o>.02);c.inert=o<.5});
- st.e=Math.max(0,1-Math.abs(pos-4)*1.3);st.e=sm(0,1,st.e);
+ st.e=Math.max(0,1-Math.abs(pos-at(4))*1.3);st.e=sm(0,1,st.e);
  const c=a.c.map((v,k)=>mix(v,b.c[k],e)),hop=sin(e*PI)*.5,R=mix(a.R,b.R,e)+hop;
  const top=headH+8,bot=wide?vh-84:vh-mix(ch[i],ch[i+1],e)-24-TAB,left=0,right=wide?vw-Math.max(24,vw/2-620)-400:vw;
  const rw=right-left,rh=Math.max(120,bot-top),cx=(left+right)/2,cy=(top+bot)/2,tf=Math.tan(.26),half=Math.min(rw,rh)/vh*tf,d=R/half*(wide?.95:1);
@@ -217,7 +219,7 @@ const camera=()=>{const p=cl(scrollY/secH,0,N-1),i=Math.min(N-2,Math.floor(p)),e
  w8={};for(const[k,s]of[[i,1-e],[i+1,e]]){const g=S[k].g;for(const q of['base','house','house2','motor','gears','shaft','bearA','bear','cam','ram','guide','press','mic','pump'])w8[q]=(w8[q]||0)+s*(!g||g.includes(q)?1:0)}};
 const mode=m=>gl.uniform1i(main.u.mode,m);
 const draw=(q,pr,al)=>{gl.uniformMatrix4fv(pr.u.M,false,q._m);if(pr.u.al)gl.uniform1f(pr.u.al,al);gl.bindVertexArray(q.vao);gl.drawArrays(gl.TRIANGLES,0,q.n)};
-const prep=()=>{for(const q of parts){q._m=q.m?q.m():(q._m||I());q._a=q.k!=null?sm(.55,.95,1-Math.abs(pos-q.k))*(q.al||1):mix(q.g=='base'?.16:.085,1,sm(0,1,w8[q.g]))*(q.a?q.a():1)}};
+const prep=()=>{for(const q of parts){q._m=q.m?q.m():(q._m||I());q._a=q.k!=null?sm(.55,.95,1-Math.abs(pos-at(q.k)))*(q.al||1):mix(q.g=='base'?.16:.085,1,sm(0,1,w8[q.g]))*(q.a?q.a():1)}};
 const frame=()=>{prep();
  if(shade){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,SZ,SZ);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(depth.p);gl.uniformMatrix4fv(depth.u.V,false,LM);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);for(const q of parts)if(q.k==null&&q._a>.12)draw(q,depth,(q._a-.085)/.915)}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(...bg,1);gl.colorMask(true,true,true,true);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
@@ -229,12 +231,12 @@ const frame=()=>{prep();
  // الأجزاء الباهتة: عمق أولاً ثم لون، فلا تظهر طبقاتها الداخلية
  const gh=parts.filter(q=>q.k==null&&q._a<.995&&q._a>.01);gl.colorMask(false,false,false,false);for(const q of gh)go1(q);gl.colorMask(true,true,true,true);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);for(const q of gh)go1(q);
  gl.disable(gl.DEPTH_TEST);for(const q of parts)if(q.k!=null&&q._a>.01&&(q.flat||q._a<.995)){mode(q.flat?3:0);go1(q)}gl.enable(gl.DEPTH_TEST);
- for(const l of L){const o=sm(.7,.97,1-Math.abs(pos-l[0]));if(o!=l.o){l.el.style.opacity=l.o=o;l.el.style.visibility=o?'visible':'hidden'}if(!o)continue;if(typeof l[2]=='function'){const h=l[2]();if(h!=l.h)l.el.innerHTML=l.h=h}
+ for(const l of L){const o=sm(.7,.97,1-Math.abs(pos-at(l[0])));if(o!=l.o){l.el.style.opacity=l.o=o;l.el.style.visibility=o?'visible':'hidden'}if(!o)continue;if(typeof l[2]=='function'){const h=l[2]();if(h!=l.h)l.el.innerHTML=l.h=h}
   const p=l[1](),c=[0,1,3].map(r=>V[r]*p[0]+V[4+r]*p[1]+V[8+r]*p[2]+V[12+r]),W2=l.el.offsetWidth/2,H=l.el.offsetHeight;const x=cl((c[0]/c[2]*.5+.5)*vw,W2+8,vw-W2-8),y=cl((.5-c[1]/c[2]*.5)*vh,headH+H/2+4,vh);l.el.style.transform=`translate(${x-W2}px,${y-H/2}px)`}};
 const pick=(x,y)=>{camera();prep();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.BLEND);gl.useProgram(main.p);gl.uniformMatrix4fv(main.u.V,false,V);mode(1);
  for(const q of parts)if(pickOf[q.g]){gl.uniform3f(main.u.col,pickOf[q.g]*30/255,0,0);draw(q,main,1)}
  const r=Math.round(12*dpr),px=new Uint8Array(r*r*4),X=Math.round(x*dpr-r/2),Yp=Math.round(cv.height-y*dpr-r/2);gl.readPixels(X,Yp,r,r,gl.RGBA,gl.UNSIGNED_BYTE,px);const cnt={};for(let i=0;i<px.length;i+=4){const k=Math.round(px[i]/30);if(k)cnt[k]=(cnt[k]||0)+1}
- const b=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];frame();if(b)go(+b[0])};
+ const b=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];frame();if(b)go(at(+b[0]))};
 /* ---------- الحلقة، مع تخفيف تلقائي للأجهزة الضعيفة ---------- */
 let pt=0,acc=0,cn=0,fps=0;
 const loop=now=>{if(!live){pt=now;requestAnimationFrame(loop);return}const raw=(now-pt)/1000,dt=Math.min(.05,raw);pt=now;if(run)t+=dt;const dy=yawT-yawU;yawU+=dy*Math.min(1,dt*9);if(Math.abs(dy)>.001)dirty=2;

@@ -21,7 +21,7 @@ import java.util.function.IntConsumer;
 final class Updater {
     static String url() {
         String u = Remote.cfg().optString("latestUrl", "");
-        return u.startsWith("https://") ? u : "https://github.com/" + Remote.REPO + "/releases/latest/download/warsha.apk";
+        return u.startsWith("https://") ? u : Store.get("api", "") + "/apk";
     }
 
     static File download(Context c, IntConsumer progress) throws IOException {

@@ -15,7 +15,8 @@ public class InstallReceiver extends BroadcastReceiver {
         } else if (st == PackageInstaller.STATUS_FAILURE_ABORTED) {
             MainActivity.send("dlend", "");
         } else if (st != PackageInstaller.STATUS_SUCCESS) {
-            MainActivity.send("dlfail", "فشل التثبيت: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+            MainActivity.send("dlfail", st == PackageInstaller.STATUS_FAILURE_CONFLICT || st == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE
+                    ? "هذا الإصدار موقّع بمفتاح مختلف. احفظ نسخة احتياطية من «المزيد»، ثم احذف التطبيق وثبّت الجديد." : "فشل التثبيت: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
         }
     }
 }
