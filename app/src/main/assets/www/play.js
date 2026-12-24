@@ -20,7 +20,7 @@ const ART = {
 };
 const dx = (id, k) => () => `<g transform="translate(27 0) scale(.85)">${Dict.draw(Dict.scenes.find(s => s.id === id), k).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`; Object.assign(ART, { slf: dx('rig', 'slg'), cogx: dx('rig', 'load'), shim: dx('pump', 'cpl'), grs: dx('brg', 'ball'), vfr: dx('mot', 'rot'), vbs: dx('drv', 'belt'), chv: dx('drv', 'chn'), rpm: dx('lathe', 'wp'), lmtd: dx('hex2', 'tube') });
 const AM = { slf: 'slf', cogx: 'cogx', shim: 'shim', grs: 'grs', vfr: 'vfr', vbs: 'vbs', chv: 'chv', rpm: 'rpm', lmtd: 'lmtd',  belt: 'belt', train: 'train', life: 'bear', hunt: 'gears', cent: 'gears', lead: 'screw', clamp: 'bolt', tap: 'tap', oil: 'bolt', throat: 'weld', mid: 'mid', cant: 'cant', udl: 'udl', sag: 'mid', deep: 'deep', tors: 'shaft', hoop: 'hoop', ppow: 'pump', aff: 'pump', head: 'gauge', npsh: 'pump', vel: 'pipe', vol: 'tank', cm: 'tank', hydro: 'pipe', wt: 'pipe', hw: 'valve', amp: 'motor', slip: 'motor', bill: 'motor', btu: 'ac', cop: 'ac', psi: 'gauge', gpm: 'pump', vern: 'cal', fit: 'fit' }, CA = { mach: 'gears', make: 'bolt', str: 'mid', pump: 'pump', pipe: 'pipe', power: 'motor', meas: 'cal', site: 'slf' };
-const pic = q => q.sv ? Q.sym.byId(q.sv).s : (k => k ? `<svg viewBox="0 0 360 128" role="img" aria-label="رسم توضيحي">${ART[k]()}</svg>` : '')(AM[q.id] || (q.id[0] === 'k' ? CA[q.c] : ''));
+const pic = q => q.pc ? Dict.draw(Dict.scenes.find(s => s.id === q.pc[0]), q.pc[1]) : q.sv ? Q.sym.byId(q.sv).s : (k => k ? `<svg viewBox="0 0 360 128" role="img" aria-label="رسم توضيحي">${ART[k]()}</svg>` : '')(AM[q.id] || (q.id[0] === 'k' ? CA[q.c] : ''));
 
 /* ---------- الصفحة الرئيسية للمسابقة ---------- */
 const weak = d => Object.keys(Q.CAT).filter(c => d.cat[c] && d.cat[c][1] >= 3).map(c => [c, d.cat[c][0] / d.cat[c][1]]).sort((a, b) => a[1] - b[1])[0];
@@ -53,7 +53,7 @@ const draw = () => {
 const pick = i => {
   const q = run.q, day = run.c === 'day', d = db(), ok = q.o[i].ok; if (run.a >= 0) return; run.a = i; run.p = ok ? Q.LV[q.l][1] * (day ? 2 : 1) : 0;
   d.n++; if (ok) d.ok++; d.p += run.p; const s = d.cat[q.c] || [0, 0]; d.cat[q.c] = [s[0] + (ok ? 1 : 0), s[1] + 1]; d.seen[q.id] = (d.seen[q.id] || 0) + 1;
-  if (day) { d.str = d.last === run.n - 1 ? d.str + 1 : 1; d.best = Math.max(d.best, d.str); d.last = run.n; d.day = { n: run.n, i, ok }; use('quiz_day'); } put(d); use(ok ? 'quiz_ok' : 'quiz_no'); vib(ok ? 12 : 40); draw(); $('qr').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (day) { d.str = d.last === run.n - 1 ? d.str + 1 : 1; d.best = Math.max(d.best, d.str); d.last = run.n; d.day = { n: run.n, i, ok }; use('quiz_day'); } put(d); if (!ok) Learn.miss(q.id); use(ok ? 'quiz_ok' : 'quiz_no'); vib(ok ? 12 : 40); draw(); $('qr').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 };
 const click = e => {
   const b = e.target.closest('button'); if (!b) return; if (b.dataset.o2) pick(+b.dataset.o2); else if (b.id === 'qn') { fresh(run.c, Q.CAT[run.c] ? run.c : ''); draw(); window.scrollTo(0, 0); } else if (b.id === 'qs') card(run.q);
@@ -76,9 +76,10 @@ const paint = async q => {
   };
   c.width = W; c.height = 10; c.height = Math.ceil(go(false)); go(true); return c;
 };
-const card = async q => {
-  use('quiz_share'); const c = await paint(q), txt = `🏆 هل تعرف الجواب؟\n${q.a}`; if (N && N.shareImg) { N.shareImg(c.toDataURL('image/jpeg', .9).split(',')[1], txt); return; }
-  c.toBlob(b => { const f = new File([b], 'warsha-question.jpg', { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], text: txt }).catch(() => {}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); toast('حُفظت صورة السؤال.'); } }, 'image/jpeg', .9);
+const card = async q => { use('quiz_share'); send(await paint(q), `🏆 هل تعرف الجواب؟\n${plain(q.a)}`, 'warsha-question.jpg'); };
+const send = (c, txt, fn) => {
+  if (N && N.shareImg) { N.shareImg(c.toDataURL('image/jpeg', .9).split(',')[1], txt); return; }
+  c.toBlob(b => { const f = new File([b], fn, { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], text: txt }).catch(() => {}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); toast('حُفظت الصورة.'); } }, 'image/jpeg', .9);
 };
 /* ---------- أسئلة المقابلات ---------- */
 let ig = '', io = false;
@@ -97,6 +98,6 @@ const route = h => { if (h === 'quiz') hub(); else if (h === 'qz-iv') iview(); e
 const tile = () => { const d = db(), t = isDay(d), s = streak(d); return `<a class="qday home ${t ? 'done' : ''}" href="#quiz"><span>🏆</span><div><b>مسابقة المهندس</b><small>${t ? 'أجبت سؤال اليوم. تابع التدريب' : 'سؤال اليوم بانتظارك'}${s > 1 ? `، 🔥 ${s} أيام` : ''}</small></div></a>`; };
 // عند استرجاع نسخة احتياطية: يبقى الأعلى نقاطاً
 const merge = b => { if (b && b.p >= 0 && b.cat && b.seen && b.iv && b.p > db().p) store.set('quiz', b); };
-return { route, pic, symbols, tile, merge, paint, art: ART, am: AM };
+return { send, route, pic, symbols, tile, merge, paint, art: ART, am: AM };
 })();
 window.Play = Play;

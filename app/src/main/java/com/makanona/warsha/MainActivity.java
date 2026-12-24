@@ -59,6 +59,8 @@ public class MainActivity extends Activity {
         Store.init(this);
         Store.id();
         live = new WeakReference<>(this);
+        Store.num("openAt", System.currentTimeMillis());
+        Remote.BG.execute(() -> Remote.refresh(getApplicationContext(), false));
         page = getIntent().getStringExtra("page");
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.win));
@@ -193,6 +195,8 @@ public class MainActivity extends Activity {
     }
 
     /** ما تستدعيه الصفحة. يعمل على خيط خلفي، لذلك نرجع إلى خيط الواجهة عند اللزوم. */
+    private static final String KEEP = "saved|forms|quiz|prof|road|rev";
+
     private class Bridge {
         @JavascriptInterface public String info() {
             try { return new JSONObject().put("vc", BuildConfig.VERSION_CODE).put("vn", BuildConfig.VERSION_NAME).put("night", night()).put("cfgAt", Store.num("cfgAt")).toString(); } catch (Exception e) { return "{}"; }
@@ -241,13 +245,24 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void usage(String json) { Store.set("use", json); }
-        @JavascriptInterface public void telemetry(boolean on) { Store.setFlag("tele", on); }
+        @JavascriptInterface public void telemetry(boolean on) {
+            if (!on && Store.flag("tele", true)) Remote.BG.execute(Remote::forgetName);
+            Store.setFlag("tele", on);
+        }
+        /** الاسم الذي كتبه المستخدم. الفارغ يحذفه من السيرفر. */
+        @JavascriptInterface public void who(String name) {
+            String n = name == null ? "" : name.trim();
+            if (n.equals(Store.get("who", ""))) return;
+            Store.set("who", n);
+            Store.num("pingAt", 0);
+            if (Store.flag("tele", true)) Remote.BG.execute(() -> Remote.refresh(getApplicationContext(), true));
+        }
         @JavascriptInterface public void newsRead(String json) { Store.set("readNews", json); }
         @JavascriptInterface public void jsError(String s) { Remote.saveCrash("JS " + s); }
         @JavascriptInterface public void dirty() { }
         /** نسخة ثانية من بيانات المستخدم على الهاتف، بكتابة آمنة: ملف مؤقت ثم استبدال. */
         @JavascriptInterface public void keep(String k, String v) {
-            if (!k.matches("saved|forms|quiz|prof") || v == null) return;
+            if (!k.matches(KEEP) || v == null) return;
             Remote.BG.execute(() -> {
                 File d = new File(getFilesDir(), "keep"), t = new File(d, k + ".tmp");
                 d.mkdirs();
@@ -257,7 +272,7 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public String kept(String k) {
-            if (!k.matches("saved|forms|quiz|prof")) return "";
+            if (!k.matches(KEEP)) return "";
             try { return new String(java.nio.file.Files.readAllBytes(new File(getFilesDir(), "keep/" + k + ".json").toPath()), java.nio.charset.StandardCharsets.UTF_8); }
             catch (Exception e) { return ""; }
         }

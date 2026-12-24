@@ -96,8 +96,9 @@ final class Remote {
         Store.num("cfgAt", now);
         boolean sw = cfg().optJSONObject("switches") == null || cfg().optJSONObject("switches").optBoolean("telemetry", true);
         if (sw && Store.flag("tele", true)) {
-            // مرة كل 3 أيام، وفوراً بعد كل تحديث: الحد المجاني للسيرفر 1000 كتابة يومياً
-            if ((now - Store.num("pingAt") > 72 * 3600_000L || Store.num("pingVc") != BuildConfig.VERSION_CODE) && http(a + "/ping", device(), null) != null) { Store.num("pingAt", now); Store.num("pingVc", BuildConfig.VERSION_CODE); }
+            // كل 3 أيام، وبعد كل تحديث أو تغيير اسم، وبعد كل فتح جديد مرة كل 6 ساعات على الأكثر: الحد المجاني للسيرفر 1000 كتابة يومياً
+            long last = Store.num("pingAt");
+            if ((now - last > 72 * 3600_000L || (Store.num("openAt") > last && now - last > 6 * 3600_000L) || Store.num("pingVc") != BuildConfig.VERSION_CODE) && http(a + "/ping", device(), null) != null) { Store.num("pingAt", now); Store.num("pingVc", BuildConfig.VERSION_CODE); }
             String cr = Store.get("crash", "");
             if (!cr.isEmpty()) try {
                 String r = http(a + "/crash", device().put("trace", cr), null);
@@ -111,12 +112,19 @@ final class Remote {
         return t;
     }
 
+    /** عند إيقاف الإحصائيات: يحذف الاسم من السيرفر. */
+    static void forgetName() {
+        String a = base();
+        if (!a.isEmpty()) try { http(a + "/ping", device().put("name", ""), null); } catch (Exception ignored) { }
+    }
+
     private static JSONObject device() {
         JSONObject o = new JSONObject();
         try {
             o.put("id", Store.id()).put("vc", BuildConfig.VERSION_CODE).put("vn", BuildConfig.VERSION_NAME)
                     .put("model", App.model()).put("android", Build.VERSION.RELEASE).put("first", Store.num("first"))
                     .put("admin", !Store.get("adminKey", "").isEmpty()).put("root", rooted())
+                    .put("open", Store.num("openAt")).put("name", Store.get("who", ""))
                     .put("use", new JSONObject(Store.get("use", "{}")));
         } catch (Exception ignored) { }
         return o;

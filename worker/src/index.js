@@ -39,9 +39,10 @@ export default {
     }
     if (p === '/ping' && m === 'POST') {
       const b = await body(req, 8000); if (!b || !/^[\w-]{8,40}$/.test(b.id || '')) return json({ ok: false }, 400);
-      const old = (await env.KV.getWithMetadata('dev:' + b.id)).metadata; if (old && old.vc === (b.vc | 0) && !old.ad === !b.admin && Date.now() - old.ts < 20 * 3600e3) return json({ ok: true }); // لا كتابة بلا داعٍ: الحد المجاني 1000 كتابة يومياً
-      const use = {}; let sz = 0; Object.entries(b.use && typeof b.use === 'object' ? b.use : {}).filter(([k, n]) => /^\w{2,14}$/.test(k) && Number.isFinite(n)).sort((x, y) => y[1] - x[1]).some(([k, n]) => { n = Math.min(n | 0, 99999); sz += k.length + String(n).length + 4; if (sz > 720) return true; use[k] = n; }); // حد بيانات KV 1024 بايت
-      await env.KV.put('dev:' + b.id, '1', { metadata: { vc: b.vc | 0, vn: clip(b.vn, 12), model: clip(b.model, 40), a: clip(b.android, 6), f: +b.first || Date.now(), ts: Date.now(), ad: b.admin ? 1 : 0, rt: b.root ? 1 : 0, use }, expirationTtl: 180 * DAY });
+      const now = Date.now(), nm = clip(b.name, 40).trim(), o = Math.min(+b.open || 0, now); // o آخر فتح للتطبيق، nm الاسم الذي كتبه المستخدم
+      const old = (await env.KV.getWithMetadata('dev:' + b.id)).metadata; if (old && old.vc === (b.vc | 0) && !old.ad === !b.admin && (old.nm || '') === nm && now - old.ts < (o > (old.o || 0) ? 5 : 20) * 3600e3) return json({ ok: true }); // لا كتابة بلا داعٍ: الحد المجاني 1000 كتابة يومياً
+      const use = {}; let sz = 0; Object.entries(b.use && typeof b.use === 'object' ? b.use : {}).filter(([k, n]) => /^\w{2,14}$/.test(k) && Number.isFinite(n)).sort((x, y) => y[1] - x[1]).some(([k, n]) => { n = Math.min(n | 0, 99999); sz += k.length + String(n).length + 4; if (sz > 560) return true; use[k] = n; }); // حد بيانات KV 1024 بايت
+      await env.KV.put('dev:' + b.id, '1', { metadata: { vc: b.vc | 0, vn: clip(b.vn, 12), model: clip(b.model, 40), a: clip(b.android, 6), f: +b.first || now, ts: now, ...(o ? { o } : {}), ...(nm ? { nm } : {}), ad: b.admin ? 1 : 0, rt: b.root ? 1 : 0, use }, expirationTtl: 180 * DAY });
       return json({ ok: true });
     }
     if (p === '/crash' && m === 'POST') {
