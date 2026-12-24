@@ -1,5 +1,5 @@
 // حارس يمنع تكرار أخطاء 1.4: أرقام مكسورة، خانات بلا أثر، أزرار انتقال معطلة، وحدات خاطئة في التقرير. التشغيل: node tests/guard.test.js
-const W = '../app/src/main/assets/www/', fs = require('fs'), path = require('path'); let C; for (const f of ['calc', 'pumps', 'gears', 'joints', 'flow2', 'hvac', 'pocket', 'fuse', 'struct', 'meta']) C = require(W + f + '.js');
+const W = '../app/src/main/assets/www/', fs = require('fs'), path = require('path'); let C; for (const f of ['calc', 'pumps', 'gears', 'joints', 'flow2', 'hvac', 'pocket', 'fuse', 'struct', 'site2', 'shop', 'meta']) C = require(W + f + '.js');
 let bad = 0, n = 0; const seen = new Set(), ok = (t, c) => { n++; if (!c) { bad++; if (!seen.has(t)) { seen.add(t); console.log('✗', t); } } };
 let sd = 12345; const R = () => (sd = (sd * 1103515245 + 12345) % 2147483648) / 2147483648; // عشوائي ثابت حتى تتكرر النتيجة
 const tool = i => C.tools.find(t => t.id === i), run = (i, o) => C.run(tool(i), { ...C.defaults(tool(i)), ...o }), copy = o => JSON.parse(JSON.stringify(o)), BAD = /NaN|undefined|Infinity|∞/;
