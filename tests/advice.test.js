@@ -1,5 +1,5 @@
 // اختبار النصائح والحلول وورقة الطلب والمصطلحات. التشغيل: node tests/advice.test.js
-const W = '../app/src/main/assets/www/'; let C; for (const f of ['calc', 'pumps', 'gears', 'joints', 'flow2', 'hvac', 'pocket', 'fuse', 'meta', 'advice', 'extras']) C = require(W + f + '.js');
+const W = '../app/src/main/assets/www/'; let C; for (const f of ['calc', 'pumps', 'gears', 'joints', 'flow2', 'hvac', 'pocket', 'fuse', 'struct', 'meta', 'advice', 'extras']) C = require(W + f + '.js');
 let bad = 0, n = 0; const seen = new Set(), ok = (t, c) => { n++; if (!c) { bad++; if (!seen.has(t)) { seen.add(t); console.log('✗', t); } } }, BAD = /NaN|undefined|Infinity|∞|null/;
 let sd = 777; const R = () => (sd = (sd * 1103515245 + 12345) % 2147483648) / 2147483648, copy = o => JSON.parse(JSON.stringify(o));
 const tool = i => C.tools.find(t => t.id === i), run = (i, o) => C.run(tool(i), { ...C.defaults(tool(i)), ...o }), adv = (i, o) => C.advise(tool(i), run(i, o)), lvl = (i, o, k) => (adv(i, o).find(x => x.k === k) || {}).l;
@@ -26,6 +26,6 @@ ok('اللائحة الأوروبية', Math.abs(C.etaEU(50, 21.5, 2900) - 68.5)
 for (const [P, s] of [[3, 'مباشر'], [8, 'ستار'], [20, 'سوفت']]) ok('إقلاع ' + P, adv('motor', { P, st: 'dol' }).concat(adv('motor', { P, st: { مباشر: 'dol', ستار: 'sd', سوفت: 'soft' }[s] })).some(x => x.k === 'start'));
 for (const [d, k, l] of [[78, 'vd', undefined], [102, 'vd', 'ok']]) ok('سرعة الدفع ' + d, lvl('tdh', { Dd: d }, k) === l); ok('تحذير سرعة 2.5', adv('tdh', { Dd: 78 }).some(x => x.l === 'warn' && /سرعة الدفع/.test(x.t)));
 { const r = run('tdh', { Dd: 63 }), f = C.fixes(tool('tdh'), C.defaults(tool('tdh')), r); ok('حل قطر الدفع', f.length === 1 && +f[0].set.Dd > 78); }
-C.terms.forEach(t => ok('مصطلح ' + t[1], t[2].length > 30 && t[2].length < 260)); ok('مصطلح في أداة', C.term('NPSH المتوفر') === 0 && C.term('عدد الأشخاص') === -1);
+C.terms.forEach(t => ok('مصطلح ' + t[1], t[2].length > 30 && t[2].length < 260)); ok('مصطلح في أداة', C.terms[C.term('NPSH المتوفر')][1] === 'NPSH' && C.term('عدد الأشخاص') === -1);
 const used = new Set(); C.tools.forEach(t => { const r = C.run(t, C.defaults(t)); [...t.fields.map(f => f.l), ...r.main.map(m => m[0] + ' ' + m[2])].forEach(s => used.add(C.term(s))); }); C.terms.forEach((t, i) => { if (!used.has(i)) console.log('(مصطلح غير مستعمل:', t[1] + ')'); });
 console.log(`${n - bad}/${n} نجح`); process.exit(bad ? 1 : 0);

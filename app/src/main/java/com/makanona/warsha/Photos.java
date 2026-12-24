@@ -26,6 +26,9 @@ public class Photos extends ContentProvider {
 
     static File dir(Context c) { File d = new File(c.getFilesDir(), "photos"); d.mkdirs(); return d; }
     static File shot(Context c) { return new File(c.getCacheDir(), "shot.jpg"); }
+    /** صورة السؤال للمشاركة: للقراءة فقط. */
+    static File card(Context c) { return new File(c.getCacheDir(), "card.jpg"); }
+    static Uri cardUri(Context c) { return Uri.parse("content://" + c.getPackageName() + ".shot/card.jpg"); }
     static Uri uri(Context c) { return Uri.parse("content://" + c.getPackageName() + ".shot/shot.jpg"); }
 
     static synchronized void done(String key) { try { Store.set("shots", new JSONArray(Store.get("shots", "[]")).put(key).toString()); } catch (Exception ignored) { } }
@@ -62,13 +65,15 @@ public class Photos extends ContentProvider {
 
     @Override public boolean onCreate() { return true; }
     @Override public ParcelFileDescriptor openFile(Uri u, String mode) throws FileNotFoundException {
+        if ("/card.jpg".equals(u.getPath())) return ParcelFileDescriptor.open(card(getContext()), ParcelFileDescriptor.MODE_READ_ONLY);
         if (!"/shot.jpg".equals(u.getPath())) throw new FileNotFoundException();
         return ParcelFileDescriptor.open(shot(getContext()), ParcelFileDescriptor.parseMode(mode));
     }
     @Override public String getType(Uri u) { return "image/jpeg"; }
     @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) {
         MatrixCursor c = new MatrixCursor(new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE});
-        c.addRow(new Object[]{"shot.jpg", shot(getContext()).length()});
+        boolean k = "/card.jpg".equals(u.getPath());
+        c.addRow(new Object[]{k ? "card.jpg" : "shot.jpg", (k ? card(getContext()) : shot(getContext())).length()});
         return c;
     }
     @Override public Uri insert(Uri u, ContentValues v) { return null; }

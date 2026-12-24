@@ -245,6 +245,22 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void newsRead(String json) { Store.set("readNews", json); }
         @JavascriptInterface public void jsError(String s) { Remote.saveCrash("JS " + s); }
         @JavascriptInterface public void dirty() { }
+        /** نسخة ثانية من بيانات المستخدم على الهاتف، بكتابة آمنة: ملف مؤقت ثم استبدال. */
+        @JavascriptInterface public void keep(String k, String v) {
+            if (!k.matches("saved|forms|quiz|prof") || v == null) return;
+            Remote.BG.execute(() -> {
+                File d = new File(getFilesDir(), "keep"), t = new File(d, k + ".tmp");
+                d.mkdirs();
+                try (java.io.FileOutputStream f = new java.io.FileOutputStream(t)) { f.write(v.getBytes(java.nio.charset.StandardCharsets.UTF_8)); f.getFD().sync(); }
+                catch (Exception e) { return; }
+                t.renameTo(new File(d, k + ".json"));
+            });
+        }
+        @JavascriptInterface public String kept(String k) {
+            if (!k.matches("saved|forms|quiz|prof")) return "";
+            try { return new String(java.nio.file.Files.readAllBytes(new File(getFilesDir(), "keep/" + k + ".json").toPath()), java.nio.charset.StandardCharsets.UTF_8); }
+            catch (Exception e) { return ""; }
+        }
         @JavascriptInterface public void backup(String data) { Remote.BG.execute(() -> send("backup", Remote.backup(data))); }
         @JavascriptInterface public void restore(String code) { Remote.BG.execute(() -> send("restore", Remote.restore(code))); }
         @JavascriptInterface public void photo(String key, boolean cam) { runOnUiThread(() -> takePhoto(key, cam)); }
@@ -257,6 +273,20 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 try { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, s), "مشاركة النتيجة")); }
                 catch (Exception e) { send("toast", "لا يوجد تطبيق للمشاركة."); }
+            });
+        }
+        @JavascriptInterface public void shareImg(String b64, String s) {
+            Remote.BG.execute(() -> {
+                try (java.io.FileOutputStream f = new java.io.FileOutputStream(Photos.card(MainActivity.this))) { f.write(android.util.Base64.decode(b64, android.util.Base64.DEFAULT)); }
+                catch (Exception e) { send("toast", "تعذّر تجهيز الصورة."); return; }
+                runOnUiThread(() -> {
+                    try {
+                        Uri u = Photos.cardUri(MainActivity.this);
+                        Intent i = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_TEXT, s).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        i.setClipData(ClipData.newRawUri("", u));
+                        startActivity(Intent.createChooser(i, "مشاركة السؤال").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                    } catch (Exception e) { send("toast", "لا يوجد تطبيق للمشاركة."); }
+                });
             });
         }
         @JavascriptInterface public void copy(String s) { runOnUiThread(() -> getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("warsha", s))); }

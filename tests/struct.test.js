@@ -1,0 +1,22 @@
+// اختبار الجوائز والالتواء والمغزل على جداول ومعادلات معروفة. التشغيل: node tests/struct.test.js
+require('../app/src/main/assets/www/joints.js'); const C = require('../app/src/main/assets/www/struct.js'); let n = 0, bad = 0; const ok = (t, c, x) => { n++; if (!c) { bad++; console.log('✗', t, x === undefined ? '' : x); } }, near = (t, a, b, e = .005) => ok(t, Math.abs(a / b - 1) < e, `${a} ≠ ${b}`), run = (i, o) => { const t = C.tools.find(x => x.id === i), r = C.run(t, { ...C.defaults(t), ...o }); if (!r.raw) console.log(i, r); return r.raw; };
+// عزوم العطالة المنشورة سم⁴
+const I1 = { 80: 80.1, 100: 171, 120: 318, 140: 541, 160: 869, 180: 1317, 200: 1943, 220: 2772, 240: 3892, 270: 5790, 300: 8356, 330: 11770, 360: 16270, 400: 23130, 450: 33740, 500: 48200, 550: 67120, 600: 92080 }, I2 = { 100: 349, 120: 606, 140: 1033, 160: 1673, 180: 2510, 200: 3692, 220: 5410, 240: 7763, 260: 10450, 280: 13670, 300: 18260 }, M1 = { 80: 6, 100: 8.1, 160: 15.8, 200: 22.4, 300: 42.2, 400: 66.3, 600: 122 };
+for (const k in I1) near('IPE ' + k, C._.Isec(C._.IPE[k]).I / 1e4, I1[k], .006); for (const k in I2) near('HEA ' + k, C._.Isec(C._.HEA[k]).I / 1e4, I2[k], .006); for (const k in M1) near('وزن IPE ' + k, C._.Isec(C._.IPE[k]).A * .00785, M1[k], .01);
+const EI = 210000 * C._.Isec(C._.IPE[200]).I, z = { st: 'ipe', zi: '200', sw: 'n', L: 6 }, F = 20, q = 5, L = 6000;
+let r = run('beam', { ...z, sup: 'ss', ld: [{ x: 3, F }], q: 0 }); near('بسيط FL/4', r.Mx, 30); near('سهم FL³/48EI', r.ym, F * 1000 * L ** 3 / 48 / EI);
+r = run('beam', { ...z, sup: 'ss', ld: [{ x: 1, F: 0 }], q }); near('qL²/8', r.Mx, 22.5); near('5qL⁴/384EI', r.ym, 5 * q * L ** 4 / 384 / EI);
+r = run('beam', { ...z, sup: 'cant', ld: [{ x: 6, F }], q: 0 }); near('كابولي FL', r.Mx, 120); near('FL³/3EI', r.ym, F * 1000 * L ** 3 / 3 / EI); near('حد السهم 2L/250', r.al, 48);
+r = run('beam', { ...z, sup: 'cant', ld: [{ x: 1, F: 0 }], q }); near('qL⁴/8EI', r.ym, q * L ** 4 / 8 / EI);
+r = run('beam', { ...z, sup: 'fix', ld: [{ x: 3, F }], q: 0 }); near('مثبت FL/8', r.Mx, 15); near('FL³/192EI', r.ym, F * 1000 * L ** 3 / 192 / EI);
+r = run('beam', { ...z, sup: 'fix', ld: [{ x: 1, F: 0 }], q }); near('qL²/12', r.Mx, 15); near('qL⁴/384EI', r.ym, q * L ** 4 / 384 / EI);
+r = run('beam', { ...z, sup: 'fix', ld: [{ x: 2, F }], q: 0 }); near('مثبت غير متناظر', r.Mx, 20 * 2 * 16 / 36); near('مثبت RA', r.RA, 20 * 16 * (6 + 4) / 216);
+r = run('beam', { ...z, sup: 'ov', ob: 4, ld: [{ x: 6, F }], q: 0 }); near('بروز F·a', r.Mx, 40); near('رد الفعل', r.RB, 30); near('RA للأسفل', -r.RA, 10); near('سهم الطرف Fa²(L+a)/3EI', r.ym, F * 1000 * 2000 ** 2 * 6000 / 3 / EI);
+r = run('beam', { ...z, sup: 'ss', ld: [{ x: 2, F }], q }); near('القص الأعظمي', r.Vx, 20 * 4 / 6 + 15); { const RA = 20 * 4 / 6 + 15, x = (RA - 20) / 5; near('العزم عند انعدام القص', r.Mx, Math.max(RA * 2 - 10, x > 2 ? RA * x - 20 * (x - 2) - 2.5 * x * x : 0)); }
+r = run('torsion', { T: 500, D: 40, L: 1000 }); near('τ', r.tau, 16 * 5e5 / Math.PI / 64000); near('θ', r.th, 5e5 * 1000 / 80000 / (Math.PI * 40 ** 4 / 32) * 180 / Math.PI); r = run('torsion', { m: 'p', P: 11, n: 200 }); near('9550P/n', r.Tq, 525.25);
+{ const a = run('torsion', { T: 800, D: 40 }), b = run('torsion', { T: 800, D: Math.ceil(a.dn) }), c = run('torsion', { T: 800, D: Math.floor(a.dn) }); ok('أصغر قطر', b.ok && !c.ok); }
+r = run('spindle', { z: '20x4', F: 5, n: 60 }); ok('d3 لـ Tr20x4', r.d3 === 15.5 && r.d2 === 18); near('240 mm/min', r.sp, 240); ok('Tr40x7', C._.trP('40x7').d3 === 32 && C._.trP('10x2').d3 === 7.5); near('عزم الرفع بالمعادلة المباشرة', r.Tu, 5 * 18 / 2 * (4 + Math.PI * (.1 / Math.cos(Math.PI / 12)) * 18) / (Math.PI * 18 - (.1 / Math.cos(Math.PI / 12)) * 4)); ok('ثابت ذاتياً', r.lock); ok('4 بدايات تنزلق', !run('spindle', { z: '20x4', s: '4', mu: '0.08', F: 1 }).lock);
+{ const a = run('spindle', { z: '30x6', dr: 'c', Lu: 3000, K: '1', F: 1 }), d = 23; near('أويلر', a.nk, Math.PI ** 2 * 210000 / (3000 / (d / 4)) ** 2 / (1000 / (Math.PI / 4 * d * d))); }
+// عزم معلوم في البراغي
+{ const b = C.tools.find(t => t.id === 'bolt'), v = { ...C.defaults(b), kn: 't', TA: 80, mu: 'dry', n: 1, FA: 20 }, x = C.run(b, v); ok('عزم معلوم يعمل', !!x.raw, JSON.stringify(x)); near('المتبقي', x.raw.FK, x.raw.FM - .8 * 20000); const m = C.run(b, { ...v, kn: 'r' }), w = C.run(b, { ...v, TA: m.raw.MA }); near('العزمان متطابقان', w.raw.FM, m.raw.FM, 1e-6); ok('شد زائد أحمر', C.run(b, { ...v, TA: 300 }).verdict[0] === 'bad'); }
+console.log(`${n - bad}/${n} نجح`); process.exit(bad ? 1 : 0);
