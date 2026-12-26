@@ -1,5 +1,5 @@
 // اختبار المسابقة: كل قالب بأرقام كثيرة، والجواب يطابق محرك الأدوات. التشغيل: node tests/quiz.test.js
-const W = '../app/src/main/assets/www/'; let C; for (const f of ['calc', 'pumps', 'gears', 'joints', 'flow2', 'hvac', 'pocket', 'fuse', 'struct', 'site2', 'shop', 'meta']) C = require(W + f + '.js');
+const W = '../app/src/main/assets/www/'; let C; for (const f of ['calc', 'pumps', 'gears', 'joints', 'flow2', 'hvac', 'pocket', 'fuse', 'struct', 'site2', 'shop', 'inst', 'meta']) C = require(W + f + '.js');
 const Q = require(W + 'quiz.js'), S = require(W + 'symbols.js'); let n = 0, bad = 0; const seen = new Set(), ok = (t, c, x) => { n++; if (!c) { bad++; if (!seen.has(t)) { seen.add(t); console.log('✗', t, x === undefined ? '' : x); } } }, BAD = /NaN|undefined|Infinity|∞|null/;
 let eng = 0; for (const t of Q.T) {
   ok(t.id + ': قسم ومستوى', Q.CAT[t.c] && Q.LV[t.l]); for (let s = 0; s < (t.st ? 12 : 150); s++) {

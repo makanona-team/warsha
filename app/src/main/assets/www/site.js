@@ -2,7 +2,7 @@
 const Site = (() => {
 'use strict';
 const U = App.ui, { $, N, esc, store, view, dialog, toast, share, use, head, date, dateY, n1, byId, on, jump, sheet, kvs, projects, rtl } = U;
-const RLM = L => L.filter(x => x != null).map(x => x && '\u200f' + x).join('\n'), by = () => `ورشة المهندس، تجهيز ${NEWS.by}`;
+const RLM = L => L.filter(x => x != null).map(x => x && '\u200f' + x).join('\n'), by = () => 'ورشة المهندس';
 
 /* ========== تشخيص الأعطال ========== */
 const li = (h, i, n, s) => `<a class="li" href="#${h}"><span class="e">${i}</span><div><b>${n}</b><span class="s">${s}</span></div></a>`;
@@ -12,7 +12,7 @@ const word = p => p >= .75 ? 'مرجّح جداً' : p >= .5 ? 'مرجّح' : '�
 const fixRun = id => {
   const d = Diag.byId(id); if (!d || !on('diag')) { location.hash = 'fix'; return; } if (!fx || fx.id !== id) { fx = { id, A: {}, L: [], out: [] }; use('diag'); }
   const draw = () => {
-    const { A, L, out } = fx, j = Diag.nextQ(d, A), R = Diag.rank(d, A).filter(x => !out.includes(x.i)), safe = d.s ? `<p class="v warn">⚠️ ${d.s}</p>` : '';
+    const { A, L, out } = fx, j = Diag.nextQ(d, A), R = Diag.rank(d, A).filter(x => !out.includes(x.i)), safe = (d.s ? `<p class="v warn">⚠️ ${d.s}</p>` : '') + (Pics.D[id] && on('photos') && !L.length ? Pics.fig(Pics.D[id]) : '');
     if (j >= 0 && !out.length) {
       const q = d.q[j]; view.innerHTML = head(d.i + ' ' + d.n, '#fix') + safe + `<div class="c qz"><p class="s">السؤال ${L.length + 1}</p><h2>${q[0]}</h2>${q[3] ? `<p class="s">${q[3]}</p>` : ''}<div class="tri"><button data-an="y">نعم</button><button data-an="n">لا</button><button data-an="?">لا أعرف</button></div>${L.length ? '<button class="b w" data-an="back" style="margin-top:10px">↩️ السؤال السابق</button>' : ''}</div>` + (L.length ? `<div class="c"><h2>الأرجح حتى الآن</h2>${R.slice(0, 3).map(x => `<div class="kv"><span style="color:inherit">${x.c[0]}</span><b>${Math.round(x.p * 100)}%</b></div>`).join('')}</div>` : '');
     } else if (!R.length) view.innerHTML = head(d.i + ' ' + d.n, '#fix') + '<div class="c"><h2>جرّبت كل الأسباب المعروفة هنا</h2><p>الخطوة التالية فحص فني في الموقع. شارك الملخص معه حتى لا يعيد ما جرّبته.</p></div>' + tail();
