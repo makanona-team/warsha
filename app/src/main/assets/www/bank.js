@@ -99,6 +99,8 @@ Q.next = (c, l, seen, off, sg) => { const L = live(off).filter(t => (!c || t.c =
 // تحدي اليوم: رسم، وسهل، ومتوسطان، ومتقدم، من أقسام مختلفة ما أمكن. المجموع 90 نقطة دائماً، والأسئلة تختلف من متسابق لآخر
 Q.CH = [[1, 1], [1, 0], [2], [2], [3]]; Q.CHMAX = Q.CH.reduce((a, x) => a + Q.LV[x[0]][1], 0);
 Q.challenge = (seen, off, sg, rnd = Math.random) => { const used = {}, out = []; for (const [l, p] of Q.CH) { const L = live(off).filter(t => t.l === l && (p == null || !!t.pic === !!p) && !road(t) && !out.some(o => o[0] === t.id)), A = L.filter(t => !used[t.c]), good = A.some(t => t.st ? res(t) && !seen[t.id] : 1), r = pick(good ? A : L, res, seen, sg, rnd, true); used[Q.byId(r[0]).c] = 1; out.push([r[0], r[1]]); } return out; };
+// أسئلة قصيرة للإشعارات: من حصة التدريب، لم يرها المستخدم
+Q.curio = (seen, off, n, d) => { const L = live(off).filter(t => t.st && !t.pic && !road(t) && !res(t) && !seen[t.id] && t.q(Math.random).a.length <= 85 && !t.q(Math.random).t); const o = []; for (let i = 0; i < Math.min(n, L.length); i++) { const t = L[(d * 7 + i * 5) % L.length]; if (!o.some(x => x[0] === t.id)) o.push([t.id, t.q(Math.random).a]); } return o; };
 Q.archive = () => { const o = { n: 0, st: 0, num: 0, pic: 0, 1: 0, 2: 0, 3: 0 }; live().forEach(t => { o.n++; o[t.l]++; if (t.pic) o.pic++; else if (t.st) o.st++; else o.num++; }); return o; };
 if (node) module.exports = Q;
 })(this);

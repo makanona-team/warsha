@@ -61,7 +61,7 @@ const chal = () => {
 const chEnd = t => {
   const d = db(), P = chP(t), ok = t.a.filter(x => x[1]).length, S7 = wk7(d, week()), P7 = wk7(d, week() - 1);
   view.innerHTML = head('🗓️ تحدي اليوم', '#quiz') + `<div class="c" id="che" style="text-align:center"><div class="chr">${t.a.map(x => `<i class="${x[1] ? 'y' : 'n'}">${x[1] ? '✓' : '✕'}</i>`).join('')}</div><h2 style="font-size:24px">${ok === 5 ? '🏅 العلامة الكاملة' : ok >= 3 ? `👏 حللت ${ok} من 5` : `حللت ${ok} من 5`}</h2><p>${pts(P)} من ${Q.CHMAX}${streak(d) > 1 ? `، 🔥 ${streak(d)} أيام متتالية` : ''}</p><button class="go" id="chs">📤 تحدَّ زملاءك على واتساب</button>${on('rank') && N && N.rank ? `<a class="go alt" href="#qz-rank">🥇 ${rk().on ? 'مكانك في الترتيب' : 'انضم إلى الترتيب'}</a>` : ''}</div>
-    <div class="c"><div class="kv"><span>أسبوعك حتى الآن</span><b style="direction:rtl">${pts(best5(S7))}</b></div>${best5(P7) ? `<div class="kv"><span>الأسبوع الماضي</span><b style="direction:rtl">${pts(best5(P7))}</b></div>` : ''}</div>
+    ${window.RemindUI ? RemindUI.card() : ''}<div class="c"><div class="kv"><span>أسبوعك حتى الآن</span><b style="direction:rtl">${pts(best5(S7))}</b></div>${best5(P7) ? `<div class="kv"><span>الأسبوع الماضي</span><b style="direction:rtl">${pts(best5(P7))}</b></div>` : ''}</div>
     <div class="c"><h2>راجع إجاباتك</h2>${t.q.map((x, i) => { const q = Q.make(...x), o = q.o[t.a[i][0]] || {}, r = q.o.find(y => y.ok); return `<details class="st"><summary style="line-height:1.6;min-height:0;padding:6px 0;color:var(--ink)">${t.a[i][1] ? '✅' : '❌'} ${tx(q.a)}</summary>${q.t ? `<p class="s">${tx(q.t)}</p>` : ''}${q.pc || q.sv ? `<div class="qp">${pic(q)}</div>` : ''}<p>${t.a[i][1] ? '' : `جوابك: ${ot(q, o)}<br>`}الصحيح: <b>${ot(q, r)}</b></p><ol class="ql">${q.s.map(y => `<li>${tx(y)}</li>`).join('')}</ol></details>`; }).join('')}</div><a class="go" href="#qz-all">تابع التدريب</a>`;
 };
 const fresh = (c, cat) => { const lv = store.get('qlv', 0); run = { c, lv, q: Q.next(cat, lv, db().seen, off(), db().sg || {}), a: -1 }; };
@@ -76,7 +76,7 @@ const draw = () => {
 const pick = i => {
   const q = run.q, day = run.c === 'day', d = db(), ok = !!q.o[i].ok; if (run.a >= 0) return; run.a = i; run.p = ok ? Q.LV[q.l][1] : 0;
   d.n++; if (ok) d.ok++; d.p += run.p; const s = d.cat[q.c] || [0, 0]; d.cat[q.c] = [s[0] + (ok ? 1 : 0), s[1] + 1]; saw(d, q);
-  if (day) { d.ch.a.push([i, ok ? 1 : 0]); if (fin(d.ch)) { const n = d.ch.n; d.hist = Object.fromEntries(Object.entries({ ...(d.hist || {}), [n]: chP(d.ch) }).filter(([k]) => +k > n - 15)); d.str = (d.lastc || 0) === n - 1 ? (d.str || 0) + 1 : 1; d.best = Math.max(d.best, d.str); d.lastc = n; use('quiz_day'); if (rk().on) setTimeout(() => rsend({}), 0); } }
+  if (day) { d.ch.a.push([i, ok ? 1 : 0]); if (fin(d.ch)) { const n = d.ch.n; d.hist = Object.fromEntries(Object.entries({ ...(d.hist || {}), [n]: chP(d.ch) }).filter(([k]) => +k > n - 15)); d.str = (d.lastc || 0) === n - 1 ? (d.str || 0) + 1 : 1; d.best = Math.max(d.best, d.str); d.lastc = n; use('quiz_day'); if (rk().on) setTimeout(() => rsend({}), 0); if (window.RemindUI) RemindUI.soon(); } }
   put(d); if (!ok) Learn.miss(q.id); use(ok ? 'quiz_ok' : 'quiz_no'); vib(ok ? 12 : 40); draw(); $('qr').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 };
 /* ---------- بلاغ عن سؤال. يبقى في الهاتف حتى يصل إلى السيرفر ---------- */
@@ -149,7 +149,7 @@ const rankView = quiet => {
     <div class="row"><button class="b" id="rku">🔄 تحديث</button><button class="b red" id="rko">الخروج من الترتيب</button></div>`;
   view.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'rke') nameDlg(); else if (b.id === 'rkb') App.backup(); else if (b.id === 'rku') rankView(); else if (b.id === 'rko') dialog('الخروج من الترتيب؟', '<p>يُحذف اسمك ونقاطك من السيرفر. نقاطك على هاتفك تبقى.</p>', [['خروج', () => { rsend({ off: 1 }); store.set('rk', { id: rk().id }); rb = null; toast('خرجت من الترتيب.'); location.hash = 'quiz'; }, 'b red'], ['إلغاء']]); else if (b.dataset.rh) dialog('إخفاء هذا الاسم؟', '<p>لن يراه أحد في الترتيب. تراه أنت فقط لأنك الأدمن.</p>', [['إخفاء', () => { rsend({ hide: b.dataset.rh }); toast('أُخفي.'); }, 'b red'], ['إلغاء']]); };
 };
-const route = h => { if (h === 'quiz') hub(); else if (h === 'qz-rank') rankView(); else if (h === 'qz-iv') iview(); else { ask(h.slice(3)); view.onclick = click; } };
+const route = h => { if (h === 'quiz') hub(); else if (h === 'qz-rank') rankView(); else if (h === 'qz-iv') iview(); else if (h.startsWith('qz-one-')) { const t = Q.byId(h.slice(7)); run = t && !db().seen[t.id] ? { c: 'all', lv: store.get('qlv', 0), q: Q.make(t.id, 5), a: -1 } : run; location.replace('#qz-all'); } else { ask(h.slice(3)); view.onclick = click; } };
 const tile = () => { const d = db(), t = isDay(d), s = streak(d); return `<a class="qday home ${fin(t) ? 'done' : ''}" href="#quiz"><span>🏆</span><div><b>المسابقة</b><small>${s > 1 ? `🔥 ${s} أيام، ` : ''}${fin(t) ? 'أكملت تحدي اليوم' : 'تحدي اليوم'}</small></div></a>`; };
 // عند استرجاع نسخة احتياطية: يبقى الأعلى نقاطاً
 const mergeRk = b => { if (b && b.id && b.on && !rk().on) store.set('rk', { on: 1, id: String(b.id), name: String(b.name || '').slice(0, 24) }); };

@@ -14,6 +14,8 @@ public class App extends Application {
         Store.init(this);
         getSystemService(NotificationManager.class).createNotificationChannel(
                 new NotificationChannel("news", "إعلانات التطبيق والتحديثات", NotificationManager.IMPORTANCE_DEFAULT));
+        getSystemService(NotificationManager.class).createNotificationChannel(
+                new NotificationChannel("remind", "التذكير اليومي", NotificationManager.IMPORTANCE_DEFAULT));
         final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             try {
@@ -24,6 +26,7 @@ public class App extends Application {
             if (prev != null) prev.uncaughtException(t, e);
         });
         CheckJob.schedule(this);
+        Reminder.schedule(this);
     }
 
     static String model() { return Build.MANUFACTURER + " " + Build.MODEL; }

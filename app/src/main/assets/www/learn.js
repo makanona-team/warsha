@@ -82,5 +82,6 @@ const tile = () => { const n = Road.all.filter(x => done()[x.id] > 1).length, a 
 const find = q => (on('dict') ? Dict.list.filter(w => hit(w, q)).slice(0, 6).map(w => ['d-' + w.id, '🔤', w.a, w.e]) : []).concat(on('road') ? Road.all.filter(x => norm(x.t + ' درس ' + x.p.join(' ')).includes(q)).slice(0, 6).map(x => ['l-' + x.id, '🎓', x.t, `درس ${Road.LV[x.lv]}`]) : []);
 const merge = (o, r) => { const ok = q => q && typeof q === 'object' && !Array.isArray(q); if (ok(o)) { const d = done(); Object.keys(o).forEach(k => { d[k] = Math.max(d[k] || 0, +o[k] || 0); }); store.set('road', d); } if (ok(r)) store.set('rev', { ...Object.fromEntries(Object.entries(r).filter(x => Array.isArray(x[1]) && x[1].length === 2)), ...rev() }); };
 const route = h => { view.onclick = null; if (h === 'dict') { use('dict'); dict(); } else if (h.startsWith('d-')) dict(h.slice(2)); else if (h === 'road') { use('road'); road(); } else session(h.slice(2)); };
-return { route, tile, find, merge, miss, certImg };
+const nextTitle = () => { const x = nextL(); return x ? x.t.replace(/[\u2066\u2069]/g, '') : ''; };
+return { nextTitle, route, tile, find, merge, miss, certImg };
 })();

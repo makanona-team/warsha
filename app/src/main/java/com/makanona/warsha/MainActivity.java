@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
     private static WeakReference<MainActivity> live = new WeakReference<>(null);
     private WebView web;
     private boolean ready, busy, waitInstall;
-    private String page;
+    private String page, kind;
 
     /** رسالة إلى الواجهة، من أي خيط. */
     static void send(String type, String data) {
@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
         live = new WeakReference<>(this);
         Store.num("openAt", System.currentTimeMillis());
         Remote.BG.execute(() -> Remote.refresh(getApplicationContext(), false));
-        page = getIntent().getStringExtra("page");
+        if (b == null) { page = getIntent().getStringExtra("page"); kind = getIntent().getStringExtra("kind"); }
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.win));
         WebSettings s = web.getSettings();
@@ -95,10 +95,6 @@ public class MainActivity extends Activity {
         });
         setContentView(web);
         if (b == null || web.restoreState(b) == null) web.loadUrl(HOME);
-        if (Build.VERSION.SDK_INT >= 33 && !Store.flag("askedNotif", false) && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            Store.setFlag("askedNotif", true);
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
-        }
     }
 
     /** key = نموذج|بند|صورة. يُحفظ قبل فتح الكاميرا لأن النظام قد يغلق التطبيق أثناءها. */
@@ -134,10 +130,12 @@ public class MainActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); if (web != null) web.saveState(b); }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); page = i.getStringExtra("page"); openPage(); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); page = i.getStringExtra("page"); kind = i.getStringExtra("kind"); openPage(); }
 
     private void openPage() {
-        if (page == null || !ready || web == null || !page.matches("[a-z]+")) return;
+        if (page == null || !ready || web == null || !page.matches("[a-z0-9_-]{1,40}")) return;
+        if (kind != null && !kind.equals("test")) send("ntap", kind);
+        kind = null;
         web.evaluateJavascript("location.hash='" + page + "'", null);
         page = null;
     }
@@ -145,12 +143,13 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         live = new WeakReference<>(this);
+        Reminder.front = true;
         if (web != null) { web.onResume(); web.resumeTimers(); }
         send("resume", "");
         if (waitInstall) { waitInstall = false; if (getPackageManager().canRequestPackageInstalls()) startUpdate(); }
     }
 
-    @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
+    @Override protected void onPause() { Reminder.front = false; if (web != null) web.onPause(); super.onPause(); }
 
     @Override protected void onDestroy() { if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
 
@@ -321,6 +320,22 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void appSettings() {
             runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { } });
         }
+        /** إذن الإشعارات: نافذة النظام أول مرة، ثم صفحة الإعدادات إن رُفض. */
+        @JavascriptInterface public void askPerm() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                        && (!Store.flag("askedNotif", false) || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
+                    Store.setFlag("askedNotif", true);
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+                } else askNotif();
+            });
+        }
+        /** خطة التذكير من الصفحة. الحفظ هنا مباشرة لأن التطبيق قد يُغلق بعدها فوراً. */
+        @JavascriptInterface public void plan(String json) { if (json != null && json.length() < 20000) Reminder.set(getApplicationContext(), json); }
+        @JavascriptInterface public String remind() { return Reminder.state(); }
+        @JavascriptInterface public void remindSeen() { Reminder.seen(); }
+        @JavascriptInterface public void remindTest() { Reminder.test(getApplicationContext()); }
+        @JavascriptInterface public void autostart() { runOnUiThread(() -> { if (!Reminder.autostart(MainActivity.this)) appSettings(); }); }
         @JavascriptInterface public boolean isAdmin() { return !Store.get("adminKey", "").isEmpty(); }
         @JavascriptInterface public void admin(String key) {
             if (key.isEmpty()) { Store.set("adminKey", ""); refresh(true); return; }

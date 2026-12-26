@@ -20,7 +20,8 @@ public class CheckJob extends JobService {
 
     @Override public boolean onStartJob(JobParameters p) {
         Remote.BG.execute(() -> {
-            try { if (Remote.refresh(this, true) != null) Remote.notifyNews(this); }
+            try { Reminder.run(this); } catch (Throwable ignored) { } // شبكة أمان إن ضاع المنبه
+            try { if (Remote.refresh(this, true) != null) { Remote.notifyNews(this); Reminder.week(this); } }
             catch (Throwable ignored) { }
             finally { jobFinished(p, false); }
         });
