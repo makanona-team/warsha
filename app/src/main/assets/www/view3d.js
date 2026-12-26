@@ -61,18 +61,19 @@ const models = {
 models.gfind = r => models.gcut({ ...r, k: 1, W: 0 });
 
 /* ---------- المحرك ---------- */
-let cv, gl, pr, box2, labs, cap, bar, parts = [], M = null, id = null, raw = null, on = false, dpr = Math.min(window.devicePixelRatio || 1, 2), yaw = 0, el = 0, zm = 1, run = !matchMedia('(prefers-reduced-motion:reduce)').matches, dirty = 3, pt = 0, acc = 0, n = 0, V, eye, fail = false, zoomT = 0, raf = 0;
-const VS = '#version 300 es\nprecision highp float;in vec3 p,n;uniform mat4 V,M;out vec3 w,N;void main(){vec4 q=M*vec4(p,1.);w=q.xyz;N=mat3(M)*n;gl_Position=V*q;}';
+let cv, gl, pr, box2, labs, cap, bar, parts = [], M = null, id = null, raw = null, on = false, dpr = Math.min(window.devicePixelRatio || 1, 2), yaw = 0, el = 0, zm = 1, run = !matchMedia('(prefers-reduced-motion:reduce)').matches, dirty = 3, pt = 0, acc = 0, n = 0, V, eye, fail = false, zoomT = 0, raf = 0, tx = false;
+const VS = '#version 300 es\nprecision highp float;in vec3 p,n;uniform mat4 V,M;out vec3 w,N,P,O;void main(){vec4 q=M*vec4(p,1.);w=q.xyz;P=p;O=n;N=mat3(M)*n;gl_Position=V*q;}';
 const FS = `#version 300 es
-precision highp float;in vec3 w,N;out vec4 o;uniform vec3 col,eye;uniform float al,metal,flat_;
+precision highp float;in vec3 w,N,P,O;out vec4 o;uniform mat4 M;uniform vec3 col,eye;uniform float al,metal,flat_,hq,tk;${Mat.GLSL}
 vec3 env(vec3 r){float s=smoothstep(-.35,.9,r.y);vec3 c=mix(vec3(.12,.14,.15),vec3(.62,.68,.72),s);c+=vec3(1.4)*smoothstep(.72,.86,dot(r,normalize(vec3(.5,.75,.45))));c+=vec3(.25,.3,.38)*smoothstep(.6,.95,-r.x);return c;}
-void main(){if(flat_>.5){o=vec4(pow(col,vec3(1./2.2)),al);return;}vec3 n=normalize(N),v=normalize(eye-w);if(dot(n,v)<0.)n=-n;float nl=max(dot(n,normalize(vec3(.45,.75,.6))),0.),fr=pow(1.-max(dot(n,v),0.),5.);
+void main(){if(flat_>.5){o=vec4(pow(col,vec3(1./2.2)),al);return;}if(hq>.5){o=vec4(film(solid(col,metal,P,O,mat3(M),normalize(eye-w),1.,tk)),al);return;}vec3 n=normalize(N),v=normalize(eye-w);if(dot(n,v)<0.)n=-n;float nl=max(dot(n,normalize(vec3(.45,.75,.6))),0.),fr=pow(1.-max(dot(n,v),0.),5.);
 vec3 d=col*(mix(vec3(.24),vec3(.54,.57,.6),n.y*.5+.5)+nl*1.2+max(dot(n,normalize(vec3(-.7,.2,.4))),0.)*.2),s0=mix(vec3(.045),col,metal),sp=env(reflect(-v,n))*(s0+(1.-s0)*fr*.5),c=d*(1.-metal*.72)+sp*mix(.8,1.,metal);
 o=vec4(pow(clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.),vec3(1./2.2)),al);}`;
 const init = () => {
   cv = document.createElement('canvas'); cv.className = 'v3c'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'مجسم ثلاثي الأبعاد للقطعة، اسحب لتدويره'); gl = cv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: false }); if (!gl) { fail = true; return false; }
-  const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) { fail = true; console.warn(gl.getShaderInfoLog(q)); return false; } gl.attachShader(p, q); } gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.linkProgram(p); pr = { p }; for (const k of ['V', 'M', 'col', 'eye', 'al', 'metal', 'flat_']) pr[k] = gl.getUniformLocation(p, k);
+  const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) { fail = true; console.warn(gl.getShaderInfoLog(q)); return false; } gl.attachShader(p, q); } gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.linkProgram(p); pr = { p }; for (const k of ['V', 'M', 'col', 'eye', 'al', 'metal', 'flat_', 'hq', 'tk', 'det', 'wenv']) pr[k] = gl.getUniformLocation(p, k);
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); fail = true; stop(); if (api.onFail) api.onFail(); });
+  Mat.load().then(() => { if (Mat.bind(gl)) { tx = true; dirty = 3; } });
   const pts = new Map(); let d0 = 0, z0 = 1; const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
   cv.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (pts.size === 2) { d0 = dist(); z0 = zm; } };
   cv.onpointermove = e => { const q = pts.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) { yaw -= dx * .011; el = cl(el + dy * .009, -1.2, 1.35); } else if (pts.size === 2) zm = cl(z0 * dist() / d0, .6, 5); dirty = 3; };
@@ -87,14 +88,14 @@ const build = () => {
 };
 const buttons = () => {
   const b = (k, t, p) => `<button data-v3="${k}" ${p == null ? '' : `aria-pressed="${p}"`}>${t}</button>`;
-  bar.innerHTML = (M.st ? `<div class="seg">${M.st.map((s, i) => `<button data-st="${i}" aria-pressed="${S.st === i}"><bdi dir="rtl">${s}</bdi></button>`).join('')}</div>` : '') + `<div class="v3b">${M.mo ? b('run', run ? '⏸️ إيقاف' : '▶️ تشغيل') : ''}${M.ex ? b('ex', '🧩 ' + M.ex, !!S.E) : ''}${M.cut ? b('cut', '✂️ قطع', S.cut) : ''}${M.near ? b('zoom', '🔍 ' + (M.nz || 'الأسنان'), !!zoomT) : ''}${b('home', '↺ الوضع')}${b('big', '⛶ تكبير', box2.classList.contains('tall'))}</div>`;
+  bar.innerHTML = (M.st ? `<div class="seg">${M.st.map((s, i) => `<button data-st="${i}" aria-pressed="${S.st === i}"><bdi dir="rtl">${s}</bdi></button>`).join('')}</div>` : '') + `<div class="v3b">${M.mo ? b('run', run ? '⏸️ إيقاف' : '▶️ تشغيل') : ''}${M.ex ? b('ex', '🧩 ' + M.ex, !!S.E) : ''}${M.cut ? b('cut', '✂️ قطع', S.cut) : ''}${M.near ? b('zoom', '🔍 ' + (M.nz || 'الأسنان'), !!zoomT) : ''}${b('home', '↺ الوضع')}${b('q', Mat.hi() ? '✨ عالية' : '⚡ عادية')}${b('big', '⛶ تكبير', box2.classList.contains('tall'))}</div>`;
 };
 const home = () => { yaw = M.yaw || 0; el = M.el || .2; zm = 1; dirty = 3; };
 const frame = () => {
   const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const W = Math.round(w * dpr), H = Math.round(h * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const tf = Math.tan(.22), asp = w / h, R0 = M.R2 ? mix(M.R, M.R2, S.e) : M.R, fit = M.hy ? Math.max(R0 / asp, M.hy) : R0 / Math.min(1, asp), nr = M.near, R = (nr ? Math.exp(mix(Math.log(fit), Math.log(nr.R), S.zoom)) : fit) * 1.1 / zm, c0 = (M.c || [0, 0, 0]).map((v, i) => M.c2 ? mix(v, M.c2[i], S.e) : v), c = nr ? c0.map((v, i) => mix(v, nr.c[i], S.zoom)) : c0, d = R / tf, ext_ = fit * 3;
   eye = [c[0] + d * sin(yaw) * cos(el), c[1] + d * sin(el), c[2] + d * cos(yaw) * cos(el)]; const a = Math.max(d * .02, d - ext_), z = d + ext_; V = mul([1 / tf / asp, 0, 0, 0, 0, 1 / tf, 0, 0, 0, 0, -(z + a) / (z - a), -1, 0, 0, -2 * z * a / (z - a), 0], look(eye, c));
-  gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.useProgram(pr.p); gl.uniformMatrix4fv(pr.V, false, V); gl.uniform3fv(pr.eye, eye);
+  gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.useProgram(pr.p); gl.uniformMatrix4fv(pr.V, false, V); gl.uniform3fv(pr.eye, eye); gl.uniform1i(pr.det, 1); gl.uniform1i(pr.wenv, 2); gl.uniform1f(pr.hq, tx && Mat.hi() ? 1 : 0); gl.uniform1f(pr.tk, 3 / M.R);
   const go = (q, al) => { gl.uniformMatrix4fv(pr.M, false, q.m ? q.m() : I()); gl.uniform3fv(pr.col, q.col.call ? q.col() : q.col); gl.uniform1f(pr.metal, q.metal); gl.uniform1f(pr.flat_, q.flat ? 1 : 0); gl.uniform1f(pr.al, al); gl.bindVertexArray(q.vao); gl.drawArrays(gl.TRIANGLES, 0, q.n); };
   gl.disable(gl.BLEND); parts.forEach(q => { if (!q.flat) go(q, 1); }); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); parts.forEach(q => { const k = q.a ? cl(q.a()) : 1; if (q.flat && k > .02) go(q, k * (q.al || 1)); });
   M.L.forEach(l => { const p = l[0](), q = [0, 1, 3].map(r => V[r] * p[0] + V[4 + r] * p[1] + V[8 + r] * p[2] + V[12 + r]), k = l[2] ? cl(l[2]()) : 1, e = l.el, hw = e.offsetWidth / 2, hh = e.offsetHeight / 2, x = (q[0] / q[2] * .5 + .5) * w, y = (.5 - q[1] / q[2] * .5) * h; e.style.opacity = k; e.style.transform = `translate(${cl(x, hw + 4, w - hw - 4) - hw}px,${cl(y, hh + 2, h - hh - 2) - hh}px)`; });
@@ -102,12 +103,12 @@ const frame = () => {
 const loop = now => {
   raf = 0; if (!on) return; if (!cv.isConnected) { stop(); return; } const raw_ = (now - pt) / 1000, dt = Math.min(.05, raw_); pt = now;
   if (run && M.mo) S.t += dt; for (const [k, t] of [['e', S.E], ['zoom', zoomT]]) { const g = t - S[k]; if (Math.abs(g) > .002) { S[k] += g * Math.min(1, dt * 5); dirty = 2; if (k === 'e' && M.dyn) build(); } else if (g) { S[k] = t; dirty = 2; if (k === 'e' && M.dyn) build(); } }
-  const b = cv.getBoundingClientRect(), vis = b.bottom > 0 && b.top < innerHeight; if (vis && (run && M.mo || dirty > 0)) { frame(); dirty--; if (run && M.mo && raw_ < .5) { acc += raw_; n++; if (acc > 1.5) { if (n / acc < 36 && dpr > 1) dpr = Math.max(1, dpr - .4); acc = n = 0; } } } raf = requestAnimationFrame(loop);
+  const b = cv.getBoundingClientRect(), vis = b.bottom > 0 && b.top < innerHeight; if (vis && (run && M.mo || dirty > 0)) { frame(); dirty--; if (run && M.mo && raw_ < .5) { acc += raw_; n++; if (acc > 1.5) { if (n / acc < 36) { if (dpr > 1) dpr = Math.max(1, dpr - .4); else if (Mat.pref() === 'auto' && Mat.hi()) { Mat.drop(); buttons(); } } acc = n = 0; } } } raf = requestAnimationFrame(loop);
 };
 const stop = () => { on = false; if (raf) cancelAnimationFrame(raf); raf = 0; };
 const click = e => {
   const q = e.target.closest('[data-v3]'), s = e.target.closest('[data-st]'); if (s) { S.st = +s.dataset.st; build(); return; } if (!q) return; const k = q.dataset.v3;
-  if (k === 'run') run = !run; else if (k === 'ex') S.E = S.E ? 0 : 1; else if (k === 'cut') { S.cut = !S.cut; build(); } else if (k === 'zoom') { zoomT = zoomT ? 0 : 1; zm = 1; } else if (k === 'home') { S.E = 0; zoomT = 0; home(); } else if (k === 'big') box2.classList.toggle('tall'); buttons(); dirty = 4;
+  if (k === 'run') run = !run; else if (k === 'ex') S.E = S.E ? 0 : 1; else if (k === 'cut') { S.cut = !S.cut; build(); } else if (k === 'zoom') { zoomT = zoomT ? 0 : 1; zm = 1; } else if (k === 'home') { S.E = 0; zoomT = 0; home(); } else if (k === 'q') Mat.set(Mat.hi() ? 'lo' : 'hi'); else if (k === 'big') box2.classList.toggle('tall'); buttons(); dirty = 4;
 };
 const api = {
   _h: { part, dim, S, ZR, f, OK, BAD, GLASS }, add: (i, fn) => { models[i] = fn; },
@@ -117,7 +118,7 @@ const api = {
     elm.innerHTML = '<div class="v3"><div class="v3l" aria-hidden="true"></div></div><p class="s v3p"></p><div class="v3k"></div>'; box2 = elm.firstChild; box2.prepend(cv); labs = box2.querySelector('.v3l'); cap = elm.querySelector('.v3p'); bar = elm.querySelector('.v3k'); bar.onclick = click; build(); if (fresh || !V) home(); on = true; pt = performance.now(); raf = requestAnimationFrame(loop); return true;
   },
   update(r) { if (JSON.stringify(r) === JSON.stringify(raw)) return; raw = r; if (on) build(); },
-  stop, get on() { return on; }, _: { S, frame: (t, o) => { run = false; if (t != null) S.t = t; Object.assign(S, o || {}); S.E = S.e; zoomT = S.zoom; build(); frame(); } },
+  stop, get on() { return on; }, _: { S, frame: (t, o) => { run = false; if (t != null) S.t = t; Object.assign(S, o || {}); S.E = S.e; zoomT = S.zoom; build(); frame(); }, get tx() { return tx; } },
 };
 return api;
 })();

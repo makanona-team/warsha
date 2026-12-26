@@ -25,7 +25,7 @@ const ORD=[0,8,1,2,3,4,5,6,7],at=i=>ORD.indexOf(i),S0=S.slice();ORD.forEach((o,i
 const N=S.length,TAB=64;let live=true;
 $('nav').innerHTML=S.map((s,i)=>`<button data-go="${i}">${s.n}</button>`).join('');
 $('steps').innerHTML=S.map(()=>'<section></section>').join('');
-$('deck').innerHTML=S.map((s,i)=>i==0?`<article><h1>${s.h}</h1><p>${s.p}</p><button class="go" data-go="1">ابدأ الجولة</button><p class="by">تجهيز: <b>${NEWS.by}</b></p></article>`
+$('deck').innerHTML=S.map((s,i)=>i==0?`<article><div class="cv">${App.ui.on('photos')?'<button data-ph="mach" aria-label="كبّر صورة الآلة"><img src="img/mach.webp" alt="" width="72" height="96"></button>':''}<div><h1>${s.h}</h1><p>${s.p}</p></div></div><button class="go" data-go="1">ابدأ الجولة</button><p class="by">تجهيز: <b>${NEWS.by}</b></p></article>`
 :`<article><h2>${s.h}</h2><p>${s.p}</p><div class="acts">${s.v.map(App.cardBtn).join('')}</div></article>`).join('');
 const cards=[...$('deck').children],navB=[...$('nav').children];
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
@@ -42,7 +42,7 @@ const follow=ph=>{let d=0;for(let i=-40;i<=40;i++){const a=i/40*1.1,r=camR(PI+a-
 
 /* ---------- WebGL ---------- */
 const cv=$('gl'),gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
-if(!gl){cv.remove();$('pause').remove();$('labels').innerHTML='<p class="nogl">جهازك لا يدعم العرض ثلاثي الأبعاد، والأدوات كلها تعمل كالمعتاد.</p>'}
+if(!gl){cv.remove();$('pause').remove();$('q3').remove();$('labels').innerHTML='<p class="nogl">جهازك لا يدعم العرض ثلاثي الأبعاد، والأدوات كلها تعمل كالمعتاد.</p>'}
 const sh=(v,fr)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,fr]]){const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;precision highp sampler2DShadow;\n'+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}
  gl.bindAttribLocation(p,0,'p');gl.bindAttribLocation(p,1,'n');gl.linkProgram(p);const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const k=gl.getActiveUniform(p,i).name;u[k]=gl.getUniformLocation(p,k)}return{p,u}};
 const parts=[];
@@ -170,16 +170,23 @@ const pickOf={motor:1,gears:2,house:2,shaft:3,bearA:3,bear:4,house2:4,cam:5,ram:
 
 /* ---------- المظللات ---------- */
 if(gl){
-const VS='in vec3 p,n;uniform mat4 V,M,LM;out vec3 w,N;out vec4 sp;void main(){vec4 q=M*vec4(p,1.);w=q.xyz;N=mat3(M)*n;sp=LM*q;gl_Position=V*q;}';
-const main=sh(VS,`in vec3 w,N;in vec4 sp;out vec4 o;uniform vec3 col,eye,bg;uniform float al,metal,night,shade;uniform int mode;uniform sampler2DShadow sm;
+const VS='in vec3 p,n;uniform mat4 V,M,LM;out vec3 w,N,P,O;out vec4 sp;void main(){vec4 q=M*vec4(p,1.);w=q.xyz;P=p;O=n;N=mat3(M)*n;sp=LM*q;gl_Position=V*q;}';
+const main=sh(VS,`in vec3 w,N,P,O;in vec4 sp;out vec4 o;uniform mat4 M;uniform vec3 col,eye,bg;uniform float al,metal,night,shade,hq;uniform int mode;${Mat.GLSL}uniform sampler2DShadow sm;
 float shd(float b){if(shade<.5)return 1.;vec3 c=sp.xyz*.5+.5;if(c.x<0.||c.x>1.||c.y<0.||c.y>1.)return 1.;c.z-=b;float s=0.;vec2 d=vec2(1.1/1024.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=texture(sm,vec3(c.xy+vec2(i,j)*d,c.z));return s/9.;}
 vec3 env(vec3 r){float sky=smoothstep(-.35,.9,r.y);vec3 c=mix(vec3(.10,.12,.13),vec3(.62,.68,.72),sky);c+=vec3(1.5)*smoothstep(.72,.86,dot(r,normalize(vec3(.5,.75,.45))));c+=vec3(.7)*smoothstep(.55,.62,r.x*.2+r.y*.6+r.z*.5)*(1.-smoothstep(.72,.8,r.x*.2+r.y*.6+r.z*.5));c+=vec3(.25,.3,.38)*smoothstep(.6,.95,-r.x);return c;}
 vec3 tone(vec3 c){return pow(clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.),vec3(1./2.2));}
 void main(){
  if(mode==1){o=vec4(col,1.);return;}
+ float dim=night>.5?.22:1.35;
+ if(mode==4){vec3 d=w-eye;o=vec4(film((wsh(d,.6)+wsh(d+vec3(.012,.009,0.)*length(d),1.2)+wsh(d-vec3(.012,.009,0.)*length(d),1.2))/3.*dim),1.);return;}
+ if(mode==2&&hq>.5){vec3 d=w-eye;float f=1.-smoothstep(6.,13.,length(w.xz-vec2(.2,.2)));vec3 c=mix(wsh(d,1.2),wsh(vec3(d.x,-abs(d.y)-.35*length(d),d.z),5.2),f);
+  float g=texture(det,w.xz*.17).a-.5;c*=1.+g*.75*f;vec3 v=normalize(-d);c+=wsh(vec3(-v.x,v.y,-v.z),3.4)*(.03+.3*pow(1.-max(v.y,0.),5.))*f;
+  vec2 q=abs(w.xz-vec2(.3,.4))-vec2(4.5,2.95);float e=max(q.x,q.y),ln=smoothstep(.10,.08,abs(e));c=mix(c,vec3(.78,.48,.03)*(1.+g*.5),ln*f*.9);
+  vec2 b=abs(w.xz-vec2(.3,.4))-vec2(3.6,1.9);float s=length(max(b,0.))+min(max(b.x,b.y),0.);c*=1.-.62*exp(-max(s,0.)*2.4);c*=1.-(1.-shd(.0015))*.5*f;o=vec4(film(c*dim),1.);return;}
  if(mode==2){float d=length(w.xz-vec2(.2,.2));float f=1.-smoothstep(5.,11.,d);vec3 c=bg*mix(1.,night>.5?1.35:.93,f);vec2 q=abs(w.xz-vec2(.3,.4))-vec2(4.5,2.95);float e=max(q.x,q.y);float ln=smoothstep(.10,.08,abs(e));c=mix(c,vec3(.95,.72,.1),ln*f*.85);c*=1.-(1.-shd(.0015))*.42*f;o=vec4(c,1.);return;}
  vec3 n=normalize(N),v=normalize(eye-w);if(dot(n,v)<0.)n=-n;
  if(mode==3){o=vec4(pow(col,vec3(1./2.2)),al);return;}
+ if(hq>.5){float ao=mix(.66,1.,smoothstep(-.4,1.8,w.y));vec3 c=solid(col,metal,P,O,mat3(M),v,shd(.0022),.85)*ao;o=vec4(film(c*(night>.5?.8:1.)),al);return;}
  vec3 l=normalize(vec3(.45,.85,.5));float nl=max(dot(n,l),0.),s=shd(.0022);
  vec3 amb=mix(vec3(.20,.21,.20),vec3(.50,.54,.56),n.y*.5+.5);float fr=pow(1.-max(dot(n,v),0.),5.);
  vec3 r=reflect(-v,n);vec3 dif=col*(amb+nl*s*1.25+max(dot(n,normalize(vec3(-.7,.2,.4))),0.)*.18);
@@ -191,7 +198,8 @@ const SZ=1024,tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texSto
 for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,k,v);
 const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,tex,0);gl.drawBuffers([gl.NONE]);
 const ld=norm([.45,.85,.5]),LV=look(ld.map((v,i)=>v*14+[.2,2.6,0][i]),[.2,2.6,0]),LM=mul([1/6.2,0,0,0,0,1/6.2,0,0,0,0,-2/26,0,0,0,-1.08,1],LV);
-const floor=add('floor',[-14,0,-14,0,1,0,14,0,-14,0,1,0,14,0,14,0,1,0,-14,0,-14,0,1,0,14,0,14,0,1,0,-14,0,14,0,1,0],[1,1,1]);parts.pop();
+const floor=add('floor',[-14,0,-14,0,1,0,14,0,-14,0,1,0,14,0,14,0,1,0,-14,0,-14,0,1,0,14,0,14,0,1,0,-14,0,14,0,1,0],[1,1,1]);parts.pop();const sky=add('sky',box(-20,20,-20,20,-20,20,0),[1,1,1]);parts.pop();
+let tx=0,hq=0;const setHq=()=>{const h=Mat.hi();hq=h&&tx?1:0;dirty=3;const b=$('q3');b.innerHTML=`<span>${h?'✨':'⚡'}</span>${h?'عالية':'عادية'}`;b.setAttribute('aria-label',h?'الجودة عالية. اضغط للعادية':'الجودة عادية. اضغط للعالية')};Mat.load().then(()=>{if(Mat.bind(gl)){tx=1;setHq()}});
 
 /* ---------- الكاميرا والتمرير ---------- */
 let vw,vh,dpr=Math.min(devicePixelRatio||1,2),secH=1,ch=[],shade=1,yawU=0,yawT=0,run=!calm.matches,dirty=3,wide=false,night=0,bg=[1,1,1],headH=110;
@@ -204,7 +212,7 @@ let drag=null;cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.client
 addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;drag.m=Math.max(drag.m,Math.hypot(d,e.clientY-drag.y));if(drag.m>6){yawT=cl(drag.u-d/vw*2.6,-1.3,1.3);dirty=3}});
 addEventListener('pointerup',e=>{if(drag&&drag.m<=8&&e.target==cv)pick(e.clientX,e.clientY);drag=null});addEventListener('pointercancel',()=>{drag=null});
 let last=-1,pos=0,V,eye,w8={};
-const setRun=r=>{run=r;$('pause').innerHTML=run?'<span>⏸️</span>إيقاف':'<span>▶️</span>تشغيل';$('pause').setAttribute('aria-label',run?'إيقاف الحركة':'تشغيل الحركة');dirty=3};setRun(run);$('pause').onclick=()=>setRun(!run);
+const setRun=r=>{run=r;$('pause').innerHTML=run?'<span>⏸️</span>إيقاف':'<span>▶️</span>تشغيل';$('pause').setAttribute('aria-label',run?'إيقاف الحركة':'تشغيل الحركة');dirty=3};setRun(run);$('pause').onclick=()=>setRun(!run);$('q3').onclick=()=>{Mat.set(Mat.hi()?'lo':'hi');setHq()};setHq();
 const camera=()=>{const p=cl(scrollY/secH,0,N-1),i=Math.min(N-2,Math.floor(p)),e=sm(.12,.88,p-i),a=S[i],b=S[i+1];pos=i+e;
  const near=Math.round(pos);if(near!=last){last=near;yawT=0;navB.forEach((q,k)=>{q.setAttribute('aria-current',k==near)});const q=navB[near],nv=$('nav');nv.scrollTo({left:q.offsetLeft-nv.clientWidth/2+q.offsetWidth/2,behavior:calm.matches?'auto':'smooth'})}
  cards.forEach((c,k)=>{const o=1-cl(Math.abs(pos-k)*2.6);c.style.opacity=o;c.classList.toggle('on',o>.02);c.inert=o<.5});
@@ -221,8 +229,8 @@ const prep=()=>{for(const q of parts){q._m=q.m?q.m():(q._m||I());q._a=q.k!=null?
 const frame=()=>{prep();
  if(shade){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,SZ,SZ);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(depth.p);gl.uniformMatrix4fv(depth.u.V,false,LM);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);for(const q of parts)if(q.k==null&&q._a>.12)draw(q,depth,(q._a-.085)/.915)}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(...bg,1);gl.colorMask(true,true,true,true);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
- gl.useProgram(main.p);const u=main.u;gl.uniformMatrix4fv(u.V,false,V);gl.uniformMatrix4fv(u.LM,false,LM);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.bg,bg);gl.uniform1f(u.night,night);gl.uniform1f(u.shade,shade);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(u.sm,0);
- gl.disable(gl.BLEND);mode(2);floor._m=I();draw(floor,main,1);mode(0);
+ gl.useProgram(main.p);const u=main.u;gl.uniformMatrix4fv(u.V,false,V);gl.uniformMatrix4fv(u.LM,false,LM);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.bg,bg);gl.uniform1f(u.night,night);gl.uniform1f(u.shade,shade);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(u.sm,0);gl.uniform1i(u.det,1);gl.uniform1i(u.wenv,2);gl.uniform1f(u.hq,hq);
+ gl.disable(gl.BLEND);if(hq){mode(4);gl.depthMask(false);sky._m=T(...eye);draw(sky,main,1);gl.depthMask(true)}mode(2);floor._m=I();draw(floor,main,1);mode(0);
  const go1=q=>{gl.uniform3fv(u.col,q.col);gl.uniform1f(u.metal,q.metal);draw(q,main,q._a)};
  for(const q of parts)if(q.k==null&&q._a>=.995)go1(q);
  for(const q of parts)if(q.k!=null&&q._a>=.995&&!q.flat)go1(q);
@@ -238,10 +246,10 @@ const pick=(x,y)=>{camera();prep();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.vi
 /* ---------- الحلقة، مع تخفيف تلقائي للأجهزة الضعيفة ---------- */
 let idle=0,pt=0,acc=0,cn=0,fps=0;
 const loop=now=>{if(!live){idle=1;return}const raw=(now-pt)/1000,dt=Math.min(.05,raw);pt=now;if(run)t+=dt;const dy=yawT-yawU;yawU+=dy*Math.min(1,dt*9);if(Math.abs(dy)>.001)dirty=2;
- if(run&&raw<.5){acc+=raw;cn++;if(acc>1.5){fps=Math.round(cn/acc);if(fps<38){if(dpr>1.3){dpr=Math.max(1.25,dpr-.4);size()}else if(shade)shade=0;else if(dpr>.9){dpr=.85;size()}}App.perf=`${fps} إطاراً/ث، دقة ${dpr.toFixed(2)}×، الظلال ${shade?'مفعّلة':'متوقفة'}`;acc=cn=0}}
+ if(run&&raw<.5){acc+=raw;cn++;if(acc>1.5){fps=Math.round(cn/acc);if(fps<38){if(dpr>1.3){dpr=Math.max(1.25,dpr-.4);size()}else if(hq&&Mat.pref()=='auto'){Mat.drop();setHq()}else if(shade)shade=0;else if(dpr>.9){dpr=.85;size()}}App.perf=`${fps} إطاراً/ث، دقة ${dpr.toFixed(2)}×، الظلال ${shade?'مفعّلة':'متوقفة'}، الجودة ${hq?'عالية':'عادية'}`;acc=cn=0}}
  if(run||dirty>0){camera();frame();dirty--}requestAnimationFrame(loop)};
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();location.reload()});
 size();theme();requestAnimationFrame(loop);
-window.Scene={show(){live=true;size();theme();if(idle){idle=0;pt=performance.now();requestAnimationFrame(loop)}},hide(){live=false},size};window.__dbg={set:(s,T0)=>{scrollTo({top:s*secH,behavior:'instant'});run=false;if(T0!=null)t=T0;dirty=5},get fps(){return fps}};
+window.Scene={show(){live=true;size();theme();setHq();if(idle){idle=0;pt=performance.now();requestAnimationFrame(loop)}},hide(){live=false},size};window.__dbg={set:(s,T0)=>{scrollTo({top:s*secH,behavior:'instant'});run=false;if(T0!=null)t=T0;dirty=5},get fps(){return fps},get hq(){return hq}};
 }else{window.Scene={show(){},hide(){},size(){}};const up=()=>{const k=Math.round(cl(scrollY/$('steps').children[0].offsetHeight,0,N-1));cards.forEach((c,i)=>{c.classList.toggle('on',i==k);c.style.opacity=i==k?1:0});navB.forEach((q,i)=>q.setAttribute('aria-current',i==k))};addEventListener('scroll',up,{passive:true});up()}
 };

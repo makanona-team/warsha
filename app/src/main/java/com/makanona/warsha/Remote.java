@@ -156,6 +156,14 @@ final class Remote {
         } catch (Exception e) { return null; }
     }
 
+    /** يرسل نقاط المشترك في الترتيب ويعيد القائمة، أو null. */
+    static String rank(String json) {
+        String a = base();
+        if (a.isEmpty()) return null;
+        try { return http(a + "/rank", new JSONObject(json).put("id", Store.id()), Store.get("adminKey", "")); }
+        catch (Exception e) { return null; }
+    }
+
     static String restore(String code) {
         String a = base();
         if (a.isEmpty()) return null;

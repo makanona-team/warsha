@@ -195,7 +195,7 @@ public class MainActivity extends Activity {
     }
 
     /** ما تستدعيه الصفحة. يعمل على خيط خلفي، لذلك نرجع إلى خيط الواجهة عند اللزوم. */
-    private static final String KEEP = "saved|forms|quiz|prof|road|rev";
+    private static final String KEEP = "saved|forms|quiz|prof|road|rev|rk";
 
     private class Bridge {
         @JavascriptInterface public String info() {
@@ -277,6 +277,8 @@ public class MainActivity extends Activity {
             catch (Exception e) { return ""; }
         }
         @JavascriptInterface public void backup(String data) { Remote.BG.execute(() -> send("backup", Remote.backup(data))); }
+        /** ترتيب المتسابقين: يُستدعى فقط لمن انضم بنفسه. */
+        @JavascriptInterface public void rank(String json) { Remote.BG.execute(() -> send("rank", Remote.rank(json))); }
         @JavascriptInterface public void restore(String code) { Remote.BG.execute(() -> send("restore", Remote.restore(code))); }
         @JavascriptInterface public void photo(String key, boolean cam) { runOnUiThread(() -> takePhoto(key, cam)); }
         /** الصور الجاهزة منذ آخر سؤال، ثم تُفرغ القائمة. */
