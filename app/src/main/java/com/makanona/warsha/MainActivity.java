@@ -256,6 +256,14 @@ public class MainActivity extends Activity {
             Store.num("pingAt", 0);
             if (Store.flag("tele", true)) Remote.BG.execute(() -> Remote.refresh(getApplicationContext(), true));
         }
+        /** رقم واتساب اختياري كتبه المستخدم. الفارغ يحذفه من السيرفر. */
+        @JavascriptInterface public void tel(String t) {
+            String n = t == null || !t.matches("\\+[1-9]\\d{7,14}") ? "" : t;
+            if (n.equals(Store.get("tel", ""))) return;
+            Store.set("tel", n);
+            Store.num("pingAt", 0);
+            if (Store.flag("tele", true)) Remote.BG.execute(() -> Remote.refresh(getApplicationContext(), true));
+        }
         @JavascriptInterface public void newsRead(String json) { Store.set("readNews", json); }
         @JavascriptInterface public void jsError(String s) { Remote.saveCrash("JS " + s); }
         @JavascriptInterface public void dirty() { }

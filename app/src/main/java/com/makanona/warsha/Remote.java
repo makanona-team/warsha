@@ -115,7 +115,7 @@ final class Remote {
     /** عند إيقاف الإحصائيات: يحذف الاسم من السيرفر. */
     static void forgetName() {
         String a = base();
-        if (!a.isEmpty()) try { http(a + "/ping", device().put("name", ""), null); } catch (Exception ignored) { }
+        if (!a.isEmpty()) try { http(a + "/ping", device().put("name", "").put("tel", ""), null); } catch (Exception ignored) { }
     }
 
     private static JSONObject device() {
@@ -124,7 +124,7 @@ final class Remote {
             o.put("id", Store.id()).put("vc", BuildConfig.VERSION_CODE).put("vn", BuildConfig.VERSION_NAME)
                     .put("model", App.model()).put("android", Build.VERSION.RELEASE).put("first", Store.num("first"))
                     .put("admin", !Store.get("adminKey", "").isEmpty()).put("root", rooted())
-                    .put("open", Store.num("openAt")).put("name", Store.get("who", ""))
+                    .put("open", Store.num("openAt")).put("name", Store.get("who", "")).put("tel", Store.get("tel", ""))
                     .put("use", new JSONObject(Store.get("use", "{}")));
         } catch (Exception ignored) { }
         return o;
