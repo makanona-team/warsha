@@ -208,3 +208,21 @@ select{-webkit-appearance:none;appearance:none;background-image:url("data:image/
 .wq{margin:16px 0 0!important;font-weight:700}.wsp button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--card)}
 .anm .l,.anm .b2{fill:none}.anm svg text{unicode-bidi:plaintext}
 .wic{display:block;width:72px;height:72px;border-radius:18px;margin:0 auto 10px}
+
+/* رقم المعطى على رسم السؤال */
+svg text.vl{font-weight:700;fill:var(--blue);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+
+/* الحل خطوة بخطوة */
+#qr,#lr{scroll-margin-top:76px}.sb3{margin:14px 0 0}.sb3 h3,.stp h3{font-size:16px;line-height:1.5;margin:0 0 4px}.sb3 p{margin:0 0 6px;line-height:1.75;font-size:16px}
+.m3{background:var(--okbg);border-radius:12px;padding:10px 14px}.m3 h3{color:var(--ok)}.m3 p{margin:0}
+.w3{border-top:1px solid var(--line);padding-top:12px}.wr{padding:6px 0;line-height:1.6}.wr b{display:block}.wr small{font-size:13px;border-radius:8px;padding:1px 8px;background:var(--badbg);color:var(--bad)}.wr span{color:var(--mut);font-size:15px}
+.stp{list-style:none;counter-reset:s;margin:14px 0 0;padding:0}.stp li{counter-increment:s;position:relative;padding:0 36px 16px 0}.stp li::before{content:counter(s);position:absolute;right:0;top:0;width:26px;height:26px;border-radius:13px;background:var(--blue);color:var(--onblue);font:700 14px/26px sans-serif;text-align:center}.stp li:not(:last-child)::after{content:"";position:absolute;right:12px;top:30px;bottom:4px;width:2px;background:var(--line)}
+.eq{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;direction:ltr;text-align:left;background:var(--bg);border-radius:12px;padding:8px 12px;margin:6px 0 0;font:500 16px/1.5 "Plex",Tahoma,sans-serif;font-variant-numeric:tabular-nums}.eq>span{white-space:nowrap}.eq sub,.eq sup{font-size:.7em;line-height:0}.eq .res{background:var(--okbg);color:var(--ok);font-weight:700;border-radius:8px;padding:1px 9px}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;font-size:.93em;line-height:1.45}.fr>span:first-child{border-bottom:1.6px solid currentColor;padding:0 5px 1px}.fr>span:last-child{padding:1px 5px 0}
+.rt{display:inline-flex;align-items:stretch}.rt>i{font-style:normal;font-size:1.25em;line-height:1.1;align-self:flex-start}.rt>span{border-top:1.6px solid currentColor;padding:1px 4px 0 2px}
+.sym{border:0;background:none;color:var(--blue);font:inherit;font-weight:700;padding:0 1px;min-width:0;min-height:0;text-decoration:underline dotted;text-underline-offset:4px;position:relative}.sym::after{content:"";position:absolute;inset:-10px -5px}.syh{margin:0}
+.les{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:12px 0 10px;min-height:52px;color:inherit;text-decoration:none}.les small{display:block;color:var(--mut);font-size:13px;line-height:1.4}.les b{line-height:1.5}
+.seg.kd{margin:0 0 10px}.seg.kd button{padding:4px 2px;font-size:13.5px}
+/* زر السؤال التالي ثابت فوق القائمة السفلى */
+.nxb{position:fixed;z-index:3;left:0;right:0;bottom:64px;background:var(--card);border-top:1px solid var(--line);padding:8px 16px}.nxb .go{max-width:728px;margin:auto}#view:has(.nxb){padding-bottom:168px}body:has(.nxb) #toast{bottom:144px}
+.ro.nf{stroke:var(--or)}.cr.nf{stroke:var(--bad)}
