@@ -20,7 +20,7 @@ with sync_playwright() as p:
         want=pg.evaluate("({...localStorage})")
         for _ in range(5):
             _rl()
-            if not pg.evaluate("w=>{const bad=Object.keys(w).some(k=>localStorage[k]==null);if(bad)for(const k in w)localStorage[k]=w[k];return bad}",want): return
+            if not pg.evaluate("w=>{const bad=Object.keys(w).some(k=>localStorage[k]==null);const old=location.search==='?tt'&&!w.tour&&(localStorage.tour||'').includes('prj');if(old)localStorage.removeItem('tour');if(bad)for(const k in w)localStorage[k]=w[k];return bad||old}",want): return
     pg.reload=reload
     pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m:m.type=='error' and errs.append(m.text))
     pg.goto('file:///home/claude/warsha/app/src/main/assets/www/index.html'); pg.wait_for_timeout(900)

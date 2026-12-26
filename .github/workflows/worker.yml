@@ -44,6 +44,14 @@ jobs:
           URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' out.txt | head -1)
           [ -n "$URL" ] || { echo "::error::لم يُعرف رابط السيرفر"; exit 1; }
           echo "URL=$URL" >> "$GITHUB_ENV"; echo "### السيرفر: $URL" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check link page
+        run: |
+          sleep 10; ok=1
+          curl -sf "$URL/config" | jq -e '.share' || ok=0
+          curl -sf "$URL/.well-known/assetlinks.json" | jq -e '.[0].target.package_name' || ok=0
+          curl -s -A bot "$URL/q/b12.5" | grep -c '<li>' || ok=0
+          curl -s "$URL/w/b12.json" | head -c 60; echo; curl -sfo /dev/null -w 'icon %{http_code}\n' "$URL/icon.png" || ok=0
+          [ $ok = 1 ] || echo "::error::صفحة الرابط لا تعمل كما يجب"
       - name: Save bootstrap.json
         run: |
           echo "{\"api\":\"$URL\"}" > bootstrap.json
