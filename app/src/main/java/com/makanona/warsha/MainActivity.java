@@ -279,6 +279,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void backup(String data) { Remote.BG.execute(() -> send("backup", Remote.backup(data))); }
         /** ترتيب المتسابقين: يُستدعى فقط لمن انضم بنفسه. */
         @JavascriptInterface public void rank(String json) { Remote.BG.execute(() -> send("rank", Remote.rank(json))); }
+        /** بلاغ عن سؤال. الرد: "ok" أو فارغ إن لم يوجد إنترنت، فتبقى الصفحة محتفظة به. */
+        @JavascriptInterface public void report(String json) { Remote.BG.execute(() -> send("report", Remote.report(json) ? "ok" : "")); }
         @JavascriptInterface public void restore(String code) { Remote.BG.execute(() -> send("restore", Remote.restore(code))); }
         @JavascriptInterface public void photo(String key, boolean cam) { runOnUiThread(() -> takePhoto(key, cam)); }
         /** الصور الجاهزة منذ آخر سؤال، ثم تُفرغ القائمة. */

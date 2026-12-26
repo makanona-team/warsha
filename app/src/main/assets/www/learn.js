@@ -59,7 +59,7 @@ const paint = () => {
   if ($('ls')) { if (sl) $('ls').value = sl; const mv = () => { $('lv').innerHTML = liveSvg(+$('ls').value); }; $('ls').oninput = mv; mv(); }
   view.onclick = e => {
     const b = e.target.closest('button'); if (!b) return; if (b.id === 'lt') { if (T) jump(x.go[0], x.go[2], 'l-' + x.id); else location.hash = x.go[0].slice(1); return; } if (b.dataset.cert) { cert(b.dataset.cert); return; }
-    if (b.dataset.lo) { st.a = +b.dataset.lo; const good = st.q.o[st.a].ok; vib(good ? 12 : 40); if (good) st.ok++; if (!good) miss(st.q.id); else if (st.k === 'rev') setRev(Road.rev.hit(rev(), st.q.id, day())); paint(); $('lr').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    if (b.dataset.lo) { st.a = +b.dataset.lo; Play.mark(st.q); const good = st.q.o[st.a].ok; vib(good ? 12 : 40); if (good) st.ok++; if (!good) miss(st.q.id); else if (st.k === 'rev') setRev(Road.rev.hit(rev(), st.q.id, day())); paint(); $('lr').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     if (b.id === 'ln') {
       if (st.q.o[st.a].ok || st.k === 'place' || st.k === 'rev') st.n++;
       if (st.n >= st.L.length) { st.end = true; if (x) finish(x.id); else if (st.k === 'place') { use('road_pl'); if (st.ok >= Road.pass) { const d = done(); Road.basics.forEach(i => { d[i] = d[i] || 1; }); store.set('road', d); if (N) N.dirty(); } } else use('road_rv'); paint(); $('le').scrollIntoView({ block: 'nearest' }); return; }

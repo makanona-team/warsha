@@ -6,7 +6,10 @@ const LABELS = {
   tool_tdh: 'الرفع الكلي', tool_ppow: 'قدرة المضخة', tool_npsh: 'التكهف', tool_popt: 'نقطة التشغيل', tool_paff: 'تغيير السرعة أو المروحة', tool_ptest: 'فحص استلام مضخة', tool_motor: 'محرك المضخة', tool_cable: 'كابل المحرك', tool_energy: 'كلفة الضخ',
   tool_fits: 'التوافقات', tool_bend: 'ثني الصاج', tool_vernier: 'محاكي القدمة', tool_micro: 'محاكي الميكرومتر',
 };
-const DAY = 86400;
+const DAY = 86400, DAYMS = 864e5;
+const CHMAX = 90, MINP = 10, Z7 = [-1, -1, -1, -1, -1, -1, -1]; // تحدي اليوم 90 نقطة، ولا تظهر المراكز قبل 10 مشاركين
+const best5 = (s) => s.filter((v) => v > 0).sort((a, b) => b - a).slice(0, 5).reduce((a, b) => a + b, 0);
+const code3 = (k) => { let h = 5381; for (let i = 0; i < k.length; i++) h = ((h * 33) ^ k.charCodeAt(i)) >>> 0; const A = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; return A[h % 32] + A[(h >>> 5) % 32] + A[(h >>> 10) % 32]; }; // رمز ثابت بجانب الاسم
 const SINCE = 6; // 1.5: أول إصدار بمفتاح التوقيع الجديد. ما قبله لا يُنشر ولا يُحدَّث فوقه
 const rel_ = async (env) => { const r = await get(env, 'release', {}); return (r.code || 0) >= SINCE ? r : {}; };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -26,9 +29,9 @@ export default {
     const url = new URL(req.url), p = url.pathname.replace(/\/+$/, '') || '/', m = req.method;
 
     if (p === '/config' && m === 'GET') {
-      const admin = isAdmin(req, env), [c, rel, cand, ann] = await Promise.all([config(env), rel_(env), admin ? get(env, 'candidate', {}) : {}, get(env, 'ann', [])]);
+      const admin = isAdmin(req, env), [c, rel, cand, ann, qoff] = await Promise.all([config(env), rel_(env), admin ? get(env, 'candidate', {}) : {}, get(env, 'ann', []), get(env, 'qoff', {})]);
       const l = admin && (cand.code || 0) > (rel.code || 0) ? cand : rel;
-      return json({ minVersion: c.minVersion, switches: c.switches, latestVersion: l.code || 0, latestName: l.name || '', latestUrl: l.name ? `${url.origin}/apk?v=${encodeURIComponent(l.name)}` : '', whatsNew: l.notes || '', ...(admin && l.dev ? { devNotes: l.dev } : {}), announcements: ann.slice(0, 30) });
+      return json({ now: Date.now(), link: rel.name ? url.origin + '/apk' : '', qoff, minVersion: c.minVersion, switches: c.switches, latestVersion: l.code || 0, latestName: l.name || '', latestUrl: l.name ? `${url.origin}/apk?v=${encodeURIComponent(l.name)}` : '', whatsNew: l.notes || '', ...(admin && l.dev ? { devNotes: l.dev } : {}), announcements: ann.slice(0, 30) });
     }
     // الرابط الثابت للتنزيل: يحوّل إلى آخر إصدار منشور للمستخدمين ويعدّ التنزيلات
     if (p === '/apk' && m === 'GET') {
@@ -45,20 +48,41 @@ export default {
       await env.KV.put('dev:' + b.id, '1', { metadata: { vc: b.vc | 0, vn: clip(b.vn, 12), model: clip(b.model, 40), a: clip(b.android, 6), f: +b.first || now, ts: now, ...(o ? { o } : {}), ...(nm ? { nm } : {}), ad: b.admin ? 1 : 0, rt: b.root ? 1 : 0, use }, expirationTtl: 180 * DAY });
       return json({ ok: true });
     }
-    // ترتيب المتسابقين: لمن انضم بنفسه. المعرّف لا يظهر لأحد غير الأدمن. القائمة تُحسب مرة كل ربع ساعة لأن حد KV المجاني 1000 قراءة قوائم و1000 كتابة يومياً
+    /* ترتيب المتسابقين: لمن انضم بنفسه. المعرّف عشوائي ولا يظهر لأحد غير الأدمن.
+       يرسل الهاتف نقاط أيامه {يوم: نقاط}، والسيرفر يحسب: أول نتيجة لليوم ثابتة، والحد 90 لليوم، وأفضل 5 أيام من 7. الأسبوع يبدأ السبت بتوقيت دمشق.
+       القائمة تُحسب مرة كل ربع ساعة: حد KV المجاني 1000 كتابة و1000 قراءة قوائم يومياً */
     if (p === '/rank' && m === 'POST') {
-      const b = await body(req, 2000), adm = isAdmin(req, env); if (!b || !/^[\w-]{8,40}$/.test(b.id || '')) return json({ ok: false }, 400);
+      const b = await body(req, 3000), adm = isAdmin(req, env); if (!b || !/^[\w-]{8,40}$/.test(b.id || '')) return json({ ok: false }, 400);
       if (!(await config(env)).switches.rank) return json({ ok: false }, 403);
-      const now = Date.now(), wk = Math.floor((Math.floor((now + 108e5) / 864e5) - 2) / 7), key = 'rk:' + b.id, old = (await env.KV.getWithMetadata(key)).metadata; let fresh = false;
-      if (b.hide) { if (!adm || !/^rk:[\w-]{8,40}$/.test(b.hide)) return json({ ok: false }, 401); const h = (await env.KV.getWithMetadata(b.hide)).metadata; if (h) await env.KV.put(b.hide, '1', { metadata: { ...h, hid: 1 }, expirationTtl: 180 * DAY }); fresh = b.hide; }
-      if (b.off) { if (old && old.hid) await env.KV.put(key, '1', { metadata: { n: '', p: 0, w: 0, wk, ts: now, hid: 1 }, expirationTtl: 180 * DAY }); else if (old) await env.KV.delete(key); fresh = key; }
-      const cap = (x, n) => Math.max(0, Math.min(+x | 0, n)), nm = clip(b.name, 24).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim(), q = { n: nm, p: cap(b.p, 1e6), w: b.wk === wk ? cap(b.w, 20000) : 0, wk, ts: now, ...(old && old.hid ? { hid: 1 } : {}) };
-      if (!b.off && nm.length >= 2 && (!old || old.n !== q.n || ((old.p !== q.p || old.wk !== wk) && now - old.ts > 9e5))) await env.KV.put(key, '1', { metadata: q, expirationTtl: 180 * DAY });
+      const now = Date.now(), td = Math.floor((now + 108e5) / DAYMS), wk = Math.floor((td - 2) / 7), d0 = wk * 7 + 2, late = now + 108e5 - d0 * DAYMS < 2 * DAYMS, key = 'rk:' + b.id, old = (await env.KV.getWithMetadata(key)).metadata, had = old && old.s ? old : null; let gone = '';
+      if (b.hide) { if (!adm || !/^rk:[\w-]{8,40}$/.test(b.hide)) return json({ ok: false }, 401); const h = (await env.KV.getWithMetadata(b.hide)).metadata; if (h) await env.KV.put(b.hide, '1', { metadata: { ...h, hid: 1 }, expirationTtl: 180 * DAY }); gone = b.hide; }
+      if (b.off) { if (had && had.hid) await env.KV.put(key, '1', { metadata: { n: '', w: wk, s: Z7, ps: 0, ts: now, hid: 1 }, expirationTtl: 180 * DAY }); else if (old) await env.KV.delete(key); gone = key; }
+      let q = null, wait = 0; if (!b.off) {
+        const nm = clip(b.name, 24).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069#]/g, '').trim(); if (nm.length >= 2) {
+          const cur = had && had.w === wk ? had.s.slice() : Z7.slice(), prv = had ? (had.w === wk ? (had.p7 || Z7) : had.w === wk - 1 ? had.s : Z7).slice() : Z7.slice();
+          Object.entries(b.d && typeof b.d === 'object' ? b.d : {}).slice(0, 20).forEach(([k, v]) => { k = +k; v = +v; if (!Number.isInteger(k) || k > td || !(v >= 0 && v <= CHMAX && v % 10 === 0)) return; const i = k - d0; if (i >= 0 && i < 7) { if (cur[i] < 0) cur[i] = v; } else if (late && i >= -7 && i < 0 && prv[i + 7] < 0) prv[i + 7] = v; });
+          q = { n: nm, w: wk, s: cur, p7: prv, ts: now, ...(had && had.hid ? { hid: 1 } : {}), ...(had && had.cn ? { cn: had.cn, on: had.on } : {}) };
+          if (had && had.n && had.n !== nm) { const left = (had.cn || 0) + 7 * DAYMS - now; if (left > 0) { q.n = had.n; wait = Math.ceil(left / DAYMS); } else { q.cn = now; q.on = had.n; } }
+          if (!had || had.n !== q.n || had.w !== wk || JSON.stringify([had.s, had.p7]) !== JSON.stringify([cur, prv])) await env.KV.put(key, '1', { metadata: q, expirationTtl: 180 * DAY });
+        } }
       let c = await get(env, 'rkboard', null);
-      if (!c || now - c.ts > 9e5 || c.wk !== wk) { const L = (await listAll(env, 'rk:')).filter((x) => !x.hid && x.n), top = (f) => L.map((x) => ({ k: x.key, n: x.n, p: f(x) })).filter((x) => x.p > 0).sort((x, y) => y.p - x.p).slice(0, 300); c = { ts: now, wk, week: top((x) => (x.wk === wk ? x.w : 0)), all: top((x) => x.p) }; await put(env, 'rkboard', c); }
-      else if (fresh) { c.week = c.week.filter((x) => x.k !== fresh); c.all = c.all.filter((x) => x.k !== fresh); await put(env, 'rkboard', c); }
-      const out = { me: {} }; for (const [t, v] of [['week', q.w], ['all', q.p]]) { const L = c[t].filter((x) => x.k !== key && x.k !== fresh); if (!b.off && !q.hid && nm.length >= 2 && v > 0) L.push({ k: key, n: nm, p: v }); L.sort((x, y) => y.p - x.p); const i = L.findIndex((x) => x.k === key); out.me[t] = i + 1; out[t] = L.slice(0, 20).map((x) => ({ n: x.n, p: x.p, ...(x.k === key ? { me: 1 } : adm ? { k: x.k } : {}) })); }
-      return json(out);
+      if (!c || now - c.ts > 9e5 || c.wk !== wk) {
+        const L = (await listAll(env, 'rk:')).filter((x) => x.s && !x.hid && x.n), row = (x, p) => ({ k: x.key, n: x.n, p, ...(x.cn && now - x.cn < 7 * DAYMS ? { ch: 1, on: x.on } : {}) }), srt = (l) => l.sort((x, y) => y.p - x.p);
+        c = { ts: now, wk, n: 0, week: srt(L.filter((x) => x.w === wk && x.s.some((v) => v >= 0)).map((x) => row(x, best5(x.s)))) }; c.n = c.week.length; c.week = c.week.slice(0, 300);
+        // أبطال الأسبوع الماضي: يُثبّتون بعد مهلة 48 ساعة للنتائج المتأخرة
+        const W = await get(env, 'rkwin', []); if (!late && !W.some((x) => x.w === wk - 1)) { const P = srt(L.map((x) => row(x, best5(x.w === wk ? x.p7 || Z7 : x.w === wk - 1 ? x.s : Z7))).filter((x) => x.p > 0)); W.unshift({ w: wk - 1, n: P.length, top: P.length >= MINP ? P.filter((x) => 1 + P.filter((y) => y.p > x.p).length <= 3).slice(0, 6).map((x) => ({ k: x.k, n: x.n, p: x.p, r: 1 + P.filter((y) => y.p > x.p).length })) : [] }); await put(env, 'rkwin', W.slice(0, 12)); }
+        c.win = W.filter((x) => x.top.length).slice(0, 4); await put(env, 'rkboard', c);
+      } else if (gone) { c.week = c.week.filter((x) => x.k !== gone); c.n = c.week.length; c.win = c.win.map((x) => ({ ...x, top: x.top.filter((y) => y.k !== gone) })); await put(env, 'rkboard', c); }
+      if (gone) { const W = await get(env, 'rkwin', []); if (W.some((x) => x.top.some((y) => y.k === gone))) await put(env, 'rkwin', W.map((x) => ({ ...x, top: x.top.filter((y) => y.k !== gone) }))); }
+      const L = c.week.filter((x) => x.k !== key && x.k !== gone), mine = q && !q.hid && q.s.some((v) => v >= 0) ? { k: key, n: q.n, p: best5(q.s), ...(q.cn && now - q.cn < 7 * DAYMS ? { ch: 1, on: q.on } : {}) } : null; if (mine) L.push(mine); L.sort((x, y) => y.p - x.p);
+      const n = Math.max(c.n - (c.week.some((x) => x.k === key) ? 1 : 0) + (mine ? 1 : 0), L.length), rk = (x) => 1 + L.filter((y) => y.p > x.p).length, out = (x) => ({ r: rk(x), n: x.n, c: code3(x.k), p: x.p, ...(x.ch ? { ch: 1 } : {}), ...(x.k === key ? { me: 1 } : {}), ...(adm ? { k: x.k, ...(x.on ? { on: x.on } : {}) } : {}) }), show = n >= MINP || adm;
+      return json({ now, wk, n, min: MINP, code: code3(key), name: q ? q.n : '', wait, at: c.ts, me: mine ? (show ? rk(mine) : 0) : 0, week: show ? L.slice(0, 20).map(out) : [], win: (c.win || []).map((x) => ({ w: x.w, top: x.top.map((y) => ({ r: y.r, n: y.n, c: code3(y.k), p: y.p })) })) });
+    }
+    // بلاغ عن سؤال في المسابقة: مفتاح واحد لكل سؤال فيه العدد وآخر 3 ملاحظات
+    if (p === '/qr' && m === 'POST') {
+      const b = await body(req, 2000); if (!b || !/^[\w-]{1,30}$/.test(b.q || '')) return json({ ok: false }, 400);
+      const k = 'qr:' + b.q, o = (await env.KV.getWithMetadata(k)).metadata || { n: 0, w: [0, 0, 0, 0], t: [] }; if (o.n && Date.now() - o.ts < 2e4) return json({ ok: false }, 429);
+      const w = o.w.slice(); w[Math.max(0, Math.min(3, b.why | 0))]++; const t = clip(b.note, 80).trim(); await env.KV.put(k, '1', { metadata: { n: o.n + 1, w, ts: Date.now(), s: b.s >>> 0, vn: clip(b.vn, 12), t: (t ? [t] : []).concat(o.t).slice(0, 3) }, expirationTtl: 180 * DAY }); return json({ ok: true });
     }
     if (p === '/crash' && m === 'POST') {
       const b = await body(req, 20000); if (!b || !b.trace) return json({ ok: false }, 400);
@@ -80,8 +104,8 @@ export default {
 
     if (a === 'check') return json({ ok: true });
     if (a === 'state' && m === 'GET') {
-      const [c, rel, cand, hist, ann, fixes, devices, crashes, dls] = await Promise.all([config(env), rel_(env), get(env, 'candidate', {}), get(env, 'history', []), get(env, 'ann', []), get(env, 'fixes', {}), listAll(env, 'dev:'), listAll(env, 'crash:'), listAll(env, 'dl:')]);
-      return json({ config: c, release: rel, candidate: cand, history: hist.filter((h) => h.code >= SINCE), ann, fixes, devices, crashes, downloads: dls, labels: LABELS, origin: url.origin, repo: REPO });
+      const [c, rel, cand, hist, ann, fixes, devices, crashes, dls, qoff, reports] = await Promise.all([config(env), rel_(env), get(env, 'candidate', {}), get(env, 'history', []), get(env, 'ann', []), get(env, 'fixes', {}), listAll(env, 'dev:'), listAll(env, 'crash:'), listAll(env, 'dl:'), get(env, 'qoff', {}), listAll(env, 'qr:')]);
+      return json({ config: c, release: rel, candidate: cand, history: hist.filter((h) => h.code >= SINCE), ann, fixes, devices, crashes, downloads: dls, qoff, reports, labels: LABELS, origin: url.origin, repo: REPO });
     }
     if (a === 'crash' && m === 'GET') { const k = url.searchParams.get('key') || ''; return k.startsWith('crash:') ? json({ trace: await env.KV.get(k) }) : json({ error: 'bad key' }, 400); }
     const b = m === 'POST' ? await body(req, 20000) : null; if (!b) return json({ error: 'طلب غير صالح' }, 400);
@@ -102,6 +126,8 @@ export default {
     }
     if (a === 'ann') { if (!clip(b.title, 1).trim()) return json({ error: 'اكتب عنواناً' }, 400); const u = clip(b.url, 300), l = await get(env, 'ann', []); l.unshift({ id: Date.now().toString(36), title: clip(b.title, 120), body: clip(b.body, 2000), url: /^https:\/\//.test(u) ? u : '', ts: Date.now() }); await put(env, 'ann', l.slice(0, 50)); return json({ ok: true }); }
     if (a === 'ann-del') { await put(env, 'ann', (await get(env, 'ann', [])).filter((x) => x.id !== b.id)); return json({ ok: true }); }
+    if (a === 'qoff') { if (!/^[\w-]{1,30}$/.test(b.id || '')) return json({ error: 'سؤال غير صالح' }, 400); const f = await get(env, 'qoff', {}); if (b.off) f[b.id] = 1; else delete f[b.id]; await put(env, 'qoff', f); return json({ ok: true }); } // إيقاف سؤال خاطئ عند الجميع
+    if (a === 'qr-del') { if (/^[\w-]{1,30}$/.test(b.id || '')) await env.KV.delete('qr:' + b.id); return json({ ok: true }); }
     if (a === 'fix') { const f = await get(env, 'fixes', {}); if (b.text || b.msg) f[clip(b.sig, 12)] = { t: clip(b.text, 500), m: clip(b.msg, 300), c: !!b.code }; else delete f[b.sig]; await put(env, 'fixes', f); return json({ ok: true }); }
     if (a === 'crash-del') { await Promise.all((await listAll(env, 'crash:')).filter((c) => c.sig === b.sig).slice(0, 400).map((c) => env.KV.delete(c.key))); return json({ ok: true }); }
     return json({ error: 'not found' }, 404);

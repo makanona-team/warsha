@@ -160,8 +160,16 @@ final class Remote {
     static String rank(String json) {
         String a = base();
         if (a.isEmpty()) return null;
-        try { return http(a + "/rank", new JSONObject(json).put("id", Store.id()), Store.get("adminKey", "")); }
+        try { return http(a + "/rank", new JSONObject(json), Store.get("adminKey", "")); }
         catch (Exception e) { return null; }
+    }
+
+    /** بلاغ عن سؤال في المسابقة. يعيد true إذا وصل. */
+    static boolean report(String json) {
+        String a = base();
+        if (a.isEmpty()) return false;
+        try { return http(a + "/qr", new JSONObject(json).put("vn", BuildConfig.VERSION_NAME), null) != null; }
+        catch (Exception e) { return false; }
     }
 
     static String restore(String code) {
