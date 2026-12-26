@@ -9,3 +9,8 @@ crons = []
 [[kv_namespaces]]
 binding = "KV"
 id = "__KV_ID__"
+
+# أيقونة صفحة الرابط وملفات الأسئلة. تُصنع عند النشر بالأداة tools/questions.js
+[assets]
+directory = "./pub"
+binding = "ASSETS"

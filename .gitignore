@@ -5,3 +5,4 @@ local.properties
 node_modules/
 .wrangler/
 __pycache__/
+worker/pub/w/

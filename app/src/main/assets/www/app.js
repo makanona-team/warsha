@@ -293,7 +293,7 @@ const whatsNew = () => dialog('✨ الجديد في ' + esc(info.vn), `<p>${esc
 const welcome = () => {
   if (!on('welcome') || store.get('wel', 0)) return false; const P = store.get('prof', {}), SP = Object.entries(Road.SP); let sp = store.get('roadp', '');
   const end = how => { store.set('wel', 1); use('wel_' + how); if (sp) { store.set('roadp', sp); if (window.Fy) Fy.spec(sp); } setTimeout(() => { hello(); if (/^#?(home)?$/.test(location.hash)) homeView(); if (window.Tour) Tour.check('home'); }, 0); };
-  dialog('👋 أهلاً بك في ورشة المهندس', `<p>ثلاثة أسئلة لنعرض عليك ما يناسبك. كلها اختيارية.</p><label class="f full"><span>اسمك</span><input id="pn" maxlength="40" value="${esc(P.name || '')}" ${rtl}></label><p class="wq">ما اختصاصك؟</p><div class="chips wsp">${SP.map(([k, x]) => `<button type="button" data-ws="${k}" aria-pressed="${sp === k}">${x[0]} ${x[1]}</button>`).join('')}<button type="button" data-ws="" aria-pressed="${!sp}">🎓 طالب أو عام</button></div>${telBox(P.wa)}<p class="s">يصل الاسم والرقم إلى مطوّر التطبيق مع نوع هاتفك. تعدّلهما أو تحذفهما بالضغط على اسمك أعلى الشاشة.</p>`,
+  dialog('👋 أهلاً بك في ورشة المهندس', `<img class="wic" src="${window.AppIcon}" alt="" width="72" height="72"><p>ثلاثة أسئلة لنعرض عليك ما يناسبك. كلها اختيارية.</p><label class="f full"><span>اسمك</span><input id="pn" maxlength="40" value="${esc(P.name || '')}" ${rtl}></label><p class="wq">ما اختصاصك؟</p><div class="chips wsp">${SP.map(([k, x]) => `<button type="button" data-ws="${k}" aria-pressed="${sp === k}">${x[0]} ${x[1]}</button>`).join('')}<button type="button" data-ws="" aria-pressed="${!sp}">🎓 طالب أو عام</button></div>${telBox(P.wa)}<p class="s">يصل الاسم والرقم إلى مطوّر التطبيق مع نوع هاتفك. تعدّلهما أو تحذفهما بالضغط على اسمك أعلى الشاشة.</p>`,
     [['ابدأ', () => { const w = telOf($('pw').value); if (w === null) return telBad(); const n = $('pn').value.trim(); store.set('prof', { ...P, name: n, wa: w }); tellName(); if (n && !P.name) use('name_ok'); if (w && w !== P.wa) use('tel_ok'); end('ok'); }, 'go'], ['تخطّي', () => end('skip')]], true);
   $('dlg').addEventListener('click', e => { const b = e.target.closest('[data-ws]'); if (!b) return; sp = b.dataset.ws; $('dlg').querySelectorAll('[data-ws]').forEach(x => x.setAttribute('aria-pressed', x === b)); }); return true;
 };
@@ -352,7 +352,7 @@ const start = () => { kb(); unlose(); $('date').textContent = date(); if (N) { t
 const ui = { $, N, esc, store, view, dialog, toast, share, use, head: (...a) => head(...a), date, dateY, n1, byId, on, jump, sheet, kvs, projects, rtl, ICO, vib, norm, ago, telOf, nameNote: NAME_NOTE, certNote: CERT_NOTE, setName: v => { store.set('prof', { ...store.get('prof', {}), name: v }); tellName(); hello(); }, lastPrj: () => lastPrj };
 // فرق ساعة الهاتف عن السيرفر، من آخر اتصال. الأقل من 10 دقائق يُهمل
 const skew = () => { const d = cfg.now && info.cfgAt ? cfg.now - info.cfgAt : 0; return Math.abs(d) > 6e5 ? d : 0; };
-const api = { cfgAt: () => info.cfgAt, skew, backup, qoff: () => cfg.qoff || {}, link: () => cfg.link || '', ui, cats: CATS, toolName: id => (byId(id) || {}).name || OLD[id], head, askAdmin, cardBtn, start, onNative, back, dialog, toast, perf: '' };
+const api = { cfgAt: () => info.cfgAt, skew, backup, qoff: () => cfg.qoff || {}, link: () => cfg.link || '', share: () => cfg.share || 'https://warsha.eng-feras8585.workers.dev/q/', ui, cats: CATS, toolName: id => (byId(id) || {}).name || OLD[id], head, askAdmin, cardBtn, start, onNative, back, dialog, toast, perf: '' };
 return api;
 })();
 window.App = App;

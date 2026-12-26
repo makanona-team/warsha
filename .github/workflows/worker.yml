@@ -3,7 +3,7 @@ name: Deploy server
 on:
   push:
     branches: [main]
-    paths: ['worker/**', '.github/workflows/worker.yml']
+    paths: ['worker/**', '.github/workflows/worker.yml', 'app/src/main/assets/www/quiz.js', 'app/src/main/assets/www/bank.js', 'app/src/main/assets/www/bank2.js', 'app/src/main/assets/www/road*.js']
   workflow_dispatch:
 
 permissions:
@@ -38,6 +38,7 @@ jobs:
         working-directory: worker
         run: |
           set -o pipefail
+          node tools/questions.js
           npx -y wrangler@3 deploy 2>&1 | tee out.txt
           printf '%s' "$K" | npx -y wrangler@3 secret put ADMIN_KEY
           URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' out.txt | head -1)

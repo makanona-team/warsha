@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
         live = new WeakReference<>(this);
         Store.num("openAt", System.currentTimeMillis());
         Remote.BG.execute(() -> Remote.refresh(getApplicationContext(), false));
-        if (b == null) { page = getIntent().getStringExtra("page"); kind = getIntent().getStringExtra("kind"); }
+        if (b == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) target(getIntent());
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.win));
         WebSettings s = web.getSettings();
@@ -130,10 +130,19 @@ public class MainActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); if (web != null) web.saveState(b); }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); page = i.getStringExtra("page"); kind = i.getStringExtra("kind"); openPage(); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); target(i); openPage(); }
+
+    /** الصفحة المطلوبة: من إشعار، أو من رابط سؤال مثل /q/b12.5 */
+    private void target(Intent i) {
+        page = i.getStringExtra("page");
+        kind = i.getStringExtra("kind");
+        Uri u = Intent.ACTION_VIEW.equals(i.getAction()) ? i.getData() : null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("/q/([\\w-]{1,30})\\.(\\d{1,10})/?").matcher(u == null || u.getPath() == null ? "" : u.getPath());
+        if (m.matches()) { page = "qz-l-" + m.group(1) + "-" + m.group(2); kind = null; }
+    }
 
     private void openPage() {
-        if (page == null || !ready || web == null || !page.matches("[a-z0-9_-]{1,40}")) return;
+        if (page == null || !ready || web == null || !page.matches("[A-Za-z0-9_-]{1,60}")) return;
         if (kind != null && !kind.equals("test")) send("ntap", kind);
         kind = null;
         web.evaluateJavascript("location.hash='" + page + "'", null);
