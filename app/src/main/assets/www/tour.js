@@ -39,7 +39,7 @@ const start = id => {
 // تنتظر حتى تُغلق أي نافذة، ولا تقاطع من بدأ الكتابة
 const check = h => {
   end(); const id = h === 'home' ? 'home' : h.startsWith('t-') && $('form') ? 'tool' : h.startsWith('fm-') ? 'forms' : /^p-/.test(h) ? 'prj' : ''; if (!id) return;
-  const go = () => { if (!on('tour') || seen[id] || (all()[id] || {}).done) return; if ($('dlg') || /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName) || document.hidden) { timer = setTimeout(go, 900); return; } start(id); }; timer = setTimeout(go, 600);
+  const go = () => { if (!on('tour') || seen[id] || (all()[id] || {}).done) return; if ($('dlg') || /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName) || document.hidden || (window.Auto && Auto.waiting())) { timer = setTimeout(go, 900); return; } start(id); }; timer = setTimeout(go, 600);
 };
 // فتح التطبيق من جديد بعد نصف ساعة في الخلفية يُعدّ فتحاً جديداً
 document.addEventListener('visibilitychange', () => { if (document.hidden) away = Date.now(); else { if (away && Date.now() - away > 18e5) seen = {}; away = 0; } });

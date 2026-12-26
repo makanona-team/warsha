@@ -2,7 +2,7 @@
 const REPO = 'makanona-team/warsha';
 const apk = (name) => `https://github.com/${REPO}/releases/download/v${name}/warsha.apk`;
 const LABELS = {
-  telemetry: 'استقبال الإحصائيات والأعطال', view3d: 'العرض ثلاثي الأبعاد', advice: 'تفسير النتائج والنصائح', diag: 'تشخيص الأعطال', photos: 'الصور التوضيحية', rank: 'ترتيب المتسابقين', remind: 'التذكير اليومي', foryou: 'لك اليوم', welcome: 'شاشة الترحيب', tool_loop: 'إشارة \u20664-20 mA\u2069', forms: 'نماذج الاستلام', tour: 'الفقاعات التعليمية', tool_pefus: 'لحام أنابيب PE', tool_beam: 'الجوائز', tool_torsion: 'الالتواء', tool_spindle: 'المغزل اللولبي', tool_sym: 'رموز الهيدروليك', dict: 'القاموس الهندسي', road: 'مسار التعلم', tool_sling: 'الرفع بالحبال', tool_cog: 'مركز الثقل', tool_vib: 'تقييم الاهتزاز', tool_align: 'المحاذاة', tool_grease: 'شحم البيرنغ', tool_cyl: 'الأسطوانات', tool_air: 'الضاغط والخزان', tool_vbelt: 'سيور V', tool_chain: 'الجنازير', tool_cutp: 'التشغيل', tool_hx: 'المبادل الحراري', tool_cam: 'الكامات', quiz: 'مسابقة المهندس', link: 'رابط التحدي', tool_drive: 'نقل الحركة', tool_gear: 'تصميم المسننات', tool_gfind: 'التعرف على مسنن', tool_gcut: 'ورقة تصنيع مسنن', tool_bolt: 'شد البراغي', tool_tap: 'ثقب اللولبة', tool_weld: 'قوة اللحام', tool_rod: 'كمية أسلاك اللحام', tool_p2h: 'الضغط إلى رفع', tool_sub: 'المضخة الغاطسة', tool_solar: 'الضخ الشمسي', tool_flange: 'الفلنجات والصمامات', tool_peco: 'القطر الاقتصادي', tool_hammer: 'الطرق المائي', tool_ptank: 'خزان الضغط', tool_tank: 'الخزانات', tool_sch: 'جدول الأنابيب', tool_acload: 'حمل التكييف', tool_cold: 'غرف التبريد', tool_acrun: 'تشغيل التكييف', tool_units: 'تحويل الوحدات', tool_wt: 'أوزان المعادن', tool_hard: 'القساوة', tool_mats: 'مكافئات المواد', tool_shaft: 'الأعمدة والعزوم', tool_key: 'الخوابير', tool_bearing: 'عمر البيرنغ',
+  telemetry: 'استقبال الإحصائيات والأعطال', view3d: 'العرض ثلاثي الأبعاد', advice: 'تفسير النتائج والنصائح', diag: 'تشخيص الأعطال', photos: 'الصور التوضيحية', rank: 'ترتيب المتسابقين', remind: 'التذكير اليومي', foryou: 'لك اليوم', welcome: 'شاشة الترحيب', tool_loop: 'إشارة \u20664-20 mA\u2069', forms: 'نماذج الاستلام', tour: 'الفقاعات التعليمية', tool_pefus: 'لحام أنابيب PE', tool_beam: 'الجوائز', tool_torsion: 'الالتواء', tool_spindle: 'المغزل اللولبي', tool_sym: 'رموز الهيدروليك', dict: 'القاموس الهندسي', road: 'مسار التعلم', tool_sling: 'الرفع بالحبال', tool_cog: 'مركز الثقل', tool_vib: 'تقييم الاهتزاز', tool_align: 'المحاذاة', tool_grease: 'شحم البيرنغ', tool_cyl: 'الأسطوانات', tool_air: 'الضاغط والخزان', tool_vbelt: 'سيور V', tool_chain: 'الجنازير', tool_cutp: 'التشغيل', tool_hx: 'المبادل الحراري', tool_cam: 'الكامات', quiz: 'مسابقة المهندس', link: 'رابط التحدي', autosave: 'الحفظ التلقائي', tool_drive: 'نقل الحركة', tool_gear: 'تصميم المسننات', tool_gfind: 'التعرف على مسنن', tool_gcut: 'ورقة تصنيع مسنن', tool_bolt: 'شد البراغي', tool_tap: 'ثقب اللولبة', tool_weld: 'قوة اللحام', tool_rod: 'كمية أسلاك اللحام', tool_p2h: 'الضغط إلى رفع', tool_sub: 'المضخة الغاطسة', tool_solar: 'الضخ الشمسي', tool_flange: 'الفلنجات والصمامات', tool_peco: 'القطر الاقتصادي', tool_hammer: 'الطرق المائي', tool_ptank: 'خزان الضغط', tool_tank: 'الخزانات', tool_sch: 'جدول الأنابيب', tool_acload: 'حمل التكييف', tool_cold: 'غرف التبريد', tool_acrun: 'تشغيل التكييف', tool_units: 'تحويل الوحدات', tool_wt: 'أوزان المعادن', tool_hard: 'القساوة', tool_mats: 'مكافئات المواد', tool_shaft: 'الأعمدة والعزوم', tool_key: 'الخوابير', tool_bearing: 'عمر البيرنغ',
   tool_tdh: 'الرفع الكلي', tool_ppow: 'قدرة المضخة', tool_npsh: 'التكهف', tool_popt: 'نقطة التشغيل', tool_paff: 'تغيير السرعة أو المروحة', tool_ptest: 'فحص استلام مضخة', tool_motor: 'محرك المضخة', tool_cable: 'كابل المحرك', tool_energy: 'كلفة الضخ',
   tool_fits: 'التوافقات', tool_bend: 'ثني الصاج', tool_vernier: 'محاكي القدمة', tool_micro: 'محاكي الميكرومتر',
 };
@@ -70,9 +70,12 @@ export default {
     if (p === '/ping' && m === 'POST') {
       const b = await body(req, 8000); if (!b || !/^[\w-]{8,40}$/.test(b.id || '')) return json({ ok: false }, 400);
       const now = Date.now(), nm = clip(b.name, 40).trim(), wa = /^\+[1-9]\d{7,14}$/.test(b.tel || '') ? b.tel : '', o = Math.min(+b.open || 0, now); // o آخر فتح للتطبيق، nm الاسم الذي كتبه المستخدم
-      const old = (await env.KV.getWithMetadata('dev:' + b.id)).metadata; if (old && old.vc === (b.vc | 0) && !old.ad === !b.admin && (old.nm || '') === nm && (old.wa || '') === wa && now - old.ts < (o > (old.o || 0) ? 5 : 20) * 3600e3) return json({ ok: true }); // لا كتابة بلا داعٍ: الحد المجاني 1000 كتابة يومياً
-      const use = {}; let sz = 0; Object.entries(b.use && typeof b.use === 'object' ? b.use : {}).filter(([k, n]) => /^\w{2,14}$/.test(k) && Number.isFinite(n)).sort((x, y) => y[1] - x[1]).some(([k, n]) => { n = Math.min(n | 0, 99999); sz += k.length + String(n).length + 4; if (sz > 540) return true; use[k] = n; }); // حد بيانات KV 1024 بايت
-      await env.KV.put('dev:' + b.id, '1', { metadata: { vc: b.vc | 0, vn: clip(b.vn, 12), model: clip(b.model, 40), a: clip(b.android, 6), f: +b.first || now, ts: now, ...(o ? { o } : {}), ...(nm ? { nm } : {}), ...(wa ? { wa } : {}), ad: b.admin ? 1 : 0, rt: b.root ? 1 : 0, use }, expirationTtl: 180 * DAY });
+      const prev = /^[\w-]{8,40}$/.test(b.prev || '') && b.prev !== b.id ? 'dev:' + b.prev : '', first = Math.min(+b.first || now, now); let old = (await env.KV.getWithMetadata('dev:' + b.id)).metadata;
+      const po = prev ? (await env.KV.getWithMetadata(prev)).metadata : null; // انتقال من الرقم العشوائي القديم إلى رقم الهاتف الثابت
+      const f = Math.min(...[old, po].filter(Boolean).map((x) => x.f || now), first), li = old ? old.fi || old.f : 0, re = !po && old && first > li + 6e4, rn = ((old && old.rn) || 0) + ((po && po.rn) || 0) + (re ? 1 : 0); // re: تثبيت جديد لهاتف نعرفه
+      if (old && !po && !re && old.vc === (b.vc | 0) && !old.ad === !b.admin && (old.nm || '') === nm && (old.wa || '') === wa && now - old.ts < (o > (old.o || 0) ? 5 : 20) * 3600e3) return json({ ok: true }); // لا كتابة بلا داعٍ: الحد المجاني 1000 كتابة يومياً
+      const use = {}; let sz = 0; Object.entries(b.use && typeof b.use === 'object' ? b.use : {}).filter(([k, n]) => /^\w{2,14}$/.test(k) && Number.isFinite(n)).sort((x, y) => y[1] - x[1]).some(([k, n]) => { n = Math.min(n | 0, 99999); sz += k.length + String(n).length + 4; if (sz > 500) return true; use[k] = n; }); // حد بيانات KV 1024 بايت
+      await env.KV.put('dev:' + b.id, '1', { metadata: { vc: b.vc | 0, vn: clip(b.vn, 12), model: clip(b.model, 40), a: clip(b.android, 6), f, ...(first !== f ? { fi: first } : {}), ...(rn ? { rn } : {}), ts: now, ...(o ? { o } : {}), ...(nm ? { nm } : {}), ...(wa ? { wa } : {}), ad: b.admin ? 1 : 0, rt: b.root ? 1 : 0, use }, expirationTtl: 180 * DAY }); if (po) await env.KV.delete(prev);
       return json({ ok: true });
     }
     /* ترتيب المتسابقين: يدخله من أكمل تحدي اليوم باسم طراز هاتفه (au) حتى يكتب اسمه، فأول اسم حر بلا انتظار. المعرّف عشوائي ولا يظهر لأحد غير الأدمن.
@@ -81,7 +84,9 @@ export default {
     if (p === '/rank' && m === 'POST') {
       const b = await body(req, 3000), adm = isAdmin(req, env); if (!b || !/^[\w-]{8,40}$/.test(b.id || '')) return json({ ok: false }, 400);
       if (!(await config(env)).switches.rank) return json({ ok: false }, 403);
-      const now = Date.now(), td = Math.floor((now + 108e5) / DAYMS), wk = Math.floor((td - 2) / 7), d0 = wk * 7 + 2, late = now + 108e5 - d0 * DAYMS < 2 * DAYMS, key = 'rk:' + b.id, old = (await env.KV.getWithMetadata(key)).metadata, had = old && old.s ? old : null; let gone = '';
+      const now = Date.now(), td = Math.floor((now + 108e5) / DAYMS), wk = Math.floor((td - 2) / 7), d0 = wk * 7 + 2, late = now + 108e5 - d0 * DAYMS < 2 * DAYMS, key = 'rk:' + b.id; let gone = '', mg = null;
+      if (Array.isArray(b.merge)) { const [f, t] = b.merge.map(String); if (!adm || f === t || !/^rk:[\w-]{8,40}$/.test(f) || !/^rk:[\w-]{8,40}$/.test(t)) return json({ ok: false }, 401); const F = (await env.KV.getWithMetadata(f)).metadata, T = (await env.KV.getWithMetadata(t)).metadata; if (F && F.s && T && T.s) { const at = (x, w) => x.w === w ? x.s : x.w === w + 1 ? x.p7 || Z7 : Z7, mix = (w) => at(F, w).map((v, i) => (v >= 0 ? v : at(T, w)[i])); mg = { ...T, ...(T.au && !F.au ? { n: F.n, au: undefined } : {}), w: wk, s: mix(wk), p7: mix(wk - 1), ts: now }; mg = [t, JSON.parse(JSON.stringify(mg))]; await env.KV.put(t, '1', { metadata: mg[1], expirationTtl: 180 * DAY }); await env.KV.delete(f); gone = f; const W = await get(env, 'rkwin', []); if (W.some((x) => x.top.some((y) => y.k === f))) await put(env, 'rkwin', W.map((x) => ({ ...x, top: x.top.map((y) => (y.k === f ? { ...y, k: t } : y)) }))); } }
+      const old = mg && mg[0] === key ? mg[1] : (await env.KV.getWithMetadata(key)).metadata, had = old && old.s ? old : null;
       if (b.hide) { if (!adm || !/^rk:[\w-]{8,40}$/.test(b.hide)) return json({ ok: false }, 401); const h = (await env.KV.getWithMetadata(b.hide)).metadata; if (h) await env.KV.put(b.hide, '1', { metadata: { ...h, hid: 1 }, expirationTtl: 180 * DAY }); gone = b.hide; }
       if (b.off) { if (had && had.hid) await env.KV.put(key, '1', { metadata: { n: '', w: wk, s: Z7, ps: 0, ts: now, hid: 1 }, expirationTtl: 180 * DAY }); else await env.KV.delete(key); gone = key; }
       let q = null, wait = 0; if (!b.off) {
@@ -93,8 +98,8 @@ export default {
           if (!had || had.n !== q.n || !had.au !== !q.au || had.w !== wk || JSON.stringify([had.s, had.p7]) !== JSON.stringify([cur, prv])) await env.KV.put(key, '1', { metadata: q, expirationTtl: 180 * DAY });
         } }
       let c = await get(env, 'rkboard', null);
-      if (!c || now - c.ts > 9e5 || c.wk !== wk) {
-        const L = (await listAll(env, 'rk:')).filter((x) => x.s && !x.hid && x.n), row = (x, p) => ({ k: x.key, n: x.n, p, ...(x.cn && now - x.cn < 7 * DAYMS ? { ch: 1, on: x.on } : {}) }), srt = (l) => l.sort((x, y) => y.p - x.p);
+      if (!c || mg || now - c.ts > 9e5 || c.wk !== wk) {
+        const L = (await listAll(env, 'rk:')).map((x) => (mg && x.key === mg[0] ? { key: x.key, ...mg[1] } : x)).filter((x) => x.key !== gone).filter((x) => x.s && !x.hid && x.n), row = (x, p) => ({ k: x.key, n: x.n, p, ...(x.cn && now - x.cn < 7 * DAYMS ? { ch: 1, on: x.on } : {}) }), srt = (l) => l.sort((x, y) => y.p - x.p);
         c = { ts: now, wk, n: 0, week: srt(L.filter((x) => x.w === wk && x.s.some((v) => v >= 0)).map((x) => row(x, best5(x.s)))) }; c.n = c.week.length; c.week = c.week.slice(0, 300);
         // أبطال الأسبوع الماضي: يُثبّتون بعد مهلة 48 ساعة للنتائج المتأخرة
         const W = await get(env, 'rkwin', []); if (!late && !W.some((x) => x.w === wk - 1)) { const P = srt(L.map((x) => row(x, best5(x.w === wk ? x.p7 || Z7 : x.w === wk - 1 ? x.s : Z7))).filter((x) => x.p > 0)); W.forEach((x) => { delete x.ps; }); W.unshift({ w: wk - 1, n: P.length, ps: P.slice(0, 300).map((x) => x.p), top: P.length >= MINP ? P.filter((x) => 1 + P.filter((y) => y.p > x.p).length <= 3).slice(0, 6).map((x) => ({ k: x.k, n: x.n, p: x.p, r: 1 + P.filter((y) => y.p > x.p).length })) : [] }); await put(env, 'rkwin', W.slice(0, 12)); }
@@ -125,6 +130,13 @@ export default {
     }
     if (p === '/restore' && m === 'POST') { const b = await body(req, 500); const v = b && /^[A-Z2-9]{12}$/.test(b.code || '') && (await get(env, 'bk:' + b.code, null)); return v ? json(v) : json({ ok: false }, 404); }
 
+    // الحفظ التلقائي: نسخة واحدة لكل هاتف. المفتاح بصمة طويلة لا يعرفها إلا الهاتف، ولا تظهر في لوحة الأدمن
+    if (p === '/auto' && m === 'POST') {
+      const b = await body(req, 900000); if (!b || !/^[0-9a-f]{40,64}$/.test(b.k || '')) return json({ ok: false }, 400); const k = 'ab:' + b.k;
+      if (b.del) { await env.KV.delete(k); return json({ ok: true }); } if (!(await config(env)).switches.autosave) return json({ ok: false }, 403);
+      if (b.data && typeof b.data === 'object') { await put(env, k, { data: b.data, ts: Date.now() }, { expirationTtl: 400 * DAY }); return json({ ok: true }); }
+      const v = await get(env, k, null); return json(v || { none: 1 });
+    }
     if (p === '/' && m === 'GET') return Response.redirect(url.origin + '/apk', 302);
     if (!p.startsWith('/admin/api/')) return json({ error: 'not found' }, 404);
     if (!isAdmin(req, env)) return json({ error: 'المفتاح خاطئ' }, 401);
@@ -153,6 +165,12 @@ export default {
       const sw = {}; for (const k in LABELS) sw[k] = !(b.switches && b.switches[k] === false); await put(env, 'config', { minVersion: v, switches: sw }); return json({ ok: true });
     }
     if (a === 'ann') { if (!clip(b.title, 1).trim()) return json({ error: 'اكتب عنواناً' }, 400); const u = clip(b.url, 300), l = await get(env, 'ann', []); l.unshift({ id: Date.now().toString(36), title: clip(b.title, 120), body: clip(b.body, 2000), url: /^https:\/\//.test(u) ? u : '', ts: Date.now() }); await put(env, 'ann', l.slice(0, 50)); return json({ ok: true }); }
+    if (a === 'merge') { // سجلان لهاتف واحد: يبقى to
+      const K = /^dev:[\w-]{8,40}$/; if (!K.test(b.from || '') || !K.test(b.to || '') || b.from === b.to) return json({ error: 'اختر جهازين مختلفين' }, 400);
+      const F = (await env.KV.getWithMetadata(b.from)).metadata, T = (await env.KV.getWithMetadata(b.to)).metadata; if (!F || !T) return json({ error: 'السجل غير موجود. حدّث القائمة.' }, 404);
+      const S0 = { ...(F.use || {}) }; Object.entries(T.use || {}).forEach(([k, n]) => { S0[k] = Math.min((S0[k] || 0) + n, 99999); }); const use = {}; let sz = 0; Object.entries(S0).sort((x, y) => y[1] - x[1]).some(([k, n]) => { sz += k.length + String(n).length + 4; if (sz > 500) return true; use[k] = n; });
+      await env.KV.put(b.to, '1', { metadata: { ...T, f: Math.min(F.f || T.f, T.f || F.f), fi: T.fi || T.f, rn: (T.rn || 0) + (F.rn || 0) + 1, ...(T.nm || !F.nm ? {} : { nm: F.nm }), ...(T.wa || !F.wa ? {} : { wa: F.wa }), use }, expirationTtl: 180 * DAY }); await env.KV.delete(b.from); return json({ ok: true });
+    }
     if (a === 'ann-del') { await put(env, 'ann', (await get(env, 'ann', [])).filter((x) => x.id !== b.id)); return json({ ok: true }); }
     if (a === 'qoff') { if (!/^[\w-]{1,30}$/.test(b.id || '')) return json({ error: 'سؤال غير صالح' }, 400); const f = await get(env, 'qoff', {}); if (b.off) f[b.id] = 1; else delete f[b.id]; await put(env, 'qoff', f); return json({ ok: true }); } // إيقاف سؤال خاطئ عند الجميع
     if (a === 'qr-del') { if (/^[\w-]{1,30}$/.test(b.id || '')) await env.KV.delete('qr:' + b.id); return json({ ok: true }); }

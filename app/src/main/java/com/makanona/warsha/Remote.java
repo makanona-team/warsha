@@ -98,7 +98,7 @@ final class Remote {
         if (sw && Store.flag("tele", true)) {
             // كل 3 أيام، وبعد كل تحديث أو تغيير اسم، وبعد كل فتح جديد مرة كل 6 ساعات على الأكثر: الحد المجاني للسيرفر 1000 كتابة يومياً
             long last = Store.num("pingAt");
-            if ((now - last > 72 * 3600_000L || (Store.num("openAt") > last && now - last > 6 * 3600_000L) || Store.num("pingVc") != BuildConfig.VERSION_CODE) && http(a + "/ping", device(), null) != null) { Store.num("pingAt", now); Store.num("pingVc", BuildConfig.VERSION_CODE); }
+            if ((now - last > 72 * 3600_000L || (Store.num("openAt") > last && now - last > 6 * 3600_000L) || Store.num("pingVc") != BuildConfig.VERSION_CODE) && http(a + "/ping", device(), null) != null) { Store.set("prevId", ""); Store.num("pingAt", now); Store.num("pingVc", BuildConfig.VERSION_CODE); }
             String cr = Store.get("crash", "");
             if (!cr.isEmpty()) try {
                 String r = http(a + "/crash", device().put("trace", cr), null);
@@ -121,7 +121,7 @@ final class Remote {
     private static JSONObject device() {
         JSONObject o = new JSONObject();
         try {
-            o.put("id", Store.id()).put("vc", BuildConfig.VERSION_CODE).put("vn", BuildConfig.VERSION_NAME)
+            o.put("id", Store.id()).put("prev", Store.get("prevId", "")).put("vc", BuildConfig.VERSION_CODE).put("vn", BuildConfig.VERSION_NAME)
                     .put("model", App.model()).put("android", Build.VERSION.RELEASE).put("first", Store.num("first"))
                     .put("admin", !Store.get("adminKey", "").isEmpty()).put("root", rooted())
                     .put("open", Store.num("openAt")).put("name", Store.get("who", "")).put("tel", Store.get("tel", ""))
@@ -153,6 +153,17 @@ final class Remote {
             Store.set("bkCode", code);
             Store.num("bkAt", System.currentTimeMillis());
             return code;
+        } catch (Exception e) { return null; }
+    }
+
+    /** الحفظ التلقائي. data فارغ يعني قراءة النسخة. يعيد الرد، أو null إذا فشل الاتصال. */
+    static String auto(String data, boolean del) {
+        String a = base(), k = Store.print("copy");
+        if (a.isEmpty() || k.isEmpty()) return null;
+        try {
+            JSONObject o = new JSONObject().put("k", k);
+            if (del) o.put("del", 1); else if (data != null) o.put("data", new JSONObject(data));
+            return http(a + "/auto", o, null);
         } catch (Exception e) { return null; }
     }
 

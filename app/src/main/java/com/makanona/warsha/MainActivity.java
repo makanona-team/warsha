@@ -293,6 +293,17 @@ public class MainActivity extends Activity {
             catch (Exception e) { return ""; }
         }
         @JavascriptInterface public void backup(String data) { Remote.BG.execute(() -> send("backup", Remote.backup(data))); }
+        /** can: للهاتف بصمة ثابتة. ok: عُرف جواب «هل له نسخة سابقة؟» منذ التثبيت. */
+        @JavascriptInterface public String autoState() { return "{\"can\":" + !Store.print("copy").isEmpty() + ",\"ok\":" + Store.flag("autoOk", false) + "}"; }
+        @JavascriptInterface public void autoDone() { Store.setFlag("autoOk", true); }
+        @JavascriptInterface public void autoGet() {
+            Remote.BG.execute(() -> {
+                String t = Remote.auto(null, false);
+                send("auto", t == null ? "net" : t.contains("\"none\":1") && t.length() < 40 ? "none" : t);
+            });
+        }
+        @JavascriptInterface public void autoPut(String data) { Remote.BG.execute(() -> send("autoput", data != null && Remote.auto(data, false) != null ? "ok" : "")); }
+        @JavascriptInterface public void autoDel() { Remote.BG.execute(() -> send("autodel", Remote.auto(null, true) != null ? "ok" : "")); }
         @JavascriptInterface public String phone() { return App.phone(); }
         /** ترتيب المتسابقين: يرسل نقاط من في الترتيب، أو يقرأ القائمة فقط لمن ليس فيه. */
         @JavascriptInterface public void rank(String json) { Remote.BG.execute(() -> send("rank", Remote.rank(json))); }
