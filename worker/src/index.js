@@ -7,7 +7,7 @@ const LABELS = {
   tool_fits: 'التوافقات', tool_bend: 'ثني الصاج', tool_vernier: 'محاكي القدمة', tool_micro: 'محاكي الميكرومتر',
 };
 const DAY = 86400, DAYMS = 864e5;
-const CHMAX = 90, MINP = 10, Z7 = [-1, -1, -1, -1, -1, -1, -1]; // تحدي اليوم 90 نقطة، ولا تظهر المراكز قبل 10 مشاركين
+const CHMAX = 90, MINP = 3, Z7 = [-1, -1, -1, -1, -1, -1, -1]; // تحدي اليوم 90 نقطة، ولا تظهر المراكز قبل 3 مشاركين
 const best5 = (s) => s.filter((v) => v > 0).sort((a, b) => b - a).slice(0, 5).reduce((a, b) => a + b, 0);
 const code3 = (k) => { let h = 5381; for (let i = 0; i < k.length; i++) h = ((h * 33) ^ k.charCodeAt(i)) >>> 0; const A = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; return A[h % 32] + A[(h >>> 5) % 32] + A[(h >>> 10) % 32]; }; // رمز ثابت بجانب الاسم
 const SINCE = 6; // 1.5: أول إصدار بمفتاح التوقيع الجديد. ما قبله لا يُنشر ولا يُحدَّث فوقه
@@ -48,7 +48,7 @@ export default {
       await env.KV.put('dev:' + b.id, '1', { metadata: { vc: b.vc | 0, vn: clip(b.vn, 12), model: clip(b.model, 40), a: clip(b.android, 6), f: +b.first || now, ts: now, ...(o ? { o } : {}), ...(nm ? { nm } : {}), ad: b.admin ? 1 : 0, rt: b.root ? 1 : 0, use }, expirationTtl: 180 * DAY });
       return json({ ok: true });
     }
-    /* ترتيب المتسابقين: لمن انضم بنفسه. المعرّف عشوائي ولا يظهر لأحد غير الأدمن.
+    /* ترتيب المتسابقين: يدخله من أكمل تحدي اليوم باسم طراز هاتفه (au) حتى يكتب اسمه، فأول اسم حر بلا انتظار. المعرّف عشوائي ولا يظهر لأحد غير الأدمن.
        يرسل الهاتف نقاط أيامه {يوم: نقاط}، والسيرفر يحسب: أول نتيجة لليوم ثابتة، والحد 90 لليوم، وأفضل 5 أيام من 7. الأسبوع يبدأ السبت بتوقيت دمشق.
        القائمة تُحسب مرة كل ربع ساعة: حد KV المجاني 1000 كتابة و1000 قراءة قوائم يومياً */
     if (p === '/rank' && m === 'POST') {
@@ -56,14 +56,14 @@ export default {
       if (!(await config(env)).switches.rank) return json({ ok: false }, 403);
       const now = Date.now(), td = Math.floor((now + 108e5) / DAYMS), wk = Math.floor((td - 2) / 7), d0 = wk * 7 + 2, late = now + 108e5 - d0 * DAYMS < 2 * DAYMS, key = 'rk:' + b.id, old = (await env.KV.getWithMetadata(key)).metadata, had = old && old.s ? old : null; let gone = '';
       if (b.hide) { if (!adm || !/^rk:[\w-]{8,40}$/.test(b.hide)) return json({ ok: false }, 401); const h = (await env.KV.getWithMetadata(b.hide)).metadata; if (h) await env.KV.put(b.hide, '1', { metadata: { ...h, hid: 1 }, expirationTtl: 180 * DAY }); gone = b.hide; }
-      if (b.off) { if (had && had.hid) await env.KV.put(key, '1', { metadata: { n: '', w: wk, s: Z7, ps: 0, ts: now, hid: 1 }, expirationTtl: 180 * DAY }); else if (old) await env.KV.delete(key); gone = key; }
+      if (b.off) { if (had && had.hid) await env.KV.put(key, '1', { metadata: { n: '', w: wk, s: Z7, ps: 0, ts: now, hid: 1 }, expirationTtl: 180 * DAY }); else await env.KV.delete(key); gone = key; }
       let q = null, wait = 0; if (!b.off) {
         const nm = clip(b.name, 24).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069#]/g, '').trim(); if (nm.length >= 2) {
           const cur = had && had.w === wk ? had.s.slice() : Z7.slice(), prv = had ? (had.w === wk ? (had.p7 || Z7) : had.w === wk - 1 ? had.s : Z7).slice() : Z7.slice();
           Object.entries(b.d && typeof b.d === 'object' ? b.d : {}).slice(0, 20).forEach(([k, v]) => { k = +k; v = +v; if (!Number.isInteger(k) || k > td || !(v >= 0 && v <= CHMAX && v % 10 === 0)) return; const i = k - d0; if (i >= 0 && i < 7) { if (cur[i] < 0) cur[i] = v; } else if (late && i >= -7 && i < 0 && prv[i + 7] < 0) prv[i + 7] = v; });
-          q = { n: nm, w: wk, s: cur, p7: prv, ts: now, ...(had && had.hid ? { hid: 1 } : {}), ...(had && had.cn ? { cn: had.cn, on: had.on } : {}) };
-          if (had && had.n && had.n !== nm) { const left = (had.cn || 0) + 7 * DAYMS - now; if (left > 0) { q.n = had.n; wait = Math.ceil(left / DAYMS); } else { q.cn = now; q.on = had.n; } }
-          if (!had || had.n !== q.n || had.w !== wk || JSON.stringify([had.s, had.p7]) !== JSON.stringify([cur, prv])) await env.KV.put(key, '1', { metadata: q, expirationTtl: 180 * DAY });
+          q = { n: nm, w: wk, s: cur, p7: prv, ts: now, ...(had && had.hid ? { hid: 1 } : {}), ...(had && had.cn ? { cn: had.cn, on: had.on } : {}), ...((b.auto && (!had || had.au)) || (had && had.au && had.n === nm) ? { au: 1 } : {}) };
+          if (had && had.n && had.n !== nm && !had.au) { const left = (had.cn || 0) + 7 * DAYMS - now; if (left > 0) { q.n = had.n; wait = Math.ceil(left / DAYMS); } else { q.cn = now; q.on = had.n; } }
+          if (!had || had.n !== q.n || !had.au !== !q.au || had.w !== wk || JSON.stringify([had.s, had.p7]) !== JSON.stringify([cur, prv])) await env.KV.put(key, '1', { metadata: q, expirationTtl: 180 * DAY });
         } }
       let c = await get(env, 'rkboard', null);
       if (!c || now - c.ts > 9e5 || c.wk !== wk) {

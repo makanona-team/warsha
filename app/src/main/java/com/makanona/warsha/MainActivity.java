@@ -276,7 +276,8 @@ public class MainActivity extends Activity {
             catch (Exception e) { return ""; }
         }
         @JavascriptInterface public void backup(String data) { Remote.BG.execute(() -> send("backup", Remote.backup(data))); }
-        /** ترتيب المتسابقين: يُستدعى فقط لمن انضم بنفسه. */
+        @JavascriptInterface public String phone() { return App.phone(); }
+        /** ترتيب المتسابقين: يرسل نقاط من في الترتيب، أو يقرأ القائمة فقط لمن ليس فيه. */
         @JavascriptInterface public void rank(String json) { Remote.BG.execute(() -> send("rank", Remote.rank(json))); }
         /** بلاغ عن سؤال. الرد: "ok" أو فارغ إن لم يوجد إنترنت، فتبقى الصفحة محتفظة به. */
         @JavascriptInterface public void report(String json) { Remote.BG.execute(() -> send("report", Remote.report(json) ? "ok" : "")); }
