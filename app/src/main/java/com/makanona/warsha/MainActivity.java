@@ -247,8 +247,8 @@ public class MainActivity extends Activity {
         @SuppressWarnings("deprecation")
         @JavascriptInterface public void bars(boolean dark) {
             runOnUiThread(() -> {
-                getWindow().setStatusBarColor(Color.parseColor(dark ? "#101B1A" : "#EEF1EC"));
-                getWindow().setNavigationBarColor(Color.parseColor(dark ? "#182725" : "#FFFFFF"));
+                getWindow().setStatusBarColor(Color.parseColor(dark ? "#121316" : "#F6F8FC"));
+                getWindow().setNavigationBarColor(Color.parseColor(dark ? "#1D1F24" : "#FFFFFF"));
                 getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
             });
         }
