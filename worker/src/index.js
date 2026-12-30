@@ -36,9 +36,18 @@ const qpage = ({ id, seed, q, on, rel, no, origin }) => {
 <header><img src="/icon.png" alt=""><div><b>ورشة المهندس</b><span>${ok ? 'زميلك يتحداك: ' + tx(q.c) : 'أدوات ودروس ومسابقة للمهندس الميكانيكي'}</span></div></header>
 ${no ? '<div class="c"><p><b>نسختك من التطبيق لا تفتح الروابط بعد.</b></p><p class="s">افتح التطبيق واضغط «تحديث» أعلى الشاشة، ثم اضغط الرابط مرة ثانية.</p></div>' : ''}
 <div class="c">${ok ? `${q.t ? `<p>${tx(q.t)}</p>` : ''}<h1>${tx(T)}</h1>${q.o ? `<ol>${q.o.map((x) => `<li><span>${tx(x)}</span></li>`).join('')}</ol>` : ''}${q.n ? '<p class="v">الأرقام والخيارات في الصورة التي وصلتك مع الرابط.</p>' : q.p ? '<p class="v">رسم السؤال في الصورة التي وصلتك مع الرابط.</p>' : ''}` : '<h1>هذا السؤال غير متاح الآن</h1><p class="s">في التطبيق مئات الأسئلة غيره.</p>'}</div>
-${rel.name ? `<a class="b go" href="/apk?s=q">📥 نزّل التطبيق${ok ? ' وأجب' : ''}</a>` : '<div class="c"><p>التطبيق لم يُنشر للجميع بعد. اطلبه من زميلك.</p></div>'}${ok ? `<a class="b" href="${h_(open)}">عندي التطبيق، افتح السؤال</a>` : ''}
-<p class="s">${rel.name && ok && ready ? 'بعد التثبيت ارجع إلى الرسالة واضغط الرابط مرة ثانية، فيفتح السؤال نفسه. ' : ''}مجاني، لهواتف أندرويد 8 وما بعده.</p></main></body></html>`;
+${rel.name ? `<a class="b go" href="/?s=q">📥 احصل على التطبيق${ok ? ' وأجب' : ''}</a>` : '<div class="c"><p>التطبيق لم يُنشر للجميع بعد. اطلبه من زميلك.</p></div>'}${ok ? `<a class="b" href="${h_(open)}">عندي التطبيق، افتح السؤال</a>` : ''}
+<p class="s">${rel.name && ok && ready ? 'على أندرويد: بعد التثبيت ارجع إلى الرسالة واضغط الرابط مرة ثانية، فيفتح السؤال نفسه. ' : ''}مجاني، لأندرويد وآيفون.</p></main></body></html>`;
 };
+// رابط التجربة الخاص: يعرض للأدمن ومن يرسله إليهم النسخة التي تنتظر النشر. مشتق من كلمة سر اللوحة ولا يكشفها
+const peek = async (env) => { if (!env.ADMIN_KEY) return ''; const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.ADMIN_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), s = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode('warsha preview link')); return [...new Uint8Array(s)].slice(0, 9).map((x) => x.toString(16).padStart(2, '0')).join(''); };
+const asset = async (env, origin, f) => { try { const r = env.ASSETS && await env.ASSETS.fetch(new Request(origin + f)); return r && r.ok ? r : null; } catch (e) { return null; } };
+// نسخة المتصفح المطابقة للإصدار المنشور، أو أحدث نسخة أقدم منه. لا تسبق النشر أبداً
+const webOf = async (env, origin, vc) => { if (!vc) return null; const r = await asset(env, origin, '/l/list.json'); try { return r ? (await r.json()).filter((x) => x.c <= vc).sort((a, b) => b.c - a.c)[0] || null : null; } catch (e) { return null; } };
+// ما يراه الزائر: المنشور، أو المنتظر لمن معه رابط التجربة
+const live = async (req, env, url) => { const t = url.searchParams.get('t') || '', own = !!t && t === await peek(env), [rel, cand] = await Promise.all([rel_(env), own ? get(env, 'candidate', {}) : {}]), r = own && (cand.code || 0) > (rel.code || 0) ? cand : rel; return { own, t: own ? t : '', r, web: await webOf(env, url.origin, r.code) }; };
+const BOT = /bot|crawl|spider|preview|facebookexternalhit|whatsapp|telegram/i;
+const page = (env, k) => bump(env, 'pg:' + today(), (d) => d[k] || 0, (d, w) => { d[k] = (d[k] || 0) + w; }).catch(() => {});
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default {
@@ -46,9 +55,9 @@ export default {
     const url = new URL(req.url), p = url.pathname.replace(/\/+$/, '') || '/', m = req.method;
 
     if (p === '/config' && m === 'GET') {
-      const admin = isAdmin(req, env), [c, rel, cand, ann, qoff] = await Promise.all([config(env), rel_(env), admin ? get(env, 'candidate', {}) : {}, get(env, 'ann', []), get(env, 'qoff', {})]);
-      const l = admin && (cand.code || 0) > (rel.code || 0) ? cand : rel;
-      return json({ now: Date.now(), link: rel.name ? url.origin + '/apk' : '', share: `${url.origin}/q/`, qoff, minVersion: c.minVersion, switches: c.switches, latestVersion: l.code || 0, latestName: l.name || '', latestUrl: l.name ? `${url.origin}/apk?v=${encodeURIComponent(l.name)}` : '', whatsNew: l.notes || '', ...(admin && l.dev ? { devNotes: l.dev } : {}), announcements: ann.slice(0, 30) });
+      const admin = isAdmin(req, env), pv = url.searchParams.has('t') ? await live(req, env, url) : null, [c, rel, cand, ann, qoff] = await Promise.all([config(env), rel_(env), admin ? get(env, 'candidate', {}) : {}, get(env, 'ann', []), get(env, 'qoff', {})]);
+      const l = admin && (cand.code || 0) > (rel.code || 0) ? cand : pv ? pv.r : rel, web = pv ? pv.web : await webOf(env, url.origin, rel.code);
+      return json({ now: Date.now(), link: rel.name ? url.origin : '', ...(web ? { web } : {}), share: `${url.origin}/q/`, qoff, minVersion: c.minVersion, switches: c.switches, latestVersion: l.code || 0, latestName: l.name || '', latestUrl: l.name ? `${url.origin}/apk?v=${encodeURIComponent(l.name)}` : '', whatsNew: l.notes || '', ...(admin && l.dev ? { devNotes: l.dev } : {}), announcements: ann.slice(0, 30) });
     }
     // يخبر أندرويد أن التطبيق هو صاحب هذه الروابط
     if (p === '/.well-known/assetlinks.json') return json([{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: 'com.makanona.warsha', sha256_cert_fingerprints: [CERT] } }]);
@@ -56,16 +65,43 @@ export default {
     if (ql) {
       const [c, rel, off, r] = await Promise.all([config(env), rel_(env), get(env, 'qoff', {}), env.ASSETS ? env.ASSETS.fetch(new Request(`${url.origin}/w/${ql[1]}.json`)).catch(() => null) : null]);
       let q = null; try { q = r && r.ok && !off[ql[1]] ? await r.json() : null; } catch (e) { /* سؤال غير معروف */ }
-      const bot = /bot|crawl|spider|preview|facebookexternalhit|whatsapp|telegram/i.test(req.headers.get('user-agent') || ''), no = url.searchParams.has('no');
+      const bot = BOT.test(req.headers.get('user-agent') || ''), no = url.searchParams.has('no');
       if (!bot && !no && q) ctx.waitUntil(bump(env, 'ln:' + today(), (d) => d.op || 0, (d, w) => { d.op = (d.op || 0) + w; const t = d.q || {}; if (t[ql[1]] || Object.keys(t).length < 40) t[ql[1]] = (t[ql[1]] || 0) + w; d.q = t; }).catch(() => {}));
       return new Response(qpage({ id: ql[1], seed: ql[2], q, on: c.switches.link && c.switches.quiz, rel, no, origin: url.origin }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'", 'referrer-policy': 'no-referrer' } });
     }
-    // الرابط الثابت للتنزيل: يحوّل إلى آخر إصدار منشور للمستخدمين ويعدّ التنزيلات
+    // الرابط الثابت للتنزيل. الزائر يستلم الملف من هنا مباشرة، والتحديث من داخل التطبيق (v) يحوَّل إلى المستودع
     if (p === '/apk' && m === 'GET') {
-      const [rel, cand] = await Promise.all([rel_(env), get(env, 'candidate', {})]), v = url.searchParams.get('v');
-      const name = v && (v === rel.name || v === cand.name) ? v : rel.name; if (!name) return json({ error: 'لا يوجد إصدار منشور بعد' }, 404);
-      ctx.waitUntil((async () => { const k = 'dl:' + today(), d = await get(env, k, {}); const w = v ? 'update' : url.searchParams.get('s') === 'q' ? 'link' : 'new'; d[w] = (d[w] || 0) + 1; await env.KV.put(k, JSON.stringify(d), { metadata: d, expirationTtl: 400 * DAY }); })());
+      const [L, cand] = await Promise.all([live(req, env, url), get(env, 'candidate', {})]), rel = await rel_(env), v = url.searchParams.get('v');
+      const name = v && (v === rel.name || v === cand.name) ? v : L.r.name; if (!name) return Response.redirect(url.origin + '/', 302);
+      const rg = req.headers.get('range'), w = v ? 'update' : url.searchParams.get('s') === 'q' ? 'link' : 'new';
+      if (!L.own && (!rg || /^bytes=0-/.test(rg))) ctx.waitUntil(bump(env, 'dl:' + today(), (d) => d[w] || 0, (d, n) => { d[w] = (d[w] || 0) + n; }).catch(() => {}));
+      if (!v) try {
+        const r = await fetch(apk(name), { headers: { 'user-agent': 'warsha', ...(rg ? { range: rg } : {}) } });
+        if (r.ok) { const h = new Headers({ 'content-type': 'application/vnd.android.package-archive', 'content-disposition': `attachment; filename="warsha-${name}.apk"`, 'cache-control': 'no-store', 'accept-ranges': 'bytes', 'x-content-type-options': 'nosniff' }); for (const k of ['content-length', 'content-range', 'etag']) if (r.headers.get(k)) h.set(k, r.headers.get(k)); return new Response(r.body, { status: r.status, headers: h }); }
+      } catch (e) { /* يبقى التحويل */ }
       return new Response(null, { status: 302, headers: { location: apk(name), 'cache-control': 'no-store' } });
+    }
+    // صفحة التحميل لأندرويد وآيفون. نصها في worker/web/land.html
+    if (p === '/' && m === 'GET') {
+      const [L, f] = await Promise.all([live(req, env, url), asset(env, url.origin, '/l/land.txt')]); if (!f) return L.r.name ? new Response(null, { status: 302, headers: { location: '/apk' } }) : json({ error: 'لا يوجد إصدار منشور بعد' }, 404);
+      const ua = req.headers.get('user-agent') || '', os = /iPhone|iPad|iPod/.test(ua) ? 'ios' : 'android', tq = L.t ? '?t=' + L.t : '', nonce = code(), q = url.searchParams.get('s') === 'q';
+      if (!BOT.test(ua) && !L.own) ctx.waitUntil(page(env, os === 'ios' ? 'i' : /Android/.test(ua) ? 'a' : 'o'));
+      const V = { os, st: L.r.name ? 'ready' : 'soon', web: L.web ? 1 : 0, vn: h_(L.r.name || ''), origin: url.origin, tq, ta: L.t ? '&t=' + L.t : '', nonce, robots: L.r.name && !L.own ? '' : '<meta name="robots" content="noindex">', manifest: os === 'ios' && L.web ? `<link rel="manifest" href="/app/m.json${tq}"><meta name="apple-mobile-web-app-capable" content="yes">` : '', chrome: `intent://${url.host}/${tq}#Intent;scheme=https;package=com.android.chrome;end` };
+      let t = await f.text(); if (q) t = t.replaceAll('/apk?s=p', '/apk?s=q'); t = t.replace(/\{\{(\w+)\}\}/g, (x, k) => (k in V ? V[k] : ''));
+      return new Response(t, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'content-security-policy': `default-src 'none'; img-src 'self'; media-src 'self'; font-src 'self'; manifest-src 'self'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; base-uri 'none'; frame-ancestors 'none'` } });
+    }
+    // سفاري لا يشغّل الفيديو إلا إذا أجاب السيرفر على الأجزاء
+    if (p === '/ad.mp4' && m === 'GET') {
+      const f = await asset(env, url.origin, '/m/ad.bin'); if (!f) return json({ error: 'not found' }, 404); const b = await f.arrayBuffer(), n = b.byteLength, r = (req.headers.get('range') || '').match(/^bytes=(\d*)-(\d*)$/), h = { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=86400' };
+      if (!r || (!r[1] && !r[2])) return new Response(b, { headers: h }); const s = r[1] ? +r[1] : Math.max(0, n - +r[2]), e = r[1] && r[2] ? Math.min(+r[2], n - 1) : n - 1; if (s > e || s >= n) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${n}` } });
+      return new Response(b.slice(s, e + 1), { status: 206, headers: { ...h, 'content-range': `bytes ${s}-${e}/${n}` } });
+    }
+    // نسخة المتصفح والآيفون. ملفاتها ثابتة في /a/ وتُصنع بالأداة tools/web.js
+    if ((p === '/app' || p.startsWith('/app/')) && m === 'GET') {
+      if (url.pathname === '/app') return Response.redirect(`${url.origin}/app/${url.search}`, 302); const L = await live(req, env, url), q = L.t ? '?t=' + L.t : '';
+      if (p === '/app/m.json') return new Response(JSON.stringify({ name: 'ورشة المهندس', short_name: 'ورشة المهندس', lang: 'ar', dir: 'rtl', id: '/app/', start_url: '/app/' + q, scope: '/app/', display: 'standalone', background_color: '#f6f8fc', theme_color: '#f6f8fc', icons: [192, 512].map((x) => ({ src: `/m/i${x}.png`, sizes: `${x}x${x}`, type: 'image/png' })) }), { headers: { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'no-store' } });
+      if (p === '/app') { const f = L.web && await asset(env, url.origin, `/a/${L.web.b}/shell.txt`); if (!f) return Response.redirect(url.origin + '/', 302); if (!L.own && !BOT.test(req.headers.get('user-agent') || '')) ctx.waitUntil(page(env, 'w')); const t = (await f.text()).replace('/app/m.json', '/app/m.json' + q); return new Response(t, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } }); }
+      const f = L.web || (await webOf(env, url.origin, 1e9)); const r = f && /^\/app\/(img|font)\/[\w.-]+$/.test(p) && await asset(env, url.origin, `/a/${f.b}${p.slice(4)}`); return r ? new Response(r.body, { headers: { 'content-type': r.headers.get('content-type') || 'application/octet-stream', 'cache-control': 'public, max-age=3600' } }) : json({ error: 'not found' }, 404);
     }
     if (p === '/ping' && m === 'POST') {
       const b = await body(req, 8000); if (!b || !/^[\w-]{8,40}$/.test(b.id || '')) return json({ ok: false }, 400);
@@ -137,15 +173,14 @@ export default {
       if (b.data && typeof b.data === 'object') { await put(env, k, { data: b.data, ts: Date.now() }, { expirationTtl: 400 * DAY }); return json({ ok: true }); }
       const v = await get(env, k, null); return json(v || { none: 1 });
     }
-    if (p === '/' && m === 'GET') return Response.redirect(url.origin + '/apk', 302);
     if (!p.startsWith('/admin/api/')) return json({ error: 'not found' }, 404);
     if (!isAdmin(req, env)) return json({ error: 'المفتاح خاطئ' }, 401);
     const a = p.slice(11);
 
     if (a === 'check') return json({ ok: true });
     if (a === 'state' && m === 'GET') {
-      const [c, rel, cand, hist, ann, fixes, devices, crashes, dls, qoff, reports, links] = await Promise.all([config(env), rel_(env), get(env, 'candidate', {}), get(env, 'history', []), get(env, 'ann', []), get(env, 'fixes', {}), listAll(env, 'dev:'), listAll(env, 'crash:'), listAll(env, 'dl:'), get(env, 'qoff', {}), listAll(env, 'qr:'), listAll(env, 'ln:')]);
-      return json({ config: c, release: rel, candidate: cand, history: hist.filter((h) => h.code >= SINCE), ann, fixes, devices, crashes, downloads: dls, qoff, reports, links, labels: LABELS, origin: url.origin, repo: REPO });
+      const [c, rel, cand, hist, ann, fixes, devices, crashes, dls, qoff, reports, links, pages, pk] = await Promise.all([config(env), rel_(env), get(env, 'candidate', {}), get(env, 'history', []), get(env, 'ann', []), get(env, 'fixes', {}), listAll(env, 'dev:'), listAll(env, 'crash:'), listAll(env, 'dl:'), get(env, 'qoff', {}), listAll(env, 'qr:'), listAll(env, 'ln:'), listAll(env, 'pg:'), peek(env)]);
+      return json({ config: c, release: rel, candidate: cand, history: hist.filter((h) => h.code >= SINCE), ann, fixes, devices, crashes, downloads: dls, qoff, reports, links, pages, peek: pk, labels: LABELS, origin: url.origin, repo: REPO });
     }
     if (a === 'crash' && m === 'GET') { const k = url.searchParams.get('key') || ''; return k.startsWith('crash:') ? json({ trace: await env.KV.get(k) }) : json({ error: 'bad key' }, 400); }
     const b = m === 'POST' ? await body(req, 20000) : null; if (!b) return json({ error: 'طلب غير صالح' }, 400);

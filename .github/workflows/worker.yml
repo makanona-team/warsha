@@ -3,7 +3,7 @@ name: Deploy server
 on:
   push:
     branches: [main]
-    paths: ['worker/**', '.github/workflows/worker.yml', 'app/src/main/assets/www/quiz.js', 'app/src/main/assets/www/bank.js', 'app/src/main/assets/www/bank2.js', 'app/src/main/assets/www/road*.js']
+    paths: ['worker/**', '.github/workflows/worker.yml', 'app/src/main/assets/www/**', 'app/build.gradle']
   workflow_dispatch:
 
 permissions:
@@ -21,6 +21,7 @@ jobs:
       GH_TOKEN: '${{ github.token }}'
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # وسوم الإصدارات لنسخة المتصفح
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
       - run: node tests/worker.test.mjs
@@ -39,6 +40,8 @@ jobs:
         run: |
           set -o pipefail
           node tools/questions.js
+          PUB=$(curl -s --max-time 20 "$(jq -r '.api // empty' ../bootstrap.json)/config" | jq -r '.latestName // empty' || true)
+          node tools/web.js "$PUB"
           npx -y wrangler@3 deploy 2>&1 | tee out.txt
           printf '%s' "$K" | npx -y wrangler@3 secret put ADMIN_KEY
           URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' out.txt | head -1)
@@ -51,6 +54,10 @@ jobs:
           curl -sf "$URL/.well-known/assetlinks.json" | jq -e '.[0].target.package_name' || ok=0
           curl -s -A bot "$URL/q/b12.5" | grep -c '<li>' || ok=0
           curl -s "$URL/w/b12.json" | head -c 60; echo; curl -sfo /dev/null -w 'icon %{http_code}\n' "$URL/icon.png" || ok=0
+          curl -s -A bot "$URL/" | grep -q 'data-st=' || { ok=0; echo "صفحة التحميل لا تفتح"; }
+          B=$(curl -s "$URL/l/list.json" | jq -r '.[0].b'); echo "نسخة المتصفح $B"; curl -sfo /dev/null "$URL/a/$B/files.json" || ok=0; curl -sfo /dev/null "$URL/a/$B/app.js" || ok=0
+          curl -s -r 0-9 -o /dev/null -w '%{http_code}' "$URL/ad.mp4" | grep -q 206 || { ok=0; echo "الفيديو لا يدعم الأجزاء"; }
+          curl -so /dev/null -w 'app %{http_code}\n' "$URL/app/"
           [ $ok = 1 ] || echo "::error::صفحة الرابط لا تعمل كما يجب"
       - name: Save bootstrap.json
         run: |
