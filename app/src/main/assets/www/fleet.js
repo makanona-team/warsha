@@ -10,5 +10,9 @@ const sum = (D, X) => ({ n: D.length, brands: count(D, d => brand(d.model)).map(
   crash: count(X, x => brand(x.model)).map(b => { const L = X.filter(x => brand(x.model) === b.k); return { ...b, models: count(L, x => model(x.model)), dev: D.filter(d => brand(d.model) === b.k).length }; }) });
 const find = (D, { q = '', only = '', now, rel = 0 }) => { const s = q.trim().toLowerCase().split(/\s+/).filter(Boolean); return D.filter(d => { const t = `${d.nm || ''} ${d.model} ${brand(d.model)} ${d.vn} android ${d.a}`.toLowerCase(); return s.every(w => t.includes(w)) && (only !== 'act' || now - seen(d) < 30 * DAY) && (only !== 'old' || rel > 0 && d.vc < rel); }).sort((a, b) => seen(b) - seen(a)); };
 const osn = a => /^iOS /.test(a) ? a : a === 'Web' ? 'متصفح هاتف' : a === 'PC' ? 'حاسوب' : 'أندرويد ' + (a || '؟');
-const F = { osn, seen, brand, model, active, sum, find }; if (typeof module !== 'undefined') module.exports = F; else root.Fleet = F;
+// من بقي: من الأجهزة التي مرّ على تثبيتها n يوماً على الأقل، كم جهازاً فتح التطبيق بعد ذلك اليوم
+const stay = (D, n, now) => { const L = D.filter(d => !d.ad && d.f && now - d.f >= n * DAY), k = L.filter(d => seen(d) - d.f >= n * DAY).length; return { n: L.length, k, p: L.length ? Math.round(k / L.length * 100) : 0 }; };
+// أصعب الأسئلة: من 5 إجابات فأكثر، حسب نسبة الخطأ. rows: [{k:'o.b12', n}]
+const hard = (rows, min = 5) => { const q = {}; rows.forEach(r => { const m = r.k.match(/^([ox])\.(.+)$/); if (!m) return; const x = q[m[2]] = q[m[2]] || { id: m[2], o: 0, x: 0 }; x[m[1]] += r.n; }); return Object.values(q).map(x => ({ ...x, n: x.o + x.x, p: Math.round(x.x / (x.o + x.x) * 100) })).filter(x => x.n >= min).sort((a, b) => b.p - a.p || b.n - a.n); };
+const F = { stay, hard, osn, seen, brand, model, active, sum, find }; if (typeof module !== 'undefined') module.exports = F; else root.Fleet = F;
 })(this);

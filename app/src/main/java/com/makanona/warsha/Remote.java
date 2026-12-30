@@ -39,6 +39,7 @@ final class Remote {
             c.setConnectTimeout(10000);
             c.setReadTimeout(15000);
             c.setRequestProperty("User-Agent", "warsha/" + BuildConfig.VERSION_NAME);
+            if (url.contains("/config?")) { c.setRequestProperty("x-dev", Store.id()); if (Store.flag("ms", false)) c.setRequestProperty("x-ms", "1"); }
             if (key != null && !key.isEmpty()) c.setRequestProperty("x-key", key);
             if (body != null) {
                 c.setRequestMethod("POST");
@@ -89,7 +90,7 @@ final class Remote {
         if (!force && now - Store.num("cfgAt") < 10 * 60_000L) return config();
         String a = base();
         if (a.isEmpty()) return null;
-        String t = http(a + "/config?vc=" + BuildConfig.VERSION_CODE, null, Store.get("adminKey", ""));
+        String t = http(a + "/config?os=android&vc=" + BuildConfig.VERSION_CODE + "&sp=" + Store.get("sp", ""), null, Store.get("adminKey", ""));
         if (t == null) return null;
         try { new JSONObject(t); } catch (Exception e) { return null; }
         Store.set("cfg", t);
@@ -98,7 +99,11 @@ final class Remote {
         if (sw && Store.flag("tele", true)) {
             // كل 3 أيام، وبعد كل تحديث أو تغيير اسم، وبعد كل فتح جديد مرة كل 6 ساعات على الأكثر: الحد المجاني للسيرفر 1000 كتابة يومياً
             long last = Store.num("pingAt");
-            if ((now - last > 72 * 3600_000L || (Store.num("openAt") > last && now - last > 6 * 3600_000L) || Store.num("pingVc") != BuildConfig.VERSION_CODE) && http(a + "/ping", device(), null) != null) { Store.set("prevId", ""); Store.num("pingAt", now); Store.num("pingVc", BuildConfig.VERSION_CODE); }
+            if ((now - last > 72 * 3600_000L || (Store.num("openAt") > last && now - last > 6 * 3600_000L) || Store.num("pingVc") != BuildConfig.VERSION_CODE)) {
+                JSONObject d = device(), qa = some();
+                try { if (qa.length() > 0) d.put("qa", qa); } catch (Exception ignored) { }
+                if (http(a + "/ping", d, null) != null) { Store.set("prevId", ""); Store.num("pingAt", now); Store.num("pingVc", BuildConfig.VERSION_CODE); sent(qa); }
+            }
             String cr = Store.get("crash", "");
             if (!cr.isEmpty()) try {
                 String r = http(a + "/crash", device().put("trace", cr), null);
@@ -110,6 +115,44 @@ final class Remote {
             } catch (Exception ignored) { }
         }
         return t;
+    }
+
+    /* أجوبة الأسئلة والدروس المفتوحة: عدّاد لكل رمز مثل o.b12 صحيح و x.b12 خطأ و l.i1a درس. قفل خاص كي لا ينتظر المستخدم اتصال الشبكة */
+    private static final Object QA = new Object();
+    private static JSONObject qa() { try { return new JSONObject(Store.get("qa", "{}")); } catch (Exception e) { return new JSONObject(); } }
+    static void stat(String k) {
+        if (k == null || !k.matches("[oxl]\\.[\\w-]{1,30}")) return;
+        synchronized (QA) { JSONObject o = qa(); if (o.length() >= 150 && !o.has(k)) return; try { o.put(k, o.optInt(k) + 1); Store.set("qa", o.toString()); } catch (Exception ignored) { } }
+    }
+    /** أول 40 رمزاً، وهو ما يقبله السيرفر في المرة. */
+    private static JSONObject some() {
+        synchronized (QA) { JSONObject o = qa(), r = new JSONObject(); java.util.Iterator<String> i = o.keys(); try { while (i.hasNext() && r.length() < 40) { String k = i.next(); r.put(k, o.optInt(k)); } } catch (Exception ignored) { } return r; }
+    }
+    private static void sent(JSONObject s) {
+        synchronized (QA) { JSONObject o = qa(); java.util.Iterator<String> i = s.keys(); try { while (i.hasNext()) { String k = i.next(); int n = o.optInt(k) - s.optInt(k); if (n > 0) o.put(k, n); else o.remove(k); } } catch (Exception ignored) { } Store.set("qa", o.toString()); }
+    }
+
+    /** راسلنا: يرسل نصاً إن وُجد ويعيد المحادثة. الفارغ يعني لا اتصال. */
+    static String msg(String json) {
+        String a = base();
+        if (a.isEmpty()) return "";
+        try {
+            JSONObject o = new JSONObject(json).put("id", Store.id()).put("vn", BuildConfig.VERSION_NAME).put("model", App.model());
+            String t = http(a + "/msg", o, null, new int[1]);
+            if (t != null && new JSONObject(t).optBoolean("ok") && new JSONObject(t).getJSONArray("list").length() > 0) Store.setFlag("ms", true);
+            return t == null ? "" : t;
+        } catch (Exception e) { return ""; }
+    }
+
+    /** يحذف من السيرفر كل ما يخص هذا الهاتف، ويوقف الإرسال. */
+    static boolean forget() {
+        String a = base();
+        if (a.isEmpty()) return false;
+        try {
+            if (http(a + "/forget", new JSONObject().put("id", Store.id()).put("k", Store.print("copy")).put("bk", Store.get("bkCode", "")), null) == null) return false;
+            Store.setFlag("tele", false); Store.setFlag("ms", false); Store.set("who", ""); Store.set("tel", ""); Store.set("qa", "{}"); Store.set("bkCode", ""); Store.set("crash", ""); Store.num("pingAt", 0);
+            return true;
+        } catch (Exception e) { return false; }
     }
 
     /** عند إيقاف الإحصائيات: يحذف الاسم من السيرفر. */
@@ -212,6 +255,18 @@ final class Remote {
             if (lv > BuildConfig.VERSION_CODE && !done.contains("|v" + lv + "|")) {
                 post(c, 99, "تحديث جديد " + g.optString("latestName"), "افتح التطبيق واضغط تحديث، ويُثبّت من داخله.", "home");
                 done += "v" + lv + "|";
+            }
+            // رد على رسالته: إشعار واحد لكل زيادة
+            int ur = g.optInt("msg"), was = (int) Store.num("urSeen");
+            if (ur > was) post(c, 98, "وصلك رد على رسالتك", "افتح «راسلنا» في ورشة المهندس لتقرأه.", "msg");
+            if (ur != was) Store.num("urSeen", ur);
+            // لهاتف الأدمن: ملخص الأمس مرة في اليوم، ورسائل الناس فور وصولها
+            JSONObject d = Store.get("adminKey", "").isEmpty() ? null : g.optJSONObject("adm");
+            if (d != null) {
+                int m = d.optInt("msg"), mw = (int) Store.num("admMsg"); String day = d.optString("d");
+                if (!day.equals(Store.get("admDay", ""))) { Store.set("admDay", day); post(c, 97, "ملخص أمس", "جديد: " + d.optInt("new") + "، نشط: " + d.optInt("act") + "، زيارات: " + d.optInt("vis") + "، تنزيلات: " + d.optInt("dl") + (m > 0 ? "، رسائل تنتظرك: " + m : "") + (d.optInt("crash") > 0 ? "، أعطال: " + d.optInt("crash") : ""), "admin"); }
+                else if (m > mw) post(c, 96, "رسالة جديدة من مستخدم", m == 1 ? "رسالة واحدة تنتظر ردك." : "رسائل تنتظر ردك: " + m, "admin");
+                if (m != mw) Store.num("admMsg", m);
             }
             Store.set("notified", done.length() > 4000 ? "|" + done.substring(done.length() - 3000) : done);
         } catch (Exception ignored) { }

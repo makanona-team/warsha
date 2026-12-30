@@ -253,6 +253,11 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void usage(String json) { Store.set("use", json); }
+        @JavascriptInterface public void stat(String k) { Remote.stat(k); }
+        /** الاختصاص، للإعلانات الموجّهة فقط. */
+        @JavascriptInterface public void spec(String s) { Store.set("sp", s != null && s.matches("[a-z]{2,8}") ? s : ""); }
+        @JavascriptInterface public void msg(String json) { Remote.BG.execute(() -> send("msg", Remote.msg(json))); }
+        @JavascriptInterface public void forget() { Remote.BG.execute(() -> send("forget", Remote.forget() ? "ok" : "")); }
         @JavascriptInterface public void telemetry(boolean on) {
             if (!on && Store.flag("tele", true)) Remote.BG.execute(Remote::forgetName);
             Store.setFlag("tele", on);

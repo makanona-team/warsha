@@ -11,10 +11,10 @@ const api = async (p, b) => { const r = await fetch(p, { method: 'POST', headers
 const rnd = () => [...crypto.getRandomValues(new Uint8Array(16))].map(x => (x % 36).toString(36)).join(''); if (!get('id')) { set('id', rnd()); set('first', Date.now()); }
 const ver = IOS ? 'iOS ' + ((UA.match(/OS (\d+)[_.](\d+)/) || UA.match(/Version\/(\d+)\.(\d+)/) || []).slice(1, 3).join('.') || '?') : /Android/.test(UA) ? 'Web' : 'PC', kind = IOS ? (/iPad/.test(UA) || PAD ? 'iPad' : 'iPhone') : /Android/.test(UA) ? 'Browser' : 'Computer';
 const cfg = () => { const c = get('cfg', {}), w = c.web; c.latestVersion = w ? w.c : 0; c.latestName = w ? w.n : ''; c.minVersion = Math.min(c.minVersion || 0, w ? w.c : 0); return c; };
-const dev = () => ({ id: get('id'), vc: W.c, vn: W.n, model: IOS ? 'Apple ' + kind : 'Web ' + kind, android: ver, first: get('first'), open, name: get('who', ''), tel: get('tel', ''), use: mine('use', {}) }), open = Date.now();
+const some = () => Object.fromEntries(Object.entries(get('qa', {})).slice(0, 40)), dev = () => ({ id: get('id'), vc: W.c, vn: W.n, model: IOS ? 'Apple ' + kind : 'Web ' + kind, android: ver, first: get('first'), open, name: get('who', ''), tel: get('tel', ''), use: mine('use', {}) }), open = Date.now();
 const tell = async c => { // إحصائيات وأعطال، بنفس قواعد التطبيق
   if ((c.switches || {}).telemetry === false || !get('tele', true)) return; const l = get('ping', 0), n = Date.now();
-  if (n - l > 72 * HOUR || (open > l && n - l > 6 * HOUR) || get('pvc') !== W.c) { await api('/ping', dev()); set('ping', n); set('pvc', W.c); }
+  if (n - l > 72 * HOUR || (open > l && n - l > 6 * HOUR) || get('pvc') !== W.c) { const qa = some(); await api('/ping', { ...dev(), qa }); set('ping', n); set('pvc', W.c); const o = get('qa', {}); for (const k in qa) { o[k] -= qa[k]; if (!(o[k] > 0)) delete o[k]; } set('qa', o); }
   const x = get('crash', ''); if (x) { const r = JSON.parse(await api('/crash', { ...dev(), trace: x })); set('crash', ''); if (r.msg) send('fixmsg', r.msg); }
 };
 /* التخزين للعمل بلا إنترنت. كل ملف محفوظ ببصمته، فالتحديث ينزّل ما تغيّر فقط، والانقطاع يكمل من حيث توقف */
@@ -27,16 +27,20 @@ const fill = (b, prog) => (busy = busy || (async () => {
 })().finally(() => { busy = null; }));
 const have = async () => { try { const r = await (await caches.open('warsha')).match('/x/ready'); return r ? (await r.json()).b : ''; } catch (e) { return ''; } };
 const refresh = async force => {
-  let ok = 0; if (force || Date.now() - get('at', 0) > 10 * 6e4) try { const r = await fetch('/config' + tok()); if (!r.ok) throw 0; const c = await r.json(); set('cfg', c); set('at', Date.now()); ok = 1; tell(c).catch(() => {}); } catch (e) {} else ok = 2;
+  let ok = 0; if (force || Date.now() - get('at', 0) > 10 * 6e4) try { const r = await fetch(`/config${tok() || '?'}&os=${IOS ? 'ios' : 'web'}&vc=${W.c}&sp=${encodeURIComponent(get('sp', ''))}`, { headers: { 'x-dev': get('id'), ...(get('ms') ? { 'x-ms': '1' } : {}) } }); if (!r.ok) throw 0; const c = await r.json(); set('cfg', c); set('at', Date.now()); ok = 1; tell(c).catch(() => {}); } catch (e) {} else ok = 2;
   send('cfgAt', String(get('at', 0))); if (ok) send('config', JSON.stringify(cfg())); if (force) send('checked', ok ? 'ok' : ''); const w = cfg().web; if (can && ok === 1 && w && w.c === W.c && w.b !== W.b && (await have()) === W.b) fill(w.b).catch(() => {}); // إصلاح للإصدار نفسه يصل بهدوء عند الفتح التالي
 };
 const late = (f, t) => p => { try { p.then(x => send(t, f(x)), () => send(t, '')); } catch (e) { send(t, ''); } }, mq = matchMedia('(prefers-color-scheme:dark)');
+let line = Promise.resolve(); // رسائل «راسلنا» واحدة بعد أخرى
 window.Native = {
   info: () => JSON.stringify({ vc: W.c, vn: W.n, night: mq.matches, cfgAt: get('at', 0) }), config: () => JSON.stringify(cfg()), refresh,
   update: () => { const w = cfg().web; if (!w) return; if (!can) { location.reload(); return; } send('dl', 0); fill(w.b, p => send('dl', p)).then(() => location.reload(), () => send('dlfail', 'انقطع الإنترنت. أعد المحاولة، ويُكمل التنزيل من حيث توقف.')); },
   openApk: () => { location.href = '/' + tok(); }, openUrl: u => { window.open(u, '_blank', 'noopener'); },
   print: t => { const o = document.title; document.title = t; window.print(); setTimeout(() => { document.title = o; }, 1500); },
   vibrate: ms => { if (navigator.vibrate) navigator.vibrate(ms); }, bars: d => { let m = document.querySelector('meta[name=theme-color]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.append(m); } m.content = d ? '#121316' : '#f6f8fc'; },
+  stat: k => { const o = get('qa', {}); if (/^[oxl]\.[\w-]{1,30}$/.test(k) && (o[k] || Object.keys(o).length < 150)) { o[k] = (o[k] || 0) + 1; set('qa', o); } }, spec: s => set('sp', s || ''),
+  msg: j => { line = line.then(() => fetch('/msg', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...JSON.parse(j), id: get('id'), vn: W.n, model: dev().model }) }).then(r => r.text()).then(t => { const r = JSON.parse(t); if (r.ok && r.list.length) set('ms', 1); send('msg', t); }).catch(() => send('msg', ''))); },
+  forget: () => { api('/forget', { id: get('id'), bk: get('bk', '') }).then(() => { set('tele', false); set('ms', 0); set('who', ''); set('tel', ''); set('qa', {}); set('bk', ''); set('crash', ''); send('forget', 'ok'); }, () => send('forget', '')); },
   usage() {}, dirty() {}, newsRead() {}, batteryOk: () => true, notifOk: () => true, isAdmin: () => false, admin: k => { if (k) send('toast', 'لوحة التحكم تعمل داخل تطبيق أندرويد فقط.'); },
   telemetry: on => { const w = get('tele', true); set('tele', !!on); if (w && !on) api('/ping', { ...dev(), name: '', tel: '' }).catch(() => {}); }, who: n => { if (n !== get('who', '')) { set('who', n); set('ping', 0); } }, tel: t => { if (t !== get('tel', '')) { set('tel', t); set('ping', 0); } },
   jsError: s => set('crash', `v${W.n} ${kind} ${ver}\n${String(s).slice(0, 6000)}`), copy: s => { if (navigator.clipboard) navigator.clipboard.writeText(s).catch(() => {}); }, phone: () => IOS ? `Apple\nApple\n${kind}\n` : '',

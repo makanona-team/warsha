@@ -127,7 +127,7 @@ const draw = () => {
 const pick = i => {
   const q = run.q, day = run.c === 'day', d = db(), ok = !!q.o[i].ok; if (run.a >= 0) return; run.a = i; run.p = ok && !run.old ? Q.LV[q.l][1] : 0;
   if (run.c === 'link') { store.set('lk', store.get('lk', []).filter(k => k !== run.key).concat(run.key).slice(-300)); if (run.old) { use('link_old'); vib(ok ? 12 : 40); draw(); return; } }
-  d.n++; if (ok) d.ok++; d.p += run.p; const s = d.cat[q.c] || [0, 0]; d.cat[q.c] = [s[0] + (ok ? 1 : 0), s[1] + 1]; saw(d, q);
+  App.ui.stat((ok ? 'o.' : 'x.') + q.id); d.n++; if (ok) d.ok++; d.p += run.p; const s = d.cat[q.c] || [0, 0]; d.cat[q.c] = [s[0] + (ok ? 1 : 0), s[1] + 1]; saw(d, q);
   if (day) { d.ch.a.push([i, ok ? 1 : 0]); if (fin(d.ch)) { const n = d.ch.n; d.hist = Object.fromEntries(Object.entries({ ...(d.hist || {}), [n]: chP(d.ch) }).filter(([k]) => +k > n - 15)); d.str = (d.lastc || 0) === n - 1 ? (d.str || 0) + 1 : 1; d.best = Math.max(d.best, d.str); d.lastc = n; use('quiz_day'); if (enter()) setTimeout(() => rsend({}), 0); if (window.Auto) setTimeout(() => Auto.put(1), 1500); if (window.RemindUI) RemindUI.soon(); } }
   put(d); if (window.Fy) Fy.quiz(q, ok); if (!ok) Learn.miss(q.id); use(ok ? 'quiz_ok' : 'quiz_no'); vib(ok ? 12 : 40); draw(); $('qr').scrollIntoView({ block: 'start', behavior: 'smooth' });
 };
@@ -235,6 +235,6 @@ const tile = () => { const d = db(), t = isDay(d), s = streak(d); return `<a cla
 // عند استرجاع نسخة احتياطية: يبقى الأعلى نقاطاً
 const mergeRk = b => { const R = rk(); if (!b || !b.id || !b.on || (R.on && !R.au) || b.id === R.id) return; if (R.on) rsend({ off: 1 }); store.set('rk', { on: 1, id: String(b.id), name: String(b.name || '').slice(0, 24), ...(b.au ? { au: 1 } : {}) }); };
 const merge = b => { if (b && b.p >= 0 && b.cat && b.seen && b.iv && b.p > db().p) store.set('quiz', b); };
-return { sol, syncName, linkOf, board, look, phoneName, rankIn, reported, sync, mergeRk, mark, flag, today, week, chImg, best5, send, route, pic, symbols, tile, merge, paint, art: ART, am: AM };
+return { quit: () => { if (rk().on) leave(); }, sol, syncName, linkOf, board, look, phoneName, rankIn, reported, sync, mergeRk, mark, flag, today, week, chImg, best5, send, route, pic, symbols, tile, merge, paint, art: ART, am: AM };
 })();
 window.Play = Play;

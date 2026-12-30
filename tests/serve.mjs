@@ -1,9 +1,9 @@
 // سيرفر محلي للفحص: node tests/serve.mjs [المنفذ]. يحتاج أولاً tools/web.js و tools/questions.js
-import {readFileSync,existsSync,statSync,copyFileSync} from 'node:fs';import http from 'node:http';
+import {readFileSync,existsSync,statSync,copyFileSync} from 'node:fs';import http from 'node:http';import {makeD1} from './d1.mjs';
 const ROOT=new URL('..',import.meta.url).pathname,PUB=ROOT+'worker/pub';copyFileSync(ROOT+'worker/src/index.js','/tmp/widx.mjs');const W=(await import('/tmp/widx.mjs')).default;
 const M=new Map(),KV={get:async(k,t)=>{const v=M.get(k);return v==null?null:t==='json'?JSON.parse(v.v):v.v},put:async(k,v,o)=>{M.set(k,{v,m:o?.metadata})},delete:async k=>M.delete(k),getWithMetadata:async k=>({value:M.get(k)?.v??null,metadata:M.get(k)?.m??null}),list:async({prefix})=>({keys:[...M].filter(([k])=>k.startsWith(prefix)).map(([name,x])=>({name,metadata:x.m})),list_complete:true})};
 const T={js:'text/javascript',css:'text/css',webp:'image/webp',png:'image/png',jpg:'image/jpeg',json:'application/json',woff2:'font/woff2',txt:'text/plain'};
 const file=p=>{const f=PUB+p;return existsSync(f)&&statSync(f).isFile()?new Response(readFileSync(f),{headers:{'content-type':T[f.split('.').pop()]||'application/octet-stream'}}):null};
-const env={KV,ADMIN_KEY:'k',ASSETS:{fetch:async r=>file(new URL(r.url).pathname)||new Response('',{status:404})}};
+const env={KV,DB:makeD1(),ADMIN_KEY:'k',ASSETS:{fetch:async r=>file(new URL(r.url).pathname)||new Response('',{status:404})}};
 const RF=globalThis.fetch;globalThis.fetch=async(u,o)=>String(u).includes('github.com')?new Response(new Uint8Array(1000),{headers:{'content-length':'1000'}}):RF(u,o);
 http.createServer(async(q,s)=>{const b=[];for await(const c of q)b.push(c);const u='http://localhost:'+(process.argv[2]||8787)+q.url;let r=q.method==='GET'?file(new URL(u).pathname):null;r=r||await W.fetch(new Request(u,{method:q.method,headers:q.headers,body:b.length?Buffer.concat(b):undefined}),env,{waitUntil(){}});s.writeHead(r.status,Object.fromEntries(r.headers));s.end(Buffer.from(await r.arrayBuffer()))}).listen(process.argv[2]||8787);

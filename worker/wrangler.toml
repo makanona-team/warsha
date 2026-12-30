@@ -10,6 +10,12 @@ crons = []
 binding = "KV"
 id = "__KV_ID__"
 
+# القاعدة الحالية. KV أعلاه للقراءة فقط أثناء النقل، ومرجع بعده
+[[d1_databases]]
+binding = "DB"
+database_name = "warsha-db"
+database_id = "__DB_ID__"
+
 # أيقونة صفحة الرابط وملفات الأسئلة. تُصنع عند النشر بالأداة tools/questions.js
 [assets]
 directory = "./pub"

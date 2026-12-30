@@ -23,8 +23,8 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 } # وسوم الإصدارات لنسخة المتصفح
       - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: node tests/worker.test.mjs
+        with: { node-version: '22' }
+      - run: node tests/worker.test.mjs && node tests/db.test.mjs
       - name: Check secrets
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$K" ]; then echo "::error::أضف الأسرار CLOUDFLARE_API_TOKEN و CLOUDFLARE_ACCOUNT_ID و APP_SECRET"; exit 1; fi
@@ -35,6 +35,15 @@ jobs:
           if [ -z "$ID" ]; then ID=$(curl -s -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" -d '{"title":"warsha-kv"}' "$API" | jq -r '.result.id // empty'); fi
           if [ -z "$ID" ]; then echo "::error::تعذّر إنشاء KV. تأكد أن التوكن فيه Workers KV Storage: Edit و Workers Scripts: Edit"; exit 1; fi
           sed -i "s/__KV_ID__/$ID/" worker/wrangler.toml
+      - name: Database
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database"; H="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          R=$(curl -s -H "$H" "$API?name=warsha-db"); [ "$(jq -r .success <<<"$R")" = true ] || { echo "::error::مفتاح Cloudflare لا يصل إلى D1. أضف له D1: Edit. $(jq -c .errors <<<"$R")"; exit 1; }
+          DB=$(jq -r '.result[]? | select(.name=="warsha-db") | .uuid' <<<"$R")
+          if [ -z "$DB" ]; then R=$(curl -s -X POST -H "$H" -H 'content-type: application/json' -d '{"name":"warsha-db","primary_location_hint":"eeur"}' "$API"); DB=$(jq -r '.result.uuid // empty' <<<"$R"); fi
+          [ -n "$DB" ] || { echo "::error::تعذّر إنشاء القاعدة: $(jq -c .errors <<<"$R")"; exit 1; }
+          jq -Rs '{sql:.}' worker/schema.sql | curl -s -X POST -H "$H" -H 'content-type: application/json' --data @- "$API/$DB/query" | jq -e .success
+          sed -i "s/__DB_ID__/$DB/" worker/wrangler.toml
       - name: Deploy
         working-directory: worker
         run: |
@@ -49,6 +58,15 @@ jobs:
           URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' out.txt | head -1)
           [ -n "$URL" ] || { echo "::error::لم يُعرف رابط السيرفر"; exit 1; }
           echo "URL=$URL" >> "$GITHUB_ENV"; echo "### السيرفر: $URL" >> "$GITHUB_STEP_SUMMARY"
+      # نقل ما في KV القديمة. آمن عند التكرار: ما في الجديدة لا يُستبدل، والقديمة لا تُمس
+      - name: Move data
+        run: |
+          sleep 15; P() { curl -s --max-time 90 -X POST -H "x-key: $K" -H 'content-type: application/json' -d "$1" "$URL/admin/api/migrate"; }
+          C=$(P '{"check":1}'); echo "قبل: $C"; [ "$(jq -r '.old|type' <<<"$C")" = object ] || { echo "::error::السيرفر لا يجيب عن النقل"; exit 1; }
+          if [ "$(jq -r .moved <<<"$C")" != true ]; then
+            CUR=''; for i in $(seq 1 400); do R=$(P "$(jq -nc --arg c "$CUR" '{cursor:$c}')"); N=$(jq -r '.n // empty' <<<"$R"); if [ -z "$N" ]; then echo "إعادة: $R"; sleep 5; F=$((${F:-0}+1)); [ $F -lt 8 ] || { echo "::error::توقف النقل"; exit 1; }; continue; fi; [ "$(jq -r .done <<<"$R")" = true ] && { echo "تم في $i دفعة"; break; }; CUR=$(jq -r .cursor <<<"$R"); done
+            C=$(P '{"check":1}'); echo "بعد: $C"; [ "$(jq -r .missing <<<"$C")" = 0 ] && [ "$(jq -r .moved <<<"$C")" = true ] || { echo "::error::لم تُنقل كل السجلات"; exit 1; }
+          fi
       - name: Check link page
         run: |
           sleep 10; ok=1
@@ -58,7 +76,7 @@ jobs:
           curl -s "$URL/w/b12.json" | head -c 60; echo; curl -sfo /dev/null -w 'icon %{http_code}\n' "$URL/icon.png" || ok=0
           HOME_=$(grep -oP '^HOME = "\K[^"]+' worker/wrangler.toml)
           curl -so /dev/null -w 'old→ %{http_code} %{redirect_url}\n' "$URL/"
-          for p in / /app/ /config /icon.png /m/i180.png /app/sw.js /.well-known/assetlinks.json /q/b12.5 /app/m.json; do c=$(curl -s -A bot -o /dev/null -w '%{http_code}' "$HOME_$p"); echo "new $p $c"; [ "$c" = 200 ] || ok=0; done
+          for p in / /fb /privacy /app/ /config /icon.png /m/i180.png /app/sw.js /.well-known/assetlinks.json /q/b12.5 /app/m.json; do c=$(curl -s -A bot -o /dev/null -w '%{http_code}' "$HOME_$p"); echo "new $p $c"; [ "$c" = 200 ] || ok=0; done
           curl -s -A bot "$HOME_/" | grep -q 'data-st=' || { ok=0; echo "العنوان الجديد لا يعرض صفحة التحميل"; }
           B2=$(curl -s "$URL/l/list.json" | jq -r '.[0].b'); curl -sfo /dev/null "$HOME_/a/$B2/app.js" || { ok=0; echo "ملفات نسخة المتصفح ناقصة على العنوان الجديد"; }
           curl -s -r 0-9 -o /dev/null -w 'new video %{http_code}\n' "$HOME_/ad.mp4"; curl -s -r 100-199 -o /dev/null -D - "$HOME_/apk" | grep -iE '^HTTP|content-disp|content-range|location' || true

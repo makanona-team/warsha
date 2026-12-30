@@ -17,6 +17,6 @@ const build = (dir) => {
 const list = [build(ROOT)], tags = []; try { tags.push(...git('tag', '-l', 'v*').split('\n').filter((t) => /^v[\d.]+$/.test(t))); } catch (e) { /* بلا سجل */ }
 const cand = []; for (const t of tags) try { const c = +git('show', `${t}:app/build.gradle`).match(/versionCode (\d+)/)[1]; if (c >= MIN) cand.push({ t, c }); } catch (e) { /* وسم قديم */ }
 cand.sort((x, y) => y.c - x.c); for (const [i, { t, c }] of cand.entries()) { if (list.some((x) => x.c === c) || (i >= KEEP && t !== 'v' + process.argv[2])) continue; const d = fs.mkdtempSync(path.join(os.tmpdir(), 'web')); fs.writeFileSync(path.join(d, 'x.tar'), run('git', ['-C', ROOT, 'archive', t, WWW, 'app/build.gradle'], { maxBuffer: 2 ** 28 })); run('tar', ['-xf', 'x.tar'], { cwd: d }); list.push(build(d)); }
-fs.writeFileSync(path.join(PUB, 'l', 'list.json'), JSON.stringify(list.sort((x, y) => y.c - x.c))); fs.copyFileSync(path.join(WEB, 'land.html'), path.join(PUB, 'l', 'land.txt'));
+fs.writeFileSync(path.join(PUB, 'l', 'list.json'), JSON.stringify(list.sort((x, y) => y.c - x.c))); fs.copyFileSync(path.join(WEB, 'land.html'), path.join(PUB, 'l', 'land.txt')); fs.copyFileSync(path.join(WEB, 'privacy.html'), path.join(PUB, 'l', 'privacy.txt'));
 fs.writeFileSync(path.join(PUB, '_headers'), '/a/*\n  Cache-Control: public, max-age=31536000, immutable\n/m/*\n  Cache-Control: public, max-age=86400\n');
 console.log('نسخ المتصفح:', list.map((x) => `${x.n} (${x.b})`).join('، '));

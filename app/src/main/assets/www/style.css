@@ -260,3 +260,6 @@ input:not([type=checkbox]):not([type=range]):focus,select:focus,textarea:focus{o
 /* الشريط السفلي: المحدد أيقونته ممتلئة داخل كبسولة */
 #tabs a>span{width:56px;height:30px;border-radius:15px;margin:0 auto 1px;display:grid;place-items:center;font-size:18px}#tabs .msi{color:var(--mut)}#tabs a[aria-current=page]>span{background:var(--tint)}#tabs a[aria-current=page] .msi{color:var(--ontint)}#tabs a[aria-current=page] .msi path{display:none}#tabs a[aria-current=page] .msi .on{display:inline}
 @media print{.c,.cats a{box-shadow:none}}
+
+/* راسلنا */
+.mb{max-width:86%;width:fit-content;margin:10px 0 0;padding:10px 14px;border-radius:16px;background:var(--tint);color:var(--ontint)}.mb p{margin:0;white-space:pre-line;overflow-wrap:anywhere}.mb small{display:block;font-size:13px;opacity:.85;margin-top:2px}.mb.ma{margin-inline-start:auto;background:var(--sf2);color:var(--ink)}#mk{margin:0 0 12px}#mx{height:120px}
