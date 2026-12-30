@@ -126,7 +126,7 @@ const paint = () => {
     if (b.id === 'ln') {
       if (st.q.o[st.a].ok || ONCE.includes(st.k)) st.n++;
       if (st.n >= st.L.length) { st.end = true; if (st.k === 'lesson' || st.k === 'site') finish(x.id); else if (st.k === 'test') { use('road_ex'); if (Road.examOk(st.ok, st.L.length)) { finish(x.id); const d = done(); u.L.forEach(l => { d[l.id] = d[l.id] || 1; }); store.set('road', d); reSes(); } } else if (st.k === 'place') { use('road_pl'); if (st.ok >= Road.pass) { const d = done(); Road.basics.forEach(i => { d[i] = d[i] || 1; }); store.set('road', d); if (N) N.dirty(); reSes(); } } else use(st.k === 'mine' ? 'road_mn' : 'road_rv'); keep(); if (st.k === 'rev' && inSes('rev')) putSes({ rd: 1 }); if (st.k === 'test' && !done()[x.id] && inSes(x.id)) putSes({ f: [...new Set([...(ses().f || []), x.id])] }); paint(); $('le').scrollIntoView({ block: 'nearest' }); return; }
-      if (st.k !== 'site' && st.n % Daily.BREAK === 0) { st.br = 1; st.a = -1; keep(); paint(); window.scrollTo(0, 0); return; }
+      if (ONCE.includes(st.k) && st.n % Daily.BREAK === 0) { st.br = 1; st.a = -1; keep(); paint(); window.scrollTo(0, 0); return; }
       again(); keep(); paint(); $('lq').scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
   };

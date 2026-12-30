@@ -40,7 +40,7 @@ const get = async (env, k, d) => (await env.KV.get(k, 'json')) || d;
 const put = (env, k, v, o) => env.KV.put(k, JSON.stringify(v), o);
 const config = async (env) => { const c = await get(env, 'config', {}), sw = {}; if (c.minVersion < SINCE) c.minVersion = 0; for (const k in LABELS) sw[k] = !(c.switches && c.switches[k] === false); return { minVersion: c.minVersion || 0, switches: sw }; };
 const isAdmin = (req, env) => { const a = req.headers.get('x-key') || '', b = env.ADMIN_KEY || ''; if (!b || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
-const sigOf = (t) => { const l = String(t).split('\n').slice(1).map((x) => x.trim()).filter(Boolean).slice(0, 2).join(' | ').replace(/\d{4,}/g, '#'); let h = 5381; for (let i = 0; i < l.length; i++) h = ((h * 33) ^ l.charCodeAt(i)) >>> 0; return [h.toString(36), clip(l, 260)]; };
+const sigOf = (t) => { const l = String(t).split('\n').slice(1).map((x) => x.trim()).filter((x) => x && !x.startsWith('·')).slice(0, 2).join(' | ').replace(/\d{4,}/g, '#'); let h = 5381; for (let i = 0; i < l.length; i++) h = ((h * 33) ^ l.charCodeAt(i)) >>> 0; return [h.toString(36), clip(l, 260)]; };
 const code = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(12)); return [...r].map((x) => A[x % A.length]).join(''); };
 const listAll = async (env, prefix) => { let all = [], cursor; do { const r = await env.KV.list({ prefix, cursor, limit: 1000 }); all = all.concat(r.keys.map((k) => ({ key: k.name, ...(k.metadata || {}) }))); cursor = r.list_complete ? null : r.cursor; } while (cursor && all.length < 8000); return all; };
 const body = async (req, max) => { const t = await req.text(); if (t.length > max) return null; try { const j = JSON.parse(t); return j && typeof j === 'object' ? j : null; } catch (e) { return null; } };
@@ -204,7 +204,7 @@ export default {
     }
     if (p === '/crash' && m === 'POST') {
       const b = await body(req, 20000); if (!b || !b.trace) return json({ ok: false }, 400); if (!(await room(env, 'crash', 3000))) return json({ ok: false }, 429);
-      const [sig, head] = sigOf(b.trace); await env.KV.put(`crash:${Date.now()}:${Math.random().toString(36).slice(2, 6)}`, clip(b.trace, 8000), { metadata: { vn: clip(b.vn, 12), model: clip(b.model, 40), sig, head: clip(head, 200), ts: Date.now() }, expirationTtl: 60 * DAY });
+      const [sig, head] = sigOf(b.trace); await env.KV.put(`crash:${Date.now()}:${Math.random().toString(36).slice(2, 6)}`, clip(b.trace, 8000), { metadata: { vn: clip(b.vn, 12), model: clip(b.model, 40), sig, head: clip(head, 200), pg: clip(String(b.trace).split('\n').map((x) => x.trim()).filter((x) => x.startsWith('·')).map((x) => x.slice(1).trim()).join('، '), 200), ts: Date.now() }, expirationTtl: 60 * DAY });
       const fx = (await get(env, 'fixes', {}))[sig];
       return json({ ok: true, msg: (fx && fx.m) || '' });
     }

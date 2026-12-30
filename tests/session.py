@@ -35,6 +35,10 @@ with sync_playwright() as p:
     # صفحة المسار مختصرة، والإيقاع
     nav('road'); shot('s05road',True); assert pg.locator('details.ru[open]').count()==0 and not pg.evaluate("document.querySelector('#alu').open"); n0=pg.locator('.rl').count(); assert n0==159+21+13,n0
     pg.click('[data-pc="20"]'); pg.wait_for_timeout(100); assert len(pg.evaluate("JSON.parse(localStorage.ses).L"))>=4 and pg.get_attribute('[data-pc="20"]','aria-pressed')=='true'; pg.click('[data-pc="5"]'); pg.click('#alu>summary'); pg.wait_for_timeout(150); assert pg.is_visible('#sps'); pg.click('[data-sp="pipe"]') if pg.locator('[data-sp="pipe"]').count() else pg.click('[data-sp] >> nth=1'); pg.wait_for_timeout(100); assert pg.evaluate("document.querySelector('#alu').open"); shot('s06all',True)
+    # جواب خطأ في درس يعيد السؤال نفسه، بلا استراحة
+    nav('l-1f')
+    for i in range(3): ans(False); pg.click('#ln'); pg.wait_for_timeout(60); assert pg.locator('#brk').count()==0 and pg.locator('[data-lo]').count()==4
+    ans(); pg.click('#ln'); pg.wait_for_timeout(60); assert pg.locator('#le').count()==1
     # اختبار من 10: استراحة بعد 5، وحفظ بعد كل جواب حتى بعد إغلاق التطبيق
     t=pg.evaluate("Road.units.find(u=>Road.exam(u).length===10).test.id"); nav('l-'+t); 
     for i in range(2): ans(i==0); pg.click('#ln'); pg.wait_for_timeout(60)

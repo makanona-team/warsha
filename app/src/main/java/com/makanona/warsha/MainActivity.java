@@ -87,7 +87,9 @@ public class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView v, String u) { ready = true; openPage(); }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-                Remote.saveCrash("WebView renderer gone, crashed=" + d.didCrash());
+                String u = null; try { u = v.getUrl(); } catch (Exception ignored) { }
+                int i = u == null ? -1 : u.indexOf('#');
+                Remote.saveCrash("WebView renderer gone, crashed=" + d.didCrash() + "\n· الصفحة: " + (i < 0 ? "home" : u.substring(i + 1)) + "\n· " + Remote.memory(MainActivity.this));
                 web = null;
                 recreate();
                 return true;

@@ -104,14 +104,13 @@ final class Remote {
                 try { if (qa.length() > 0) d.put("qa", qa); } catch (Exception ignored) { }
                 if (http(a + "/ping", d, null) != null) { Store.set("prevId", ""); Store.num("pingAt", now); Store.num("pingVc", BuildConfig.VERSION_CODE); sent(qa); }
             }
-            String cr = Store.get("crash", "");
-            if (!cr.isEmpty()) try {
+            String cr;
+            for (int n = 0; n < 5 && !(cr = Store.get("crash", "").split(SEP, 2)[0]).isEmpty(); n++) try {
                 String r = http(a + "/crash", device().put("trace", cr), null);
-                if (r != null) {
-                    Store.set("crash", "");
-                    String m = new JSONObject(r).optString("msg", "");
-                    if (!m.isEmpty()) MainActivity.send("fixmsg", m);
-                }
+                if (r == null) break;
+                sentCrash(cr);
+                String m = new JSONObject(r).optString("msg", "");
+                if (!m.isEmpty()) MainActivity.send("fixmsg", m);
             } catch (Exception ignored) { }
         }
         return t;
@@ -179,9 +178,28 @@ final class Remote {
         return false;
     }
 
-    static void saveCrash(String s) {
+    /** خمسة أعطال على الأكثر تنتظر الإنترنت، ولا يمحو الأخير ما قبله. */
+    private static final String SEP = "\u001e";
+    private static final Object CR = new Object();
+    static void saveCrash(String s) { synchronized (CR) {
         String h = "v" + BuildConfig.VERSION_NAME + " " + App.model() + " android " + Build.VERSION.RELEASE + "\n";
-        Store.set("crash", h + (s.length() > 6000 ? s.substring(0, 6000) : s));
+        String all = Store.get("crash", ""), one = h + (s.length() > 6000 ? s.substring(0, 6000) : s).replace(SEP, "");
+        if (all.split(SEP, -1).length >= 5) all = all.substring(all.indexOf(SEP) + 1);
+        Store.set("crash", all.isEmpty() ? one : all + SEP + one);
+    } }
+
+    private static void sentCrash(String one) { synchronized (CR) {
+        String all = Store.get("crash", "");
+        if (all.equals(one)) Store.set("crash", ""); else if (all.startsWith(one + SEP)) Store.set("crash", all.substring(one.length() + 1));
+    } }
+
+    /** الذاكرة وقت العطل: لنعرف هل ضاق الهاتف نفسه. */
+    static String memory(Context c) {
+        try {
+            android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo();
+            ((android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(m);
+            return "ذاكرة الهاتف " + (m.totalMem >> 20) + " م.ب، المتاح بعد العطل " + (m.availMem >> 20) + (m.lowMemory ? "، ضيقة" : "");
+        } catch (Exception e) { return "الذاكرة غير معروفة"; }
     }
 
     /** رمز النسخة الاحتياطية، أو null. */
