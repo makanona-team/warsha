@@ -34,7 +34,7 @@ let list = null;
 const today = () => { const s = store.get('fy', {}); if (s.n === day() && s.L && s.L.length) return s; const L = cards(state()); const o = { n: day(), L, hide: [] }; store.set('fy', o); const top = rank(I(), Road.units.map(u => u.id), day())[0]; if (top) use('in_' + top); return o; };
 const TXT = { tool: ['🧰', 'أداة'], lesson: ['📖', 'درس'], quiz: ['❓', 'سؤال'] };
 const cell = c => { const T = c.k === 'tool' ? App.toolName(c.id) : c.k === 'lesson' ? (Learn.item(c.id) || {}).t : (Quiz.make(c.id, day()) || {}).a; if (!T) return ''; return `<div class="fy"><a href="#${{ tool: 't-', lesson: 'l-', quiz: 'qz-one-' }[c.k]}${c.id}" data-fy="${c.k}"><i>${TXT[c.k][0]}</i><div><small>${c.nw ? '✨ ' : ''}${esc(c.w)}</small><b>${esc(T).replace(/\u2066(.*?)\u2069/g, '<bdi>$1</bdi>')}</b></div></a><button data-fx="${c.k}" aria-label="لا يهمني هذا">✕</button></div>`; };
-const html = () => { if (!ok()) return ''; let s; try { s = today(); } catch (e) { return ''; } const h = s.L.map(cell).join(''); return h ? `<div class="c fyc" id="fy"><h2>🎯 لك اليوم</h2>${h}</div>` : ''; };
+const html = () => { if (!ok()) return ''; let s; try { s = today(); } catch (e) { return ''; } const h = s.L.filter(c => c.k === 'tool').map(cell).join(''); return h ? `<div class="c fyc" id="fy"><h2>🎯 أداة تناسبك اليوم</h2>${h}</div>` : ''; };
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-fy]'), b = e.target.closest('[data-fx]'); if (a) { const c = store.get('fy', {}).L.find(x => x.k === a.dataset.fy); use('fy_' + c.k); put(c.t, 'l', 1.5); }
   const q = $('q') && $('q').value.trim() && e.target.closest('a[href^="#t-"]'); if (q) put(ofTool(q.getAttribute('href').slice(3)), 's', 2);

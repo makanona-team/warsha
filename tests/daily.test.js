@@ -1,0 +1,9 @@
+const D = require('../app/src/main/assets/www/daily.js'), Road = require('../app/src/main/assets/www/road2.js'), as = require('assert');
+const mk = x => D.make({ o: null, day: 100, g: 10, sp: '', d: {}, due: [], ...x }); let n = 0; const ok = (t, v) => { as(v, t); n++; };
+const a = mk({ due: ['a', 'b', 'c', 'd', 'e'] }); ok('3 مراجعة ودرسان', a.r.length === 3 && a.L.length === 2); ok('الإيقاعات', mk({ g: 5 }).L.length === 1 && mk({ g: 20 }).L.length === 4 && mk({ g: 99 }).g === 10);
+ok('ثابتة طوال اليوم', mk({ o: a }) === a); ok('المراجعة أولاً', D.next(a, {}) === 'rev' && D.next({ ...a, rd: 1 }, {}) === a.L[0]); const d1 = { [a.L[0]]: 5 }; ok('الدرس التالي', D.next({ ...a, rd: 1 }, d1) === a.L[1]);
+const b = mk({ o: { ...a, rd: 1 }, g: 20, d: d1 }); ok('تغيير الإيقاع يبقي المنجز', b.L[0] === a.L[0] && b.L.length === 4 && new Set(b.L).size === 4 && b.rd === 1); ok('تقليل الإيقاع', mk({ o: { ...a, rd: 1 }, g: 5, d: d1 }).L.length === 1);
+const c = mk({ day: 101, o: a, d: { [a.L[0]]: 1, [a.L[1]]: 1 } }); ok('يوم جديد بلا تكرار', c.n === 101 && !c.L.some(x => a.L.includes(x))); ok('درس إضافي', D.more(c, { [c.L[0]]: 1, [c.L[1]]: 1 }, '').L.length === 3);
+// يمشي المسار كله: ينتهي، ولا يعلق، والاختبار في يومه وحده
+for (const pass of [1, 0]) for (const sp of ['', ...Object.keys(Road.SP)]) { let d = {}, o = null, day = 1, tests = 0; for (; day < 700; day++) { o = D.make({ o, day, g: 10, sp, d, due: [] }); if (!o.L.length) break; ok('اختبار وحده', !o.L.some(id => /t$/.test(id) && Road.units.some(u => u.test.id === id)) || o.L.length === 1); for (const id of o.L) { const ex = Road.units.some(u => u.test.id === id); if (ex) tests++; if (ex && !pass && tests % 3) o = { ...o, f: [...o.f, id] }; else d[id] = 5; } as(D.next({ ...o, rd: 1 }, d) === ''); } ok('ينتهي المسار ' + sp, day < 700); }
+console.log(`daily: ${n} فحصاً ✓`);

@@ -18,11 +18,11 @@ try:
   for c,n in ((26,'2.2.4'),(27,'2.3')): api('/admin/api/build',{'code':c,'name':n,'notes':'• جديد','dev':'x'})
   api('/admin/api/publish',{'code':26})
   for i in range(12): api('/ping',{'id':f'device-{i:04d}','vc':27 if i<2 else 26,'vn':'2.3' if i<2 else '2.2.4','model':'Samsung A54','android':'14','first':int(time.time()*1000-(i+1)*3*864e5),'qa':{'o.b12':1,'x.b12':3,'l.i1a':2}},{'cf-ipcountry':'SY' if i%3 else 'DE','content-type':'application/json'})
-  for x in ('fb','fb','wa',''): U.urlopen(U.Request(B+'/'+x,headers={'user-agent':'Android'}))
+  for x in ('fb','fb','wa',''): U.urlopen(U.Request(B+'/'+x,headers={'user-agent':'Android','x-cc':'SY'}))
   with sync_playwright() as p:
     b=p.chromium.launch(); c=b.new_context(viewport={'width':390,'height':800},is_mobile=True,has_touch=True,reduced_motion='reduce'); c.expose_function('srv',srv); c.add_init_script(MOCK); pg=c.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto('file:///home/claude/warsha/app/src/main/assets/www/index.html#msg'); pg.wait_for_timeout(700); pg.fill('#mx','السلام عليكم، أريد أداة <b> للنوابض'); pg.click('#msn'); pg.wait_for_selector('.mb:has-text("للنوابض"):not(:has-text("جارٍ"))'); assert pg.input_value('#mx')==''
-    pg.evaluate("location.hash='admin'"); pg.wait_for_selector('#srs'); pg.wait_for_timeout(300); t=pg.inner_text('#view'); assert 'فيسبوك' in t and 'ألمانيا' in t and 'سوريا' in t and 'رسائل (1)' in t, t[:300]
+    pg.evaluate("location.hash='admin'"); pg.wait_for_selector('#srs'); pg.wait_for_timeout(300); t=pg.inner_text('#view'); assert 'فيسبوك' in t and 'ألمانيا' in t and 'سوريا' in t and 'رسائل (1)' in t, t[:300]; ct=[[c.inner_text() for c in r.query_selector_all('td')] for r in pg.query_selector_all('#cty tbody tr')]; assert ['سوريا','8','4','0'] in ct and any(r[0]=='ألمانيا' and r[1]=='4' for r in ct), ct; pg.locator('#cty').screenshot(path=f'{sys.argv[1]}/cty.png')
     def shot(n):
         assert pg.evaluate('document.documentElement.scrollWidth')<=390,n; pg.screenshot(path=f'{out}/{n}.png',full_page=True)
     shot('sum'); pg.click('[data-tb=msg]'); shot('msgs'); pg.click('[data-th]'); pg.wait_for_selector('#thr'); pg.fill('#mrx','أهلاً بك، نضيفها قريباً.'); pg.click('[data-a=mreply]'); pg.wait_for_selector('.mb.ma'); shot('thread'); pg.click('[data-a=mback]'); assert 'رددت' in pg.inner_text('#ap')
