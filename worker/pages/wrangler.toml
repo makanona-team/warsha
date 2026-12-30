@@ -1,0 +1,8 @@
+# العنوان العام للناس. يوصل كل شيء إلى سيرفر warsha، والملفات الثابتة تُقدَّم من هنا مباشرة بلا عدّ على الحد المجاني
+name = "warsha-team"
+pages_build_output_dir = "./dist"
+compatibility_date = "2024-11-01"
+
+[[services]]
+binding = "SRV"
+service = "warsha"

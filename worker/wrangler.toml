@@ -14,3 +14,8 @@ id = "__KV_ID__"
 [assets]
 directory = "./pub"
 binding = "ASSETS"
+
+# HOME العنوان الذي يراه الناس (مشروع Pages في worker/pages)، و OLD عنوان السيرفر نفسه الذي تتصل به التطبيقات
+[vars]
+HOME = "https://warsha-team.pages.dev"
+OLD = "https://warsha.eng-feras8585.workers.dev"

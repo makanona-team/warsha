@@ -361,7 +361,7 @@ const start = () => { kb(); unlose(); $('date').textContent = date(); if (N) { t
 const ui = { $, N, esc, store, view, dialog, toast, share, use, head: (...a) => head(...a), date, dateY, n1, byId, on, jump, sheet, kvs, projects, rtl, ICO, vib, norm, ago, telOf, nameNote: NAME_NOTE, certNote: CERT_NOTE, setName: v => { store.set('prof', { ...store.get('prof', {}), name: v }); tellName(); hello(); if (window.Play) Play.syncName(); }, lastPrj: () => lastPrj };
 // فرق ساعة الهاتف عن السيرفر، من آخر اتصال. الأقل من 10 دقائق يُهمل
 const skew = () => { const d = cfg.now && info.cfgAt ? cfg.now - info.cfgAt : 0; return Math.abs(d) > 6e5 ? d : 0; };
-const api = { cfgAt: () => info.cfgAt, skew, backup, snap, absorb, more: () => { if (location.hash === '#more') moreView(); }, refresh: () => { hello(); route(); }, qoff: () => cfg.qoff || {}, link: () => cfg.link || '', share: () => cfg.share || 'https://warsha.eng-feras8585.workers.dev/q/', ui, cats: CATS, toolName: id => (byId(id) || {}).name || OLD[id], head, askAdmin, cardBtn, start, onNative, back, dialog, toast, perf: '' };
+const api = { cfgAt: () => info.cfgAt, skew, backup, snap, absorb, more: () => { if (location.hash === '#more') moreView(); }, refresh: () => { hello(); route(); }, qoff: () => cfg.qoff || {}, link: () => cfg.link || '', share: () => cfg.share || 'https://warsha-team.pages.dev/q/', ui, cats: CATS, toolName: id => (byId(id) || {}).name || OLD[id], head, askAdmin, cardBtn, start, onNative, back, dialog, toast, perf: '' };
 return api;
 })();
 window.App = App;

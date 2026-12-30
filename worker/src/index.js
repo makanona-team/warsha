@@ -23,14 +23,15 @@ const code = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.get
 const listAll = async (env, prefix) => { let all = [], cursor; do { const r = await env.KV.list({ prefix, cursor, limit: 1000 }); all = all.concat(r.keys.map((k) => ({ key: k.name, ...(k.metadata || {}) }))); cursor = r.list_complete ? null : r.cursor; } while (cursor && all.length < 8000); return all; };
 const body = async (req, max) => { const t = await req.text(); if (t.length > max) return null; try { const j = JSON.parse(t); return j && typeof j === 'object' ? j : null; } catch (e) { return null; } };
 const h_ = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const HOMEVC = 26; // أول إصدار يفتح روابط الأسئلة على العنوان الجديد (HOME). قبل نشره تبقى روابط الأسئلة على القديم
 const LINKVC = 19; // أول إصدار يفتح روابط الأسئلة
 const CERT = 'F5:52:6A:C6:79:F8:05:98:40:E6:5F:49:A1:7B:47:50:0E:27:10:89:FA:6B:FF:F0:66:D2:D6:F2:DA:41:D7:60'; // بصمة شهادة التوقيع العامة، وليست سراً
 // عدّاد يومي: كل مرة حتى المئة، ثم عيّنة من كل عشر، كي لا تُستهلك كتابات KV المجانية
 const bump = async (env, k, big, fn) => { const d = (await env.KV.getWithMetadata(k)).metadata || {}, w = big(d) < 100 ? 1 : Math.random() < 0.1 ? 10 : 0; if (!w) return; fn(d, w); await env.KV.put(k, '1', { metadata: d, expirationTtl: 400 * DAY }); };
 // صفحة السؤال لمن ليس لديه التطبيق. من لديه الإصدار الجديد يفتح أندرويد السؤال داخله قبل أن يصل إلى هنا
-const qpage = ({ id, seed, q, on, rel, no, origin }) => {
+const qpage = ({ id, seed, q, on, rel, no, origin, old }) => {
   const ok = on && q, T = ok && q.a ? q.a : 'سؤال هندسي من زميلك', ready = (rel.code || 0) >= LINKVC, url = `${origin}/q/${id}.${seed}`, tx = (s) => h_(s).replace(/\u2066(.*?)\u2069/g, '<bdi dir="ltr">$1</bdi>');
-  const back = encodeURIComponent(url + '?no=1'), open = `intent://${url.replace(/^https:\/\//, '')}#Intent;scheme=https;package=com.makanona.warsha;S.browser_fallback_url=${back};end`;
+  const back = encodeURIComponent(url + '?no=1'), open = `intent://${`${old}/q/${id}.${seed}`.replace(/^https:\/\//, '')}#Intent;scheme=https;package=com.makanona.warsha;S.browser_fallback_url=${back};end`;
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>هل تعرف الجواب؟ ورشة المهندس</title><meta name="robots" content="noindex"><meta property="og:title" content="🏆 هل تعرف الجواب؟"><meta property="og:description" content="${h_(T.replace(/[\u2066\u2069]/g, ''))}"><meta property="og:image" content="${origin}/icon.png"><link rel="icon" href="/icon.png">
 <style>:root{color-scheme:light dark;--bg:#eef1ec;--card:#fff;--ink:#14211f;--mut:#465652;--line:#cbd4cf;--blue:#1553c7;--on:#fff;--info:#dcebfa}@media(prefers-color-scheme:dark){:root{--bg:#101b1a;--card:#182624;--ink:#eef4f2;--mut:#a9bab5;--line:#33443f;--blue:#7fb0ff;--on:#0f1a19;--info:#12324f}}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 system-ui,"Noto Sans Arabic",Tahoma,sans-serif}main{max-width:520px;margin:0 auto;padding:16px}header{display:flex;align-items:center;gap:12px;margin-bottom:12px}header img{width:52px;height:52px;border-radius:14px}header b{font-size:20px}header span{display:block;color:var(--mut);font-size:15px;line-height:1.4}.c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}h1{font-size:21px;line-height:1.6;margin:0}ol{list-style:none;margin:12px 0 0;padding:0;counter-reset:o}li{counter-increment:o;display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:8px;font-weight:600}li::before{content:counter(o);color:var(--blue);font-weight:700}p{margin:0 0 8px}.s{color:var(--mut);font-size:15px}.v{background:var(--info);border-radius:12px;padding:10px 14px;margin:12px 0 0}a.b{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;font-weight:700;text-decoration:none;margin-bottom:10px;border:1px solid var(--blue);color:var(--blue)}a.go{background:var(--blue);color:var(--on)}</style></head><body><main>
 <header><img src="/icon.png" alt=""><div><b>ورشة المهندس</b><span>${ok ? 'زميلك يتحداك: ' + tx(q.c) : 'أدوات ودروس ومسابقة للمهندس الميكانيكي'}</span></div></header>
@@ -52,12 +53,12 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export default {
   async fetch(req, env, ctx) {
-    const url = new URL(req.url), p = url.pathname.replace(/\/+$/, '') || '/', m = req.method;
+    const url = new URL(req.url), HOME = env.HOME || url.origin, OLD = env.OLD || url.origin, p = url.pathname.replace(/\/+$/, '') || '/', m = req.method;
 
     if (p === '/config' && m === 'GET') {
       const admin = isAdmin(req, env), pv = url.searchParams.has('t') ? await live(req, env, url) : null, [c, rel, cand, ann, qoff] = await Promise.all([config(env), rel_(env), admin ? get(env, 'candidate', {}) : {}, get(env, 'ann', []), get(env, 'qoff', {})]);
       const l = admin && (cand.code || 0) > (rel.code || 0) ? cand : pv ? pv.r : rel, web = pv ? pv.web : await webOf(env, url.origin, rel.code);
-      return json({ now: Date.now(), link: rel.name ? url.origin : '', ...(web ? { web } : {}), share: `${url.origin}/q/`, qoff, minVersion: c.minVersion, switches: c.switches, latestVersion: l.code || 0, latestName: l.name || '', latestUrl: l.name ? `${url.origin}/apk?v=${encodeURIComponent(l.name)}` : '', whatsNew: l.notes || '', ...(admin && l.dev ? { devNotes: l.dev } : {}), announcements: ann.slice(0, 30) });
+      return json({ now: Date.now(), link: rel.name ? HOME : '', ...(web ? { web } : {}), share: `${(l.code || 0) >= HOMEVC ? HOME : OLD}/q/`, qoff, minVersion: c.minVersion, switches: c.switches, latestVersion: l.code || 0, latestName: l.name || '', latestUrl: l.name ? `${url.origin}/apk?v=${encodeURIComponent(l.name)}` : '', whatsNew: l.notes || '', ...(admin && l.dev ? { devNotes: l.dev } : {}), announcements: ann.slice(0, 30) });
     }
     // يخبر أندرويد أن التطبيق هو صاحب هذه الروابط
     if (p === '/.well-known/assetlinks.json') return json([{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: 'com.makanona.warsha', sha256_cert_fingerprints: [CERT] } }]);
@@ -67,7 +68,7 @@ export default {
       let q = null; try { q = r && r.ok && !off[ql[1]] ? await r.json() : null; } catch (e) { /* سؤال غير معروف */ }
       const bot = BOT.test(req.headers.get('user-agent') || ''), no = url.searchParams.has('no');
       if (!bot && !no && q) ctx.waitUntil(bump(env, 'ln:' + today(), (d) => d.op || 0, (d, w) => { d.op = (d.op || 0) + w; const t = d.q || {}; if (t[ql[1]] || Object.keys(t).length < 40) t[ql[1]] = (t[ql[1]] || 0) + w; d.q = t; }).catch(() => {}));
-      return new Response(qpage({ id: ql[1], seed: ql[2], q, on: c.switches.link && c.switches.quiz, rel, no, origin: url.origin }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'", 'referrer-policy': 'no-referrer' } });
+      return new Response(qpage({ id: ql[1], seed: ql[2], q, on: c.switches.link && c.switches.quiz, rel, no, origin: url.origin, old: OLD }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'", 'referrer-policy': 'no-referrer' } });
     }
     // الرابط الثابت للتنزيل. الزائر يستلم الملف من هنا مباشرة، والتحديث من داخل التطبيق (v) يحوَّل إلى المستودع
     if (p === '/apk' && m === 'GET') {
@@ -83,6 +84,7 @@ export default {
     }
     // صفحة التحميل لأندرويد وآيفون. نصها في worker/web/land.html
     if (p === '/' && m === 'GET') {
+      if (url.origin === OLD && HOME !== OLD) return Response.redirect(`${HOME}/${url.search}`, 302); // العنوان القديم يوصل إلى الجديد
       const [L, f] = await Promise.all([live(req, env, url), asset(env, url.origin, '/l/land.txt')]); if (!f) return L.r.name ? new Response(null, { status: 302, headers: { location: '/apk' } }) : json({ error: 'لا يوجد إصدار منشور بعد' }, 404);
       const ua = req.headers.get('user-agent') || '', os = /iPhone|iPad|iPod/.test(ua) ? 'ios' : 'android', tq = L.t ? '?t=' + L.t : '', nonce = code(), q = url.searchParams.get('s') === 'q';
       if (!BOT.test(ua) && !L.own) ctx.waitUntil(page(env, os === 'ios' ? 'i' : /Android/.test(ua) ? 'a' : 'o'));
@@ -180,7 +182,7 @@ export default {
     if (a === 'check') return json({ ok: true });
     if (a === 'state' && m === 'GET') {
       const [c, rel, cand, hist, ann, fixes, devices, crashes, dls, qoff, reports, links, pages, pk] = await Promise.all([config(env), rel_(env), get(env, 'candidate', {}), get(env, 'history', []), get(env, 'ann', []), get(env, 'fixes', {}), listAll(env, 'dev:'), listAll(env, 'crash:'), listAll(env, 'dl:'), get(env, 'qoff', {}), listAll(env, 'qr:'), listAll(env, 'ln:'), listAll(env, 'pg:'), peek(env)]);
-      return json({ config: c, release: rel, candidate: cand, history: hist.filter((h) => h.code >= SINCE), ann, fixes, devices, crashes, downloads: dls, qoff, reports, links, pages, peek: pk, labels: LABELS, origin: url.origin, repo: REPO });
+      return json({ config: c, release: rel, candidate: cand, history: hist.filter((h) => h.code >= SINCE), ann, fixes, devices, crashes, downloads: dls, qoff, reports, links, pages, peek: pk, labels: LABELS, origin: HOME, repo: REPO });
     }
     if (a === 'crash' && m === 'GET') { const k = url.searchParams.get('key') || ''; return k.startsWith('crash:') ? json({ trace: await env.KV.get(k) }) : json({ error: 'bad key' }, 400); }
     const b = m === 'POST' ? await body(req, 20000) : null; if (!b) return json({ error: 'طلب غير صالح' }, 400);

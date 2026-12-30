@@ -42,6 +42,8 @@ jobs:
           node tools/questions.js
           PUB=$(curl -s --max-time 20 "$(jq -r '.api // empty' ../bootstrap.json)/config" | jq -r '.latestName // empty' || true)
           node tools/web.js "$PUB"
+          # العنوان العام أولاً: إن تعذّر حجزه نتوقف قبل أن يوجَّه إليه أحد
+          bash tools/pages.sh
           npx -y wrangler@3 deploy 2>&1 | tee out.txt
           printf '%s' "$K" | npx -y wrangler@3 secret put ADMIN_KEY
           URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' out.txt | head -1)
@@ -54,7 +56,13 @@ jobs:
           curl -sf "$URL/.well-known/assetlinks.json" | jq -e '.[0].target.package_name' || ok=0
           curl -s -A bot "$URL/q/b12.5" | grep -c '<li>' || ok=0
           curl -s "$URL/w/b12.json" | head -c 60; echo; curl -sfo /dev/null -w 'icon %{http_code}\n' "$URL/icon.png" || ok=0
-          curl -s -A bot "$URL/" | grep -q 'data-st=' || { ok=0; echo "صفحة التحميل لا تفتح"; }
+          HOME_=$(grep -oP '^HOME = "\K[^"]+' worker/wrangler.toml)
+          curl -so /dev/null -w 'old→ %{http_code} %{redirect_url}\n' "$URL/"
+          for p in / /app/ /config /icon.png /m/i180.png /app/sw.js /.well-known/assetlinks.json /q/b12.5 /app/m.json; do c=$(curl -s -A bot -o /dev/null -w '%{http_code}' "$HOME_$p"); echo "new $p $c"; [ "$c" = 200 ] || ok=0; done
+          curl -s -A bot "$HOME_/" | grep -q 'data-st=' || { ok=0; echo "العنوان الجديد لا يعرض صفحة التحميل"; }
+          B2=$(curl -s "$URL/l/list.json" | jq -r '.[0].b'); curl -sfo /dev/null "$HOME_/a/$B2/app.js" || { ok=0; echo "ملفات نسخة المتصفح ناقصة على العنوان الجديد"; }
+          curl -s -r 0-9 -o /dev/null -w 'new video %{http_code}\n' "$HOME_/ad.mp4"; curl -s -r 100-199 -o /dev/null -D - "$HOME_/apk" | grep -iE '^HTTP|content-disp|content-range|location' || true
+          curl -sL -A bot "$URL/" | grep -q 'data-st=' || { ok=0; echo "صفحة التحميل لا تفتح"; }
           B=$(curl -s "$URL/l/list.json" | jq -r '.[0].b'); echo "نسخة المتصفح $B"; curl -sfo /dev/null "$URL/a/$B/files.json" || ok=0; curl -sfo /dev/null "$URL/a/$B/app.js" || ok=0
           curl -s -r 0-9 -o /dev/null -w '%{http_code}' "$URL/ad.mp4" | grep -q 206 || { ok=0; echo "الفيديو لا يدعم الأجزاء"; }
           curl -so /dev/null -w 'app %{http_code}\n' "$URL/app/"
