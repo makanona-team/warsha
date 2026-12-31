@@ -20,10 +20,10 @@ const cards = s => {
 const E = { dec, add, rank, cards, why }; if (typeof module !== 'undefined') { module.exports = E; return; }
 /* ---------- الواجهة ---------- */
 const { $, store, on, use, esc } = App.ui, day = () => Play.today(), ok = () => on('foryou'), I = () => store.get('taste', {});
-const TT = { flow: '6', power: '10', hvac: '9', mach: '3', lift: '11', maint: '11', hyd: '9', str: '1', make: '4', meas: '12' }, TX = { tank: '8', ptank: '8', flange: '7', peco: '7', hammer: '7', sch: '7', weld: '5', rod: '5', pefus: '7', units: '1', wt: '2', hard: '2', mats: '2' };
-const ofTool = id => TX[id] || TT[(App.cats.find(c => c.t.includes(id)) || {}).id], QT = { mach: ['3'], make: ['4', '5'], str: ['1'], pump: ['6'], pipe: ['7', '8'], power: ['10', '9'], hyd: ['9'], meas: ['12'], site: ['11'], mat: ['2'], draw: ['2'], safe: ['13'], proj: ['13'] };
+const TT = { water: '14', flow: '6', power: '10', hvac: '9', mach: '3', lift: '11', maint: '11', hyd: '9', str: '1', make: '4', meas: '12' }, TX = { tank: '8', ptank: '8', flange: '7', peco: '7', hammer: '7', sch: '7', weld: '5', rod: '5', pefus: '7', units: '1', wt: '2', hard: '2', mats: '2' };
+const ofTool = id => TX[id] || TT[(App.cats.find(c => c.t.includes(id)) || {}).id], QT = { water: ['14'], mach: ['3'], make: ['4', '5'], str: ['1'], pump: ['6'], pipe: ['7', '8'], power: ['10', '9'], hyd: ['9'], meas: ['12'], site: ['11'], mat: ['2'], draw: ['2'], safe: ['13'], proj: ['13'] };
 const put = (t, k, w) => { if (t && ok()) store.set('taste', add(I(), t, k, w, day())); };
-const FM = { pump: '6', steel: '5', pe: '7', hydro: '7', tank: '8' };
+const FM = { roday: '14', pump: '6', steel: '5', pe: '7', hydro: '7', tank: '8' };
 const saw = id => { const t = ofTool(id) || (id.startsWith('form_') && FM[id.slice(5)]); if (t) put(t, 't', 3); }; // تُستدعى من use()
 const quiz = (q, good) => { const x = Road.ofQ(q.id), T = x ? [x.u] : QT[q.c] || []; T.forEach(t => put(t, good ? 'l' : 'q', (good ? .5 : 1.5) / T.length)); };
 const state = () => { const d = store.get('road', {}), z = store.get('quiz', {}), u = store.get('use', {}), U = Road.units, by = t => U.find(x => x.id === t); return { I: I(), day: day(), ids: U.map(x => x.id), name: t => by(t).n,

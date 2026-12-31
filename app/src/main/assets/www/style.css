@@ -267,3 +267,6 @@ input:not([type=checkbox]):not([type=range]):focus,select:focus,textarea:focus{o
 
 /* راسلنا */
 .mb{max-width:86%;width:fit-content;margin:10px 0 0;padding:10px 14px;border-radius:16px;background:var(--tint);color:var(--ontint)}.mb p{margin:0;white-space:pre-line;overflow-wrap:anywhere}.mb small{display:block;font-size:13px;opacity:.85;margin-top:2px}.mb.ma{margin-inline-start:auto;background:var(--sf2);color:var(--ink)}#mk{margin:0 0 12px}#mx{height:120px}
+/* رأي المستخدم */
+.fbk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}.fbk p{margin:0;flex:1 0 100%;font-weight:600}.fbk .b{flex:1;background:var(--card);white-space:nowrap}.fbk:empty{display:none}.fbw,.aks{display:grid;gap:8px;margin-top:10px}.fbw{margin-bottom:12px}.sg{margin-top:0}
+.ask{position:relative}.ask>b{display:block;padding-left:44px;text-align:start;line-height:1.6}.ask .x{position:absolute;inset-inline-end:6px;top:6px;width:44px;height:44px;border:0;background:none;color:var(--mut);font-size:16px}.stars{display:flex;justify-content:center;gap:4px;margin-top:6px}.stars button{border:0;background:none;color:var(--or);font-size:34px;min-width:48px;min-height:48px;line-height:1}

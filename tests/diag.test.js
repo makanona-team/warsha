@@ -1,5 +1,5 @@
 // كل سبب يجب أن يصل إليه من يجيب كما يناسبه، وكل مسار ينتهي. التشغيل: node tests/diag.test.js
-const W = '../app/src/main/assets/www/', G = require(W + 'diag.js'); let C; for (const f of ['calc', 'pumps', 'gears', 'joints', 'flow2', 'hvac', 'pocket', 'fuse', 'meta']) C = require(W + f + '.js');
+const W = '../app/src/main/assets/www/', G = require(W + 'diag.js'); let C; for (const f of ['calc', 'pumps', 'gears', 'joints', 'flow2', 'hvac', 'pocket', 'fuse', 'struct', 'site2', 'shop', 'inst', 'water', 'meta']) C = require(W + f + '.js');
 let bad = 0, n = 0; const ok = (t, c) => { n++; if (!c) { bad++; console.log('✗', t); } };
 ok('معرّفات فريدة', new Set(G.list.map(d => d.id)).size === G.list.length);
 for (const d of G.list) {

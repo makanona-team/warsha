@@ -116,11 +116,11 @@ final class Remote {
         return t;
     }
 
-    /* أجوبة الأسئلة والدروس المفتوحة: عدّاد لكل رمز مثل o.b12 صحيح و x.b12 خطأ و l.i1a درس. قفل خاص كي لا ينتظر المستخدم اتصال الشبكة */
+    /* أجوبة الأسئلة والدروس المفتوحة: عدّاد لكل رمز مثل o.b12 صحيح و x.b12 خطأ و l.i1a درس، والآراء f و r و v و g. قفل خاص كي لا ينتظر المستخدم اتصال الشبكة */
     private static final Object QA = new Object();
     private static JSONObject qa() { try { return new JSONObject(Store.get("qa", "{}")); } catch (Exception e) { return new JSONObject(); } }
     static void stat(String k) {
-        if (k == null || !k.matches("[oxl]\\.[\\w-]{1,30}")) return;
+        if (k == null || !k.matches("[oxlfrvg]\\.[\\w-]{1,30}")) return;
         synchronized (QA) { JSONObject o = qa(); if (o.length() >= 150 && !o.has(k)) return; try { o.put(k, o.optInt(k) + 1); Store.set("qa", o.toString()); } catch (Exception ignored) { } }
     }
     /** أول 40 رمزاً، وهو ما يقبله السيرفر في المرة. */
@@ -160,6 +160,9 @@ final class Remote {
         if (!a.isEmpty()) try { http(a + "/ping", device().put("name", "").put("tel", ""), null); } catch (Exception ignored) { }
     }
 
+    /** لغة الهاتف نفسه، لا لغة التطبيق. */
+    static String lang() { try { return android.content.res.Resources.getSystem().getConfiguration().getLocales().get(0).getLanguage(); } catch (Exception e) { return ""; } }
+
     private static JSONObject device() {
         JSONObject o = new JSONObject();
         try {
@@ -167,6 +170,7 @@ final class Remote {
                     .put("model", App.model()).put("android", Build.VERSION.RELEASE).put("first", Store.num("first"))
                     .put("admin", !Store.get("adminKey", "").isEmpty()).put("root", rooted())
                     .put("open", Store.num("openAt")).put("name", Store.get("who", "")).put("tel", Store.get("tel", ""))
+                    .put("lg", lang())
                     .put("use", new JSONObject(Store.get("use", "{}")));
         } catch (Exception ignored) { }
         return o;

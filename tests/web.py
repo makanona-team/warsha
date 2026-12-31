@@ -27,21 +27,21 @@ try:
     # قبل النشر: لا تنزيل ولا نسخة
     c,pg=ctx(AN); pg.goto(B+'/'); assert pg.is_visible('.soon') and not pg.is_visible('.go') and not pg.is_visible('#steps'); shot(pg,'soon')
     pg.goto(B+'/app/'); assert pg.url==B+'/'; pg.goto(B+'/apk'); assert pg.url==B+'/'
-    api('/admin/api/build',{'code':24,'name':'2.2.2','notes':'a'}); api('/admin/api/publish',{'code':24}); api('/admin/api/build',{'code':25,'name':'2.2.3','notes':'جديد'})
+    api('/admin/api/build',{'code':29,'name':'2.4.1','notes':'a'}); api('/admin/api/publish',{'code':29}); api('/admin/api/build',{'code':30,'name':'2.5','notes':'جديد'})
     t=api('/admin/api/state')['peek']; assert len(t)==18
     # أندرويد
-    pg.goto(B+'/'); assert '2.2.2' in pg.inner_text('.hero') and pg.is_visible('.go') and not pg.is_visible('.ip.wy'); shot(pg,'android')
+    pg.goto(B+'/'); assert '2.4.1' in pg.inner_text('.hero') and pg.is_visible('.go') and not pg.is_visible('.ip.wy'); shot(pg,'android')
     pg.evaluate("document.querySelectorAll('details').forEach(d=>{d.open=true})")
     shot(pg,'android-open'); h=pg.content(); assert 'github' not in h.lower() and '{{' not in h
-    r=U.urlopen(U.Request(B+'/apk?s=p')); assert r.url.startswith(B) and 'warsha-2.2.2.apk' in r.headers['content-disposition']
-    pg.goto(B+'/?t='+t); assert '2.2.3' in pg.inner_text('.hero') and t in pg.get_attribute('.hero .go','href'); pg.goto(B+'/?t=bad'); assert '2.2.2' in pg.inner_text('.hero'); c.close()
+    r=U.urlopen(U.Request(B+'/apk?s=p')); assert r.url.startswith(B) and 'warsha-2.4.1.apk' in r.headers['content-disposition']
+    pg.goto(B+'/?t='+t); assert '2.5' in pg.inner_text('.hero') and t in pg.get_attribute('.hero .go','href'); pg.goto(B+'/?t=bad'); assert '2.4.1' in pg.inner_text('.hero'); c.close()
     c,pg=ctx(AN+' [FBAN/FB4A;FBAV/400]',360,True); pg.goto(B+'/'); assert pg.is_visible('#chr'); shot(pg,'android-dark-fb'); c.close()
     c,pg=ctx('Mozilla/5.0 (Windows NT 10.0) Chrome/130',1280,h=900); pg.goto(B+'/'); shot(pg,'desktop'); pg.click('[data-o=ios]'); assert pg.is_visible('.ip .st'); c.close()
     # آيفون
     c,pg=ctx(IP,375); pg.goto(B+'/'); assert pg.is_visible('.ip .st') and not pg.is_visible('#guard') and pg.locator('link[rel=manifest]').count()==1; shot(pg,'iphone'); pg.goto(B+'/app/'); pg.wait_for_timeout(1200); shot(pg,'app-safari',False)
     assert 'الشاشة الرئيسية' in pg.inner_text('#wbx') and not pg.evaluate("caches.open('warsha').then(c=>c.match('/x/ready')).then(x=>!!x)"); c.close()
     c,pg=ctx(IP,390,alone=True); pg.goto(B+'/app/'); pg.wait_for_selector('#wbx.ok',timeout=60000); pg.click('#dlg button:has-text("تخطّي")'); pg.wait_for_timeout(300); shot(pg,'app-ready',False)
-    D=lambda:[x for x in api('/admin/api/state')['devices']]; d=D(); assert d and d[0]['a']=='iOS 18' and d[0]['model']=='Apple iPhone' and d[0]['vc']==24,d
+    D=lambda:[x for x in api('/admin/api/state')['devices']]; d=D(); assert d and d[0]['a']=='iOS 18' and d[0]['model']=='Apple iPhone' and d[0]['vc']==29,d
     # بلا إنترنت: السيرفر متوقف فعلاً
     s.kill(); s.wait(); pg.close(); pg=c.new_page(); pg.on('pageerror',lambda e:errs.append(str(e))); pg.goto(B+'/app/'); pg.wait_for_timeout(900); assert 'ورشة المهندس' in pg.inner_text('#front')
     pg.evaluate("document.querySelectorAll('#tour').forEach(x=>x.remove())")
@@ -50,10 +50,10 @@ try:
     pg.evaluate("location.hash='more'"); pg.wait_for_timeout(300); assert pg.locator('#mg').count()==0 or not pg.is_visible('#mg'); shot(pg,'app-more')
     imgs=pg.evaluate("""async()=>{const f=(await (await (await caches.open('warsha')).match('/x/ready')).json()).f;let bad=[];for(const k of Object.keys(f)){for(const u of ['/a/'+WEB.b+'/'+k,...(/^img/.test(k)?['/app/'+k]:[])]){const r=await fetch(u).catch(()=>null);if(!r||!r.ok)bad.push(u)}}return [Object.keys(f).length,bad]}"""); assert imgs[0]>200 and [x for x in imgs[1] if 'files.json' not in x]==[],imgs
     pg.evaluate("location.hash='scene'"); pg.wait_for_timeout(1500); shot(pg,'app-scene',False); pg.evaluate("location.hash='home'")
-    # عودة السيرفر، ثم تحديث من 2.2.2 إلى 2.2.3 بعد النشر، وبياناته باقية
-    s=start(); api('/admin/api/build',{'code':24,'name':'2.2.2','notes':'a'}); api('/admin/api/publish',{'code':24}); api('/admin/api/build',{'code':25,'name':'2.2.3','notes':'جديد'})
-    pg.evaluate("localStorage.setItem('saved','[{\"id\":7,\"t\":\"ppow\",\"n\":\"س\"}]')"); assert api('/config')['web']['c']==24; api('/admin/api/publish',{'code':25}); pg.evaluate("localStorage.setItem('w_at','0')"); pg.click('#sync'); pg.wait_for_selector('#ug',timeout=15000)
-    n=[]; pg.on('request',lambda r:'/a/25-' in r.url and r.resource_type=='fetch' and n.append(r.url)); pg.click('#ug'); pg.wait_for_function("window.WEB&&WEB.c===25",timeout=60000); pg.wait_for_timeout(800); assert 0<len(n)<25,len(n); assert '"id":7' in pg.evaluate("localStorage.saved"); assert not pg.is_visible('#updot'); shot(pg,'app-updated',False); print('ملفات نزلت في التحديث:',len(n))
+    # عودة السيرفر، ثم تحديث من 2.4.1 إلى 2.5 بعد النشر، وبياناته باقية
+    s=start(); api('/admin/api/build',{'code':29,'name':'2.4.1','notes':'a'}); api('/admin/api/publish',{'code':29}); api('/admin/api/build',{'code':30,'name':'2.5','notes':'جديد'})
+    pg.evaluate("localStorage.setItem('saved','[{\"id\":7,\"t\":\"ppow\",\"n\":\"س\"}]')"); assert api('/config')['web']['c']==29; api('/admin/api/publish',{'code':30}); pg.evaluate("localStorage.setItem('w_at','0')"); pg.click('#sync'); pg.wait_for_selector('#ug',timeout=15000)
+    n=[]; pg.on('request',lambda r:'/a/30-' in r.url and r.resource_type=='fetch' and n.append(r.url)); pg.click('#ug'); pg.wait_for_function("window.WEB&&WEB.c===30",timeout=60000); pg.wait_for_timeout(800); assert 0<len(n)<45,len(n); assert '"id":7' in pg.evaluate("localStorage.saved"); assert not pg.is_visible('#updot'); shot(pg,'app-updated',False); print('ملفات نزلت في التحديث:',len(n))
     # الترتيب والنسخ الاحتياطي من المتصفح
     pg.evaluate("document.querySelectorAll('#dlg,#tour').forEach(x=>x.remove())"); pg.evaluate("location.hash='qz-rank'"); pg.wait_for_timeout(900); shot(pg,'app-rank',False)
     pg.evaluate("Native.backup('{\"saved\":[1]}')"); pg.wait_for_selector('#dlg .sum'); assert len(pg.inner_text('#dlg .sum'))==12

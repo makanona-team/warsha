@@ -1,6 +1,6 @@
 // اختبار «لك اليوم». التشغيل: node tests/taste.test.js
 const F = require('../app/src/main/assets/www/foryou.js'); let bad = 0, n = 0; const ok = (t, c, x) => { n++; if (!c) { bad++; console.log('✗', t, x === undefined ? '' : JSON.stringify(x)); } };
-const ids = [...Array(13)].map((_, i) => String(i + 1)), S = (I, day, o) => ({ I, day, ids, name: t => 'م' + t, tool: t => t === '13' ? '' : 't' + t, lesson: t => 'l' + t, quiz: t => 'q' + t, ...o });
+const ids = [...Array(14)].map((_, i) => String(i + 1)), S = (I, day, o) => ({ I, day, ids, name: t => 'م' + t, tool: t => t === '13' ? '' : 't' + t, lesson: t => 'l' + t, quiz: t => 'q' + t, ...o });
 let I = {}; for (let i = 0; i < 5; i++) I = F.add(I, '6', 't', 3, 100); I = F.add(I, '5', 'l', 4, 100);
 ok('الأكثر استعمالاً أولاً', F.rank(I, ids, 100).join() === '6,5'); ok('نصف العمر أسبوعان', Math.abs(F.dec(I['6'], 114) - 7.5) < .01); ok('القديم يخفت حتى يختفي', !F.rank(I, ids, 200).length); ok('ساعة رجعت إلى الخلف', F.dec(I['6'], 90) === 15);
 for (let d = 100; d < 130; d++) { const J = Object.fromEntries(Object.entries(I).map(([k, v]) => [k, [v[0], d, v[2]]])), C = F.cards(S(J, d)); ok('3 بطاقات يوم ' + d, C.length === 3 && new Set(C.map(c => c.k)).size === 3 && new Set(C.map(c => c.t)).size === 3, C); ok('واحدة جديدة واثنتان من الاهتمام', C.filter(c => c.nw).length === 1 && C.filter(c => ['5', '6'].includes(c.t)).length === 2, C); ok('سبب لكل بطاقة', C.every(c => c.w.length > 8) && C.filter(c => !c.nw).every(c => /لأنك/.test(c.w)), C.map(c => c.w)); }

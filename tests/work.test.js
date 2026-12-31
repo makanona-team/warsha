@@ -1,5 +1,5 @@
 // اختبار أدوات الرفع والصيانة والهيدروليك والسيور والتشغيل والمبادلات والكامات على جداول منشورة وأمثلة محسوبة باليد. التشغيل: node tests/work.test.js
-const W = '../app/src/main/assets/www/'; let C; for (const f of ['calc', 'pumps', 'gears', 'joints', 'flow2', 'hvac', 'pocket', 'fuse', 'struct', 'site2', 'shop', 'inst']) C = require(W + f + '.js');
+const W = '../app/src/main/assets/www/'; let C; for (const f of ['calc', 'pumps', 'gears', 'joints', 'flow2', 'hvac', 'pocket', 'fuse', 'struct', 'site2', 'shop', 'inst', 'water']) C = require(W + f + '.js');
 let bad = 0, n = 0; const ok = (t, c, x) => { n++; if (!c) { bad++; console.log('✗', t, x === undefined ? '' : x); } }, near = (t, a, b, e = .01) => ok(t, Math.abs(a - b) <= Math.abs(b) * e + 1e-9, `${a} ≠ ${b}`);
 const run = (i, o) => { const t = C.tools.find(x => x.id === i), r = C.run(t, { ...C.defaults(t), ...o }); if (!r.main) throw new Error(i + ' ' + JSON.stringify(o) + ' ' + (r.error || JSON.stringify(r.errs))); return r; }, err = (i, o) => { const t = C.tools.find(x => x.id === i); return C.run(t, { ...C.defaults(t), ...o }).error; }, S = o => run('sling', { dy: 1, ...o }).raw;
 /* الرفع: كل خلية في جدول EN 818-4 و EN 13414-1 يجب أن تعيد مقاسها عند حمولتها. [المقاس، فرعان حتى 45، حتى 60، 3-4 فروع حتى 45، حتى 60] */

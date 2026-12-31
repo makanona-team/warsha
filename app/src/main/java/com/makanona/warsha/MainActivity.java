@@ -209,7 +209,7 @@ public class MainActivity extends Activity {
 
     private class Bridge {
         @JavascriptInterface public String info() {
-            try { return new JSONObject().put("vc", BuildConfig.VERSION_CODE).put("vn", BuildConfig.VERSION_NAME).put("night", night()).put("cfgAt", Store.num("cfgAt")).toString(); } catch (Exception e) { return "{}"; }
+            try { return new JSONObject().put("vc", BuildConfig.VERSION_CODE).put("vn", BuildConfig.VERSION_NAME).put("night", night()).put("cfgAt", Store.num("cfgAt")).put("lg", Remote.lang()).toString(); } catch (Exception e) { return "{}"; }
         }
         @JavascriptInterface public String config() { return Remote.config(); }
         @JavascriptInterface public void refresh(boolean force) {
