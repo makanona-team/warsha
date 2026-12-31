@@ -3,7 +3,7 @@ name: Deploy server
 on:
   push:
     branches: [main]
-    paths: ['worker/**', '.github/workflows/worker.yml', 'app/src/main/assets/www/**', 'app/build.gradle']
+    paths: ['worker/**', '.github/workflows/worker.yml', 'app/src/main/assets/www/**', 'app/build.gradle', 'tools/**']
   workflow_dispatch:
 
 permissions:

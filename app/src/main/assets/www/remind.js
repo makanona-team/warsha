@@ -21,20 +21,20 @@ const T = {
 const PAGE = { streak: 'qz-day', half: 'qz-day', beat: 'qz-day', day: 'qz-day', sat: 'qz-day', fri: 'qz-day', back: 'quiz', rev: 'l-rev', road: 'road' };
 // كل يوم أول 4 أيام، ثم كل 3 أيام، ثم أسبوعياً، ثم توقف بعد شهر من آخر فتح
 const GAPS = [0, 1, 2, 3, 6, 9, 12, 19, 26];
-/* s: {now, h, m, k:{quiz,learn}, quiz: سجل المسابقة، due: يوم => عدد أسئلة المراجعة، next: عنوان الدرس التالي، curio: [[id، نص]]} */
+/* s: {now, h, m, k:{quiz,learn}, quiz: سجل المسابقة، due: يوم => عدد أسئلة المراجعة، tr: اختصاص تدريب بلا تحدٍّ يومي، next: عنوان الدرس التالي، curio: [[id، نص]]} */
 const plan = s => {
-  const Z = s.quiz || {}, out = [], q = s.k.quiz !== false, l = s.k.learn !== false, base = new Date(s.now); let cur = 0; if (!q && !l) return out;
+  const Z = s.quiz || {}, out = [], q = s.k.quiz !== false, l = s.k.learn !== false, ch = q && !s.tr, base = new Date(s.now); let cur = 0; if (!q && !l) return out;
   GAPS.forEach((g, i) => {
     const at = new Date(base.getFullYear(), base.getMonth(), base.getDate() + g, s.h, s.m).getTime(); if (at <= s.now + 6e4) return;
     const D = dayOf(at), W = weekOf(D), wd = (D - 2) % 7, last = Z.lastc || 0, part = Z.ch && Z.ch.n === D && Z.ch.a.length && Z.ch.a.length < 5 ? 5 - Z.ch.a.length : 0; if (last >= D) return; // أكمل تحدي ذلك اليوم
     const now7 = score(Z.hist, W), old7 = score(Z.hist, W - 1), need = old7 - now7 + 10, due = l && s.due ? s.due(D) : 0, C = []; let e;
-    if (q && part) e = ['half', part];
-    else if (q && last === D - 1 && Z.str >= 2) e = ['streak', Z.str];
+    if (ch && part) e = ['half', part];
+    else if (ch && last === D - 1 && Z.str >= 2) e = ['streak', Z.str];
     else if (g > 3) { C.push(...(q ? [['back']] : []), ...(q && s.curio.length ? [['curio']] : []), ...(l && s.next ? [['road', s.next]] : [])); e = C[(i - 4) % C.length]; }
-    else if (q && wd === 0) e = ['sat'];
-    else if (q && wd === 6 && now7 > 0 && now7 < 450) e = ['fri'];
-    else if (q && old7 && need > 0 && need <= 90 && now7 > 0) e = ['beat', need];
-    else { if (due) C.push(['rev', due]); if (q) C.push(['day']); if (q && s.curio.length) C.push(['curio']); if (l && s.next) C.push(['road', s.next]); e = C[D % C.length]; }
+    else if (ch && wd === 0) e = ['sat'];
+    else if (ch && wd === 6 && now7 > 0 && now7 < 450) e = ['fri'];
+    else if (ch && old7 && need > 0 && need <= 90 && now7 > 0) e = ['beat', need];
+    else { if (due) C.push(['rev', due]); if (ch) C.push(['day']); if (q && s.curio.length) C.push(['curio']); if (l && s.next) C.push(['road', s.next]); e = C[D % C.length]; }
     if (!e) return; let cid = ''; if (e[0] === 'curio') { const c = s.curio[(D + cur++) % s.curio.length]; cid = c[0]; e = ['curio', c[1]]; }
     const L = T[e[0]](e[1]), v = L[(D + i) % L.length]; out.push({ at, k: e[0], t: v[0], b: v[1], p: cid ? 'qz-one-' + cid : PAGE[e[0]] });
   }); return out;
@@ -50,8 +50,8 @@ if (typeof App !== 'undefined') window.RemindUI = (() => {
 const { $, N, esc, store, view, dialog, toast, use, head, on } = App.ui, ok = () => !!(N && N.plan) && on('remind');
 const rem = () => ({ on: 0, h: 20, m: 0, k: {}, ...store.get('rem', {}) }), put = o => { store.set('rem', { ...rem(), ...o }); push(); };
 // يرسل الخطة إلى أندرويد. نستعمل بيانات المسابقة والمراجعة والمسار كما هي الآن
-const build = () => { const R = rem(), z = store.get('quiz', {}), rv = store.get('rev', {}), dl = Quiz.day() - Remind.dayOf(Date.now()), k = store.get('rk', {}); return { on: R.on && on('remind') ? 1 : 0, items: R.on && on('remind') ? Remind.plan({ now: Date.now(), h: R.h, m: R.m, k: { quiz: R.k.quiz !== false && on('quiz'), learn: R.k.learn !== false && on('road') }, quiz: z, due: D => Learn.cap(Road.rev.due(rv, D + dl).length), next: Learn.nextTitle(), curio: (L => window.Fy ? Fy.sortQ(L).slice(0, 12) : L.slice(0, 12))(Quiz.curio(z.seen || {}, App.qoff(), 36, Remind.dayOf(Date.now()))) }) : [], rk: R.on && R.k.rank !== false && on('rank') && k.on ? { id: k.id, name: k.name } : null }; };
-let last = '', tm = 0; const push = () => { if (!N || !N.plan) return; try { const s = JSON.stringify(build()); if (s === last) return; last = s; N.plan(s); } catch (e) { if (N.jsError) N.jsError('remind ' + e.message); } }, soon = () => { clearTimeout(tm); tm = setTimeout(push, 400); };
+const build = () => { const R = rem(), z = store.get('quiz', {}), rv = store.get('rev', {}), dl = Quiz.day() - Remind.dayOf(Date.now()), k = store.get('rk', {}); return { on: R.on && on('remind') ? 1 : 0, items: R.on && on('remind') ? Remind.plan({ now: Date.now(), h: R.h, m: R.m, k: { quiz: R.k.quiz !== false && on('quiz'), learn: R.k.learn !== false && on('road') }, quiz: z, tr: !!Eng.me.train, due: D => Learn.cap(Road.rev.due(rv, D + dl).length), next: Learn.nextTitle(), curio: (L => window.Fy ? Fy.sortQ(L).slice(0, 12) : L.slice(0, 12))(Quiz.curio(z.seen || {}, App.qoff(), 36, Remind.dayOf(Date.now()))) }) : [], rk: R.on && R.k.rank !== false && on('rank') && k.on ? { id: k.id, name: k.name, ...(Eng.id === 'me' ? {} : { e: Eng.id }) } : null }; };
+let last = '', tm = 0; const push = () => { if (!N || !N.plan || Eng.id !== store.get('eng0', 'me')) return; try { const s = JSON.stringify(build()); if (s === last) return; last = s; N.plan(s); } catch (e) { if (N.jsError) N.jsError('remind ' + e.message); } }, soon = () => { clearTimeout(tm); tm = setTimeout(push, 400); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) push(); });
 const st = () => { try { return JSON.parse(N.remind() || '{}'); } catch (e) { return {}; } }; // {perm, model, missed, auto}
 const hm = R => `${(R.h + 11) % 12 + 1}:${String(R.m).padStart(2, '0')} ${R.h < 12 ? 'صباحاً' : 'مساءً'}`;

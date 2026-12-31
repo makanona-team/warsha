@@ -29,6 +29,6 @@ const I = {
   bend: P('M4 40L22 22M44 40L26 22', 'l5') + P('M18 5h12v7l-6 8-6-8z', 'b') + P('M12 44h24', 'n'), loop: R(5, 7, 38, 22, 'w', 3) + T(24, 23, '4–20', 13) + P('M9 37q4-6 8 0t8 0 8 0 8 0', 'ol'), vernier: R(3, 12, 42, 8) + P('M5 20v20l6-9V20zM19 20v11l6 9V20z', 'a') + R(19, 18, 19, 8, 'b') + [28, 32, 36, 40].map(x => L(x, 13, x, 16)).join(''), micro: P('M13 9a15 15 0 1 0 15 24h-7a9 9 0 1 1-4-17z', 'b') + R(18, 10, 13, 7) + R(31, 8, 14, 11, 'a', 2) + L(35, 9, 35, 18) + L(39, 9, 39, 18),
   units: T(12, 21, 'm', 16) + T(35, 41, 'ft', 16) + A(20, 13, 38, 13) + A(28, 36, 9, 36, 'u'), wt: R(6, 32, 36, 10, 'b', 2) + P('M12 32l4-20h16l4 20z') + T(24, 27, 'kg', 12), hard: P('M15 4h18v9L24 26l-9-13z', 'o') + P('M4 26h14l6 5 6-5h14v17H4z', 'b'), mats: R(4, 28, 18, 12, 'b') + R(26, 28, 18, 12) + R(15, 13, 18, 12, 'o') + P('M4 44h40'),
 };
-const X = { has: k => !!I[k], ids: Object.keys(I), svg: (k, s = 44) => `<svg class="ic" viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true">${I[k]}</svg>` };
+const X = { add: o => { Object.assign(I, o); X.ids = Object.keys(I); }, has: k => !!I[k], ids: Object.keys(I), svg: (k, s = 44) => `<svg class="ic" viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true">${I[k]}</svg>` };
 if (typeof module !== 'undefined') module.exports = X; else root.Icons = X;
 })(this);

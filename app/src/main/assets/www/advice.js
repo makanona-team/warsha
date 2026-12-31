@@ -217,7 +217,7 @@ const A = {
 // تحذيرات المحرك الحسابي نفسها تصبح بطاقات صفراء: الجملة الأولى عنوان، والباقي شرح
 const fromWarn = (w, i) => { const m = w.match(/^(.{12,}?[.:؟])\s+(\S.*)$/s); return { k: 'w' + i, l: 'warn', t: (m ? m[1] : w).replace(/[.:]$/, ''), w: '', d: m ? m[2] : '' }; };
 const RANK = { bad: 0, warn: 1, ok: 2, tip: 3 };
-C.advise = (t, r) => { if (!r || !r.main) return []; const f = A[t.id], L = f ? f(r.raw.v || {}, r.raw).filter(Boolean) : []; return [...L, ...r.warn.map(fromWarn)].sort((a, b) => RANK[a.l] - RANK[b.l]); };
+C.advise = (t, r) => { if (!r || !r.main) return []; const f = A[t.id] || t.tips, L = f ? f(r.raw.v || {}, r.raw).filter(Boolean) : []; return [...L, ...r.warn.map(fromWarn)].sort((a, b) => RANK[a.l] - RANK[b.l]); };
 // أسوأ حالة للحساب: من الحكم والبطاقات. تُستخدم في لون المشروع
 C.state = (t, r) => { if (!r || !r.main) return 'bad'; const L = [r.verdict && r.verdict[0], ...C.advise(t, r).map(x => x.l), ...r.main.map(m => /big (bad|warn)/.test(m[3] || '') ? m[3].slice(4) : '')]; return L.includes('bad') ? 'bad' : L.includes('warn') ? 'warn' : 'ok'; };
 C.etaEU = etaEU; if (typeof module !== 'undefined') module.exports = C;

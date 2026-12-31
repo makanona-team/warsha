@@ -7,7 +7,7 @@ def api(p,b=None,h={'x-key':'k','content-type':'application/json'}): return json
 for _ in range(40):
     try: api('/config'); break
     except Exception: time.sleep(.2)
-MOCK="""window.ST0=[];window.LG="ar";window.CFG={};window.Native=new Proxy({info:()=>JSON.stringify({vc:30,vn:'2.5',lg:LG}),config:()=>JSON.stringify(CFG),stat:k=>{ST0.push(k)},batteryOk:()=>true,notifOk:()=>true,isAdmin:()=>true,autoState:()=>'{}',
+MOCK="""window.ST0=[];window.LG="ar";window.CFG={};window.Native=new Proxy({info:()=>JSON.stringify({vc:31,vn:'3.0',lg:LG}),config:()=>JSON.stringify(CFG),stat:k=>{ST0.push(k)},batteryOk:()=>true,notifOk:()=>true,isAdmin:()=>true,autoState:()=>'{}',
 api:(id,p,b)=>srv('/admin/api/'+p,b||'','k').then(r=>App.onNative('api',JSON.stringify({id,status:r[0],body:r[1]}))),
 msg:j=>srv('/msg',JSON.stringify({...JSON.parse(j),id:'phone-user-1',vn:'2.3',model:'Samsung A54'}),'').then(r=>App.onNative('msg',r[1]))},{get:(t,k)=>t[k]||(()=>{})});localStorage.setItem('wel','1');localStorage.setItem('tour','{"home":{"done":1},"tool":{"done":1},"forms":{"done":1},"prj":{"done":1}}');"""
 def srv(p,b,k):

@@ -6,73 +6,31 @@
 <link rel="stylesheet" href="style.css">
 <script>try{const t=JSON.parse(localStorage.getItem('theme')||'"auto"');document.documentElement.dataset.theme=t=='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):t}catch(e){document.documentElement.dataset.theme='light'}</script>
 </head><body>
-<div id="front"><div id="up" hidden></div><div class="bar"><b id="ttl">⚙️ ورشة المهندس</b><button id="sync" class="ib"><span>🔄</span>تحديث<i id="updot" hidden>1</i></button><a class="ib" href="#news"><span>🔔</span>إعلانات<i id="unread" hidden></i></a></div><div class="hi"><span id="hi"></span><span id="role" class="pill ok"></span><span class="dt" id="date"></span></div></div>
+<div id="front"><div id="up" hidden></div><div class="bar"><b id="ttl">⚙️ ورشة المهندس</b><button id="eng" class="engb" hidden></button><button id="sync" class="ib"><span>🔄</span>تحديث<i id="updot" hidden>1</i></button><a class="ib" href="#news"><span>🔔</span>إعلانات<i id="unread" hidden></i></a></div><div class="hi"><span id="hi"></span><span id="role" class="pill ok"></span><span class="dt" id="date"></span></div></div>
 <div id="mach" hidden>
 <canvas id="gl" aria-label="آلة ميكانيكية متحركة: محرك ومسننات وعمود وكامة ومكبس"></canvas>
 <div id="labels" aria-hidden="true"></div>
-<header><div class="bar"><b>🧊 الآلة 3D</b><button id="pause" class="ib"><span>⏸️</span>إيقاف</button><button id="q3" class="ib"><span>✨</span>عالية</button><button id="bare" class="ib" aria-pressed="false"><span>👁️</span>إخفاء</button></div><nav id="nav" aria-label="أجزاء الآلة"></nav></header>
+<header><div class="bar"><b id="sct">🧊 الآلة 3D</b><button id="pause" class="ib"><span>⏸️</span>إيقاف</button><button id="q3" class="ib"><span>✨</span>عالية</button><button id="bare" class="ib" aria-pressed="false"><span>👁️</span>إخفاء</button></div><nav id="nav" aria-label="أجزاء الآلة"></nav></header>
 <div id="deck"></div>
 <main id="steps"></main>
 </div>
 <main id="view" hidden></main>
-<nav id="tabs" aria-label="الأقسام"><a href="#home"><span>🏠</span>الرئيسية</a><a href="#scene"><span>🧊</span>الآلة 3D</a><a href="#saved"><span>💾</span>المحفوظات</a><a href="#more"><span>☰</span>المزيد</a></nav>
+<nav id="tabs" aria-label="الأقسام"><a href="#home"><span>🏠</span>الرئيسية</a><a href="#scene" id="t3d"><span>🧊</span>الآلة 3D</a><a href="#saved"><span>💾</span>المحفوظات</a><a href="#more"><span>☰</span>المزيد</a></nav>
 <script src="trap.js"></script>
 <script src="msym.js"></script>
 <script src="news.js"></script>
-<script src="geo.js"></script>
-<script src="calc.js"></script>
-<script src="pumps.js"></script>
-<script src="gears.js"></script>
-<script src="joints.js"></script>
-<script src="flow2.js"></script>
-<script src="hvac.js"></script>
-<script src="pocket.js"></script>
-<script src="fuse.js"></script>
-<script src="struct.js"></script>
-<script src="site2.js"></script>
-<script src="shop.js"></script>
-<script src="inst.js"></script><script src="water.js"></script>
-<script src="meta.js"></script>
-<script src="advice.js"></script>
-<script src="extras.js"></script>
-<script src="diag.js"></script>
-<script src="pics.js"></script>
-<script src="forms.js"></script>
-<script src="symbols.js"></script>
-<script src="quiz.js"></script>
-<script src="sim.js"></script>
-<script src="tex.js"></script>
-<script src="icons.js"></script>
+<script src="eng.js"></script>
+<script src="engidx.js"></script>
 <script src="appicon.js"></script>
-<script src="view3d.js"></script>
-<script src="models3d.js"></script>
-<script src="models3d2.js"></script>
-<script src="models3d3.js"></script>
 <script src="app.js"></script>
 <script src="site.js"></script>
 <script src="play.js"></script>
-<script src="dict.js"></script>
-<script src="road.js"></script>
-<script src="road-deep.js"></script>
-<script src="road-new.js"></script>
-<script src="full1.js"></script>
-<script src="full2.js"></script>
-<script src="full3.js"></script>
-<script src="intro.js"></script>
-<script src="anim.js"></script>
-<script src="road2.js"></script>
-<script src="bank2.js"></script>
-<script src="bank.js"></script>
-<script src="solve.js"></script>
-<script src="gloss.js"></script>
-<script src="daily.js"></script>
 <script src="learn.js"></script>
-<script src="foryou.js"></script>
+<script>Eng.load(Eng.me.late)</script>
 <script src="auto.js"></script>
 <script src="remind.js"></script>
 <script src="tour.js"></script>
 <script src="fleet.js"></script>
 <script src="admin.js"></script>
-<script src="scene.js"></script>
 <script>App.start()</script>
 </body></html>

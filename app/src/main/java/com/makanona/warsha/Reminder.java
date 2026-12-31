@@ -106,7 +106,7 @@ public class Reminder extends BroadcastReceiver {
             if (rk == null || !allowed(p) || front || h < 10 || h >= 21 || (sw != null && !sw.optBoolean("rank", true))) return;
             long wk = Math.floorDiv(Math.floorDiv(System.currentTimeMillis() + 108_00_000L, 86_400_000L) - 2, 7L);
             if (Store.num("remWeek") >= wk) return;
-            String t = Remote.rank(new JSONObject().put("id", rk.getString("id")).put("name", rk.getString("name")).toString());
+            String t = Remote.rank(new JSONObject().put("id", rk.getString("id")).put("name", rk.getString("name")).putOpt("e", rk.opt("e")).toString());
             if (t == null) return;
             JSONObject o = new JSONObject(t);
             if (!o.optBoolean("fin")) return; // ما زالت مهلة النتائج المتأخرة مفتوحة

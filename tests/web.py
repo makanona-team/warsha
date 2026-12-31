@@ -27,14 +27,14 @@ try:
     # قبل النشر: لا تنزيل ولا نسخة
     c,pg=ctx(AN); pg.goto(B+'/'); assert pg.is_visible('.soon') and not pg.is_visible('.go') and not pg.is_visible('#steps'); shot(pg,'soon')
     pg.goto(B+'/app/'); assert pg.url==B+'/'; pg.goto(B+'/apk'); assert pg.url==B+'/'
-    api('/admin/api/build',{'code':29,'name':'2.4.1','notes':'a'}); api('/admin/api/publish',{'code':29}); api('/admin/api/build',{'code':30,'name':'2.5','notes':'جديد'})
+    api('/admin/api/build',{'code':29,'name':'2.4.1','notes':'a'}); api('/admin/api/publish',{'code':29}); api('/admin/api/build',{'code':31,'name':'3.0','notes':'جديد'})
     t=api('/admin/api/state')['peek']; assert len(t)==18
     # أندرويد
     pg.goto(B+'/'); assert '2.4.1' in pg.inner_text('.hero') and pg.is_visible('.go') and not pg.is_visible('.ip.wy'); shot(pg,'android')
     pg.evaluate("document.querySelectorAll('details').forEach(d=>{d.open=true})")
     shot(pg,'android-open'); h=pg.content(); assert 'github' not in h.lower() and '{{' not in h
     r=U.urlopen(U.Request(B+'/apk?s=p')); assert r.url.startswith(B) and 'warsha-2.4.1.apk' in r.headers['content-disposition']
-    pg.goto(B+'/?t='+t); assert '2.5' in pg.inner_text('.hero') and t in pg.get_attribute('.hero .go','href'); pg.goto(B+'/?t=bad'); assert '2.4.1' in pg.inner_text('.hero'); c.close()
+    pg.goto(B+'/?t='+t); assert '3.0' in pg.inner_text('.hero') and t in pg.get_attribute('.hero .go','href'); pg.goto(B+'/?t=bad'); assert '2.4.1' in pg.inner_text('.hero'); c.close()
     c,pg=ctx(AN+' [FBAN/FB4A;FBAV/400]',360,True); pg.goto(B+'/'); assert pg.is_visible('#chr'); shot(pg,'android-dark-fb'); c.close()
     c,pg=ctx('Mozilla/5.0 (Windows NT 10.0) Chrome/130',1280,h=900); pg.goto(B+'/'); shot(pg,'desktop'); pg.click('[data-o=ios]'); assert pg.is_visible('.ip .st'); c.close()
     # آيفون
@@ -51,14 +51,17 @@ try:
     imgs=pg.evaluate("""async()=>{const f=(await (await (await caches.open('warsha')).match('/x/ready')).json()).f;let bad=[];for(const k of Object.keys(f)){for(const u of ['/a/'+WEB.b+'/'+k,...(/^img/.test(k)?['/app/'+k]:[])]){const r=await fetch(u).catch(()=>null);if(!r||!r.ok)bad.push(u)}}return [Object.keys(f).length,bad]}"""); assert imgs[0]>200 and [x for x in imgs[1] if 'files.json' not in x]==[],imgs
     pg.evaluate("location.hash='scene'"); pg.wait_for_timeout(1500); shot(pg,'app-scene',False); pg.evaluate("location.hash='home'")
     # عودة السيرفر، ثم تحديث من 2.4.1 إلى 2.5 بعد النشر، وبياناته باقية
-    s=start(); api('/admin/api/build',{'code':29,'name':'2.4.1','notes':'a'}); api('/admin/api/publish',{'code':29}); api('/admin/api/build',{'code':30,'name':'2.5','notes':'جديد'})
-    pg.evaluate("localStorage.setItem('saved','[{\"id\":7,\"t\":\"ppow\",\"n\":\"س\"}]')"); assert api('/config')['web']['c']==29; api('/admin/api/publish',{'code':30}); pg.evaluate("localStorage.setItem('w_at','0')"); pg.click('#sync'); pg.wait_for_selector('#ug',timeout=15000)
-    n=[]; pg.on('request',lambda r:'/a/30-' in r.url and r.resource_type=='fetch' and n.append(r.url)); pg.click('#ug'); pg.wait_for_function("window.WEB&&WEB.c===30",timeout=60000); pg.wait_for_timeout(800); assert 0<len(n)<45,len(n); assert '"id":7' in pg.evaluate("localStorage.saved"); assert not pg.is_visible('#updot'); shot(pg,'app-updated',False); print('ملفات نزلت في التحديث:',len(n))
+    s=start(); api('/admin/api/build',{'code':29,'name':'2.4.1','notes':'a'}); api('/admin/api/publish',{'code':29}); api('/admin/api/build',{'code':31,'name':'3.0','notes':'جديد'})
+    pg.evaluate("localStorage.setItem('saved','[{\"id\":7,\"t\":\"ppow\",\"n\":\"س\"}]')"); assert api('/config')['web']['c']==29; api('/admin/api/publish',{'code':31}); pg.evaluate("localStorage.setItem('w_at','0')"); pg.click('#sync'); pg.wait_for_selector('#ug',timeout=15000)
+    n=[]; pg.on('request',lambda r:'/a/31-' in r.url and r.resource_type=='fetch' and n.append(r.url)); pg.click('#ug'); pg.wait_for_function("window.WEB&&WEB.c===31",timeout=60000); pg.wait_for_timeout(800); assert 0<len(n)<160,len(n); assert '"id":7' in pg.evaluate("localStorage.saved"); assert not pg.is_visible('#updot'); shot(pg,'app-updated',False); print('ملفات نزلت في التحديث:',len(n))
     # الترتيب والنسخ الاحتياطي من المتصفح
     pg.evaluate("document.querySelectorAll('#dlg,#tour').forEach(x=>x.remove())"); pg.evaluate("location.hash='qz-rank'"); pg.wait_for_timeout(900); shot(pg,'app-rank',False)
     pg.evaluate("Native.backup('{\"saved\":[1]}')"); pg.wait_for_selector('#dlg .sum'); assert len(pg.inner_text('#dlg .sum'))==12
     pg.evaluate("Native.jsError('TypeError: x')"); pg.evaluate("Native.refresh(true)"); pg.wait_for_timeout(700); assert api('/admin/api/state')['crashes'][0]['model']=='Apple iPhone'
     r=U.urlopen(U.Request(B+'/ad.mp4',headers={'range':'bytes=0-9'})); assert r.status==206 and len(r.read())==10 and re.match(r'bytes 0-9/\d+',r.headers['content-range'])
-    st=api('/admin/api/state')['pages']; print('العدادات',st); c.close(); b.close()
+    # الاختصاصات في نسخة الآيفون: يفتحها الأدمن، ثم التبديل والسيرفر متوقف
+    assert not pg.is_visible('#eng'); api('/admin/api/config',{'minVersion':0,'switches':{'eng_cv':True}}); pg.evaluate("localStorage.setItem('w_at','0');Native.refresh(true)"); pg.wait_for_timeout(900); s.kill(); s.wait(); pg.goto(B+'/app/'); pg.wait_for_timeout(1200); pg.evaluate("document.querySelectorAll('#dlg,#tour').forEach(x=>x.remove())"); pg.click('#eng'); pg.wait_for_timeout(500); assert pg.locator('.egc').count()==2 and pg.evaluate("[...document.querySelectorAll('.egc img')].every(i=>i.naturalWidth>0)"); shot(pg,'app-eng',False); pg.click('[data-eg=cv]'); pg.wait_for_timeout(1500); assert pg.evaluate('Eng.id')=='cv' and pg.evaluate('App.cats.length')>=3
+    for h in ('t-conc','l-1a','dict','qz-day','scene'): pg.evaluate('h=>{location.hash=h}',h); pg.wait_for_timeout(400); assert len(pg.inner_text('body'))>80,h
+    c.close(); b.close()
 finally: s.kill()
 print('أخطاء:',errs)

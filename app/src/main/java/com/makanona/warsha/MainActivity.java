@@ -205,7 +205,7 @@ public class MainActivity extends Activity {
     }
 
     /** ما تستدعيه الصفحة. يعمل على خيط خلفي، لذلك نرجع إلى خيط الواجهة عند اللزوم. */
-    private static final String KEEP = "saved|forms|quiz|prof|road|rev|rk";
+    private static final String KEEP = "saved|forms|quiz|prof|road|rev|rk|(cv|el|og):(quiz|road|rev|rk)";
 
     private class Bridge {
         @JavascriptInterface public String info() {
