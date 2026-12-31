@@ -27,7 +27,7 @@ const fill = (b, prog) => (busy = busy || (async () => {
 })().finally(() => { busy = null; }));
 const have = async () => { try { const r = await (await caches.open('warsha')).match('/x/ready'); return r ? (await r.json()).b : ''; } catch (e) { return ''; } };
 const refresh = async force => {
-  let ok = 0; if (force || Date.now() - get('at', 0) > 10 * 6e4) try { const r = await fetch(`/config${tok() || '?'}&os=${IOS ? 'ios' : 'web'}&vc=${W.c}&sp=${encodeURIComponent(get('sp', ''))}`, { headers: { 'x-dev': get('id'), ...(get('ms') ? { 'x-ms': '1' } : {}) } }); if (!r.ok) throw 0; const c = await r.json(); set('cfg', c); set('at', Date.now()); ok = 1; tell(c).catch(() => {}); } catch (e) {} else ok = 2;
+  let ok = 0; if (force || Date.now() - get('at', 0) > 10 * 6e4) try { const r = await fetch(`/config${tok() || '?'}&os=${IOS ? 'ios' : 'web'}&vc=${W.c}&sp=${encodeURIComponent(get('sp', ''))}&e=${encodeURIComponent(get('es', ''))}`, { headers: { 'x-dev': get('id'), ...(get('ms') ? { 'x-ms': '1' } : {}) } }); if (!r.ok) throw 0; const c = await r.json(); set('cfg', c); set('at', Date.now()); ok = 1; tell(c).catch(() => {}); } catch (e) {} else ok = 2;
   send('cfgAt', String(get('at', 0))); if (ok) send('config', JSON.stringify(cfg())); if (force) send('checked', ok ? 'ok' : ''); const w = cfg().web; if (can && ok === 1 && w && w.c === W.c && w.b !== W.b && (await have()) === W.b) fill(w.b).catch(() => {}); // إصلاح للإصدار نفسه يصل بهدوء عند الفتح التالي
 };
 const LG = (navigator.language || '').slice(0, 3).split('-')[0].toLowerCase();
@@ -39,7 +39,7 @@ window.Native = {
   openApk: () => { location.href = '/' + tok(); }, openUrl: u => { window.open(u, '_blank', 'noopener'); },
   print: t => { const o = document.title; document.title = t; window.print(); setTimeout(() => { document.title = o; }, 1500); },
   vibrate: ms => { if (navigator.vibrate) navigator.vibrate(ms); }, bars: d => { let m = document.querySelector('meta[name=theme-color]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.append(m); } m.content = d ? '#121316' : '#f6f8fc'; },
-  stat: k => { const o = get('qa', {}); if (/^[oxlfrvg]\.[\w-]{1,30}$/.test(k) && (o[k] || Object.keys(o).length < 150)) { o[k] = (o[k] || 0) + 1; set('qa', o); } }, spec: s => set('sp', s || ''),
+  stat: k => { const o = get('qa', {}); if (/^[oxlfrvg]\.[\w-]{1,30}$/.test(k) && (o[k] || Object.keys(o).length < 150)) { o[k] = (o[k] || 0) + 1; set('qa', o); } }, spec: s => set('sp', s || ''), engs: s => set('es', s || ''),
   msg: j => { line = line.then(() => fetch('/msg', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...JSON.parse(j), id: get('id'), vn: W.n, model: dev().model }) }).then(r => r.text()).then(t => { const r = JSON.parse(t); if (r.ok && r.list.length) set('ms', 1); send('msg', t); }).catch(() => send('msg', ''))); },
   forget: () => { api('/forget', { id: get('id'), bk: get('bk', '') }).then(() => { set('tele', false); set('ms', 0); set('who', ''); set('tel', ''); set('qa', {}); set('bk', ''); set('crash', ''); send('forget', 'ok'); }, () => send('forget', '')); },
   usage() {}, dirty() {}, newsRead() {}, batteryOk: () => true, notifOk: () => true, isAdmin: () => false, admin: k => { if (k) send('toast', 'لوحة التحكم تعمل داخل تطبيق أندرويد فقط.'); },

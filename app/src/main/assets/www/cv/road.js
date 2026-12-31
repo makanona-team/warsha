@@ -1,4 +1,4 @@
-// مسار التعلم: 4 مسارات في 40 درساً، ومسألة موقع واختبار لكل مسار. أسئلته تدخل في المسابقة. يُختبر في tests/learn.test.js
+// مسار التعلم: 7 مسارات في 58 درساً، ومسألة موقع واختبار لكل مسار. أسئلته تدخل في المسابقة. يُختبر في tests/learn.test.js
 // لا تغيّر معرّف درس أو ترتيب سؤاليه بعد النشر، فتقدم المستخدم محفوظ بها
 (function (root) {
 'use strict';
@@ -142,12 +142,13 @@ const U = [
   ['بعد الهدر تحتاج 22.2 متر مكعب. كم خلاطة تطلب؟', '3', [['2', 'خلاطتان تحملان 16 متراً فقط.'], ['4', 'ثلاث تحمل 24، وهذا يكفي.'], ['22', 'هذا الحجم لا العدد.']], 'اثنتان ممتلئتان، والثالثة فيها 6.2 متر.']]],
 ],
 ];
+const M = (typeof module !== 'undefined' ? require('./more.js') : root.CvMore); U.push(...M.U);
 const all = [], units = U.map(([id, i, n, d, c, L, S]) => {
   const Ls = L.map(([k, lv, t, pic, m, w, st, bad, p, x, go, q]) => {
     const lid = id + k, [sc, pt] = pic.split('.'); q.forEach((y, j) => Q.fixed(`L${lid}${j + 1}`, c, Math.max(1, lv), y, [sc, pt]));
-    const l = { id: lid, u: id, lv, intro: lv ? 0 : 1, t: iso(t), pic: [sc, pt], p: p.map(iso), x: iso(x), go: [go[0], go[1], {}], q: q.map((_, j) => `L${lid}${j + 1}`), full: { m: iso(m), w: iso(w), s: st.map(([z, y]) => [z.includes('.') ? z.split('.') : [sc, z], iso(y)]), bad: bad.map(iso), ph: '', a: '' } }; all.push(l); return l; });
+    const l = { id: lid, u: id, lv, intro: lv ? 0 : 1, t: iso(t), pic: [sc, pt], p: p.map(iso), x: iso(x), go: [go[0], go[1], {}], q: q.map((_, j) => `L${lid}${j + 1}`), full: { m: iso(m), w: iso(w), s: st.map(([z, y]) => [z.includes('.') ? z.split('.') : [sc, z], iso(y)]), bad: bad.map(iso), ph: M.pick(M.ph, lid), a: M.pick(M.an, lid) } }; all.push(l); return l; });
   S[2].forEach((y, j) => Q.fixed(`S${id}${j + 1}`, c, 2, y));
-  return { id, i, n, d, c, L: Ls, sites: [{ id: 'z' + id, u: id, t: S[0], x: iso(S[1]), q: [1, 2, 3].map(j => `S${id}${j}`) }], test: { id: 'e' + id, t: 'اختبار المسار', u: id, exam: 1 } };
+  return { id, i, n, d, c, cov: M.pick(M.cov, id), L: Ls, sites: [{ id: 'z' + id, u: id, ou: M.pick(M.cov, id), t: S[0], x: iso(S[1]), q: [1, 2, 3].map(j => `S${id}${j}`) }], test: { id: 'e' + id, t: 'اختبار المسار', u: id, exam: 1 } };
 });
 const Road = { units, all, byId: i => all.find(x => x.id === i), LV: { 0: 'عام', 1: 'أساسي', 2: 'متوسط', 3: 'متقدم' } };
 Road.unitOf = id => units.find(u => u.test.id === id || u.sites.some(z => z.id === id) || u.L.some(x => x.id === id));
@@ -159,7 +160,7 @@ Road.learned = d => all.filter(x => d[x.id] > 1).flatMap(x => x.q);
 // الدرس التالي في المسار: من بدأ الدروس الأساسية لا يُعاد إلى العام
 Road.nextIn = (u, d) => { const deep = u.L.some(x => !x.intro && d[x.id]); return [...u.L.filter(x => !(x.intro && deep)), ...u.sites, u.test].find(x => !d[x.id]); };
 // التخصصات: مساراتها بترتيب الأهمية
-Road.SP = { civ: ['🧱', 'مدني', '2 3 1 4'], arc: ['📐', 'معماري', '1 4 2 3'], srv: ['📏', 'مساحة', '1 4 2 3'], con: ['👷', 'متعهد', '4 2 3 1'] };
+Road.SP = { civ: ['🧱', 'مدني', '2 3 5 1 4 7 6'], arc: ['📐', 'معماري', '1 6 4 7 5 2 3'], srv: ['📏', 'مساحة', '7 1 5 4 2 3 6'], con: ['👷', 'متعهد', '4 2 6 7 3 5 1'] };
 Road.order = sp => { const s = Road.SP[sp]; if (!s) return [units, []]; return [s[2].split(' ').map(i => units.find(u => u.id === i)), []]; };
 // اختبار المستوى: 10 أسئلة من الدروس الأساسية في المسارات الأربعة. 8 صحيحة تتخطاها
 Road.basics = all.filter(x => x.lv === 1).map(x => x.id); Road.pass = 8; Road.place = ['1c', '1d', '1e', '2b', '2c', '2d', '3b', '3c', '4c', '4d'].map(i => `L${i}1`);

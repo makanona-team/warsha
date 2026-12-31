@@ -1,7 +1,7 @@
 // فحص نماذج الاستلام وفحوصها الآلية. التشغيل: node tests/forms.test.js
-const W = '../../app/src/main/assets/www/cv/', F = require(W + 'forms.js'); let C; for (const f of ['calc', 'conc', 'code', 'qty', 'rc', 'arch', 'meta']) C = require(W + f + '.js');
+const W = '../../app/src/main/assets/www/cv/', F = require(W + 'forms.js'); let C; for (const f of ['calc', 'conc', 'code', 'qty', 'rc', 'arch', 'site', 'meta']) C = require(W + f + '.js');
 let bad = 0, n = 0; const ok = (t, c, x) => { n++; if (!c) { bad++; console.log('✗', t, x === undefined ? '' : x); } }, T = F.byId, L = (id, h, r) => F.check(T(id), { h, r: r || [] }), lv = (id, h, r) => L(id, h, r).map(x => x[0]).join();
-ok('5 نماذج', F.list.length === 5);
+ok('8 نماذج', F.list.length === 8);
 for (const t of F.list) { ok(t.id + ' أداة', C.tools.some(x => x.id === t.go[0])); ok(t.id + ' مفاتيح القراءات فريدة', new Set(t.n_.map(x => x[0])).size === t.n_.length); ok(t.id + ' بنود', F.items(t).length >= 12, F.items(t).length); ok(t.id + ' فارغ بلا أحكام', !L(t.id, {}).length); ok(t.id + ' لا قبول قبل الاكتمال', F.suggest(t, {}) === ''); const a = {}; F.items(t).forEach(i => a[i.k] = { s: 'ok' }); ok(t.id + ' قبول', F.suggest(t, { a }) === 'ok'); a['0.0'] = { s: 'no' }; ok(t.id + ' رفض', F.suggest(t, { a }) === 'no');
   for (const z of ['0', '-3', 'abc', '٣٫٥', '1e9', '']) { const h = Object.fromEntries(t.n_.map(q => [q[0], Array.isArray(q[2]) ? q[2][1][0] : z])), r = t.t ? [Object.fromEntries(t.t.c.map(c => [c[0], c[2] ? '' : z]))] : [], x = t.chk(h, r).filter(Boolean); ok(`${t.id} نص سليم عند ${z}`, !/NaN|undefined|Infinity/.test(JSON.stringify(x)), x); } }
 ok('الوقت', F.mins('8:30') === 510 && F.mins('٨:٣٠') === 510 && F.mins('8.30') === 510 && isNaN(F.mins('8')) && isNaN(F.mins('25:00')) && isNaN(F.mins('')));

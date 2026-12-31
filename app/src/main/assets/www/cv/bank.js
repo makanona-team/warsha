@@ -79,11 +79,12 @@ const B = [
 [73, 'arch', 3, 'أي مقياس يعطي رسماً أكبر على الورق؟', '{1 : 50}', [['{1 : 100}', 'نصف حجم مقياس 1 إلى 50.'], ['{1 : 200}', 'ربع الحجم.'], ['{1 : 500}', 'للموقع العام.']], 'كلما صغر الرقم الثاني كبر الرسم وزادت تفاصيله.'],
 [74, 'qty', 3, 'متى يخسر المتعهد أكثر؟', 'سعر مقطوع والكميات زادت', [['سعر وحدة والكميات زادت', 'يُدفع له عن الزيادة.'], ['سعر مقطوع والكميات نقصت', 'يربح الفرق.'], ['سعر وحدة والكميات نقصت', 'يُدفع له ما نفذ.']], 'لذلك تُحسب الكميات بدقة قبل توقيع سعر مقطوع.'],
 ];
+const M = (typeof module !== 'undefined' ? require('./more.js') : root.CvMore); B.push(...M.B);
 B.forEach(k => Q.fixed('b' + k[0], k[1], k[2], k.slice(3)));
 
 /* ===== ما هذا الجزء؟ من رسوم القاموس. الخيارات من الرسم نفسه، وسبب الخطأ هو شرح الجزء الذي اخترته ===== */
-const DC = { conc: 'hrd pour tst mix def', steel: 'bre cre bar', arch: 'str plan lot', qty: 'bld blk', soil: 'fnd exc', fin: 'pls til pnt roof drn', site: 'frm tol lod' }, MID = 'hrd bre cre frm pls roof drn lod plan fnd'.split(' '), catD = {}; Object.entries(DC).forEach(([c, s]) => s.split(' ').forEach(i => { catD[i] = c; }));
-D.scenes.forEach(sc => sc.w.forEach(w => Q.T.push({ id: `d_${sc.id}_${w[0]}`, c: catD[sc.id], l: MID.includes(sc.id) ? 2 : 1, st: 1, pic: 1, q: R => { const O = sc.w.filter(x => x[0] !== w[0]); for (let i = O.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [O[i], O[j]] = [O[j], O[i]]; } return { t: `انظر إلى الرسم: ${sc.n}.`, g: [], a: 'ما اسم الجزء الملوّن بالبرتقالي؟', u: '', v: w[2], w: O.slice(0, 3).map(x => [x[2], x[3]]), s: [`${w[2]} (\u2066${w[1]}\u2069): ${w[3]}`], go: null, pc: [sc.id, w[0]] }; } })));
+const DC = { conc: 'hrd pour tst mix def', steel: 'bre cre bar', arch: 'str plan lot', qty: 'bld blk', soil: 'fnd exc', fin: 'pls til pnt roof drn', site: 'frm tol lod' }, MID = 'hrd bre cre frm pls roof drn lod plan fnd'.split(' '), catD = {}; Object.entries(DC).forEach(([c, s]) => s.split(' ').forEach(i => { catD[i] = c; })); Object.assign(catD, M.cat); MID.push(...M.mid);
+D.scenes.forEach(sc => sc.w.forEach(w => Q.T.push({ id: `d_${sc.id}_${w[0]}`, c: catD[sc.id], l: MID.includes(sc.id) ? 2 : 1, st: 1, pic: 1, q: R => { const O = sc.w.filter(x => x[0] !== w[0]); for (let i = O.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [O[i], O[j]] = [O[j], O[i]]; } return { t: `انظر إلى الرسم: ${sc.n}.`, g: [], a: 'ما اسم الجزء الملوّن بالأحمر؟', u: '', v: w[2], w: O.slice(0, 3).map(x => [x[2], x[3]]), s: [`${w[2]} (\u2066${w[1]}\u2069): ${w[3]}`], go: null, pc: [sc.id, w[0]] }; } })));
 
 /* ===== أسئلة المقابلات: [القسم، السؤال، الجواب] ===== */
 Q.IV = [
@@ -108,6 +109,6 @@ Q.IV = [
 ['السلامة', 'ما أخطر أعمال الموقع وكيف تضبطها؟', 'السقوط من ارتفاع، وانهيار الحفر، والكهرباء، وسقوط المواد، وانهيار القوالب. أضبطها بحواجز، وتدعيم، وفصل الكهرباء، ومنع الوقوف تحت الأحمال، ومراقبة الدعامات أثناء الصب.'],
 ['أسئلة شخصية', 'المتعهد يضغط عليك لتوقع على عمل غير مطابق. ماذا تفعل؟', 'أرفض التوقيع بهدوء، وأريه البند المخالف على المخطط، وأكتب ملاحظتي مع صورة، وأقترح إصلاحاً بأقل تأخير، وأبلغ مديري.'],
 ['أسئلة شخصية', 'احكِ عن خطأ وقعت فيه وماذا تعلمت.', 'اختر خطأً حقيقياً صغيراً. اذكر ما حدث، ثم ما فعلته لإصلاحه، ثم ما غيّرته في عملك حتى لا يتكرر. الصراحة مع الحل أفضل من ادعاء الكمال.'],
-].map(([g, q, a], i) => ({ id: i, g, q, a })); Q.ivg = [...new Set(Q.IV.map(x => x.g))];
+].concat(M.IV).map(([g, q, a], i) => ({ id: i, g, q, a })); Q.ivg = [...new Set(Q.IV.map(x => x.g))];
 if (node) module.exports = Q;
 })(this);

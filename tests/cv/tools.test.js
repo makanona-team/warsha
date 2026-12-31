@@ -1,5 +1,5 @@
 // أمثلة محسوبة باليد لأدوات 0.3، وحدود الكود من docs/SYRIAN_CODE_2012.md. التشغيل: node tests/tools.test.js
-const W = '../../app/src/main/assets/www/cv/'; let C; for (const f of ['calc', 'conc', 'code', 'qty', 'rc', 'arch', 'meta', 'advice', 'extras']) C = require(W + f + '.js');
+const W = '../../app/src/main/assets/www/cv/'; let C; for (const f of ['calc', 'conc', 'code', 'qty', 'rc', 'arch', 'site', 'meta', 'advice', 'extras']) C = require(W + f + '.js');
 let n = 0, bad = 0; const ok = (t, c, x) => { n++; if (!c) { bad++; console.log('✗', t, x === undefined ? '' : x); } }, near = (t, a, b, e = .005) => ok(`${t}: ${a} ≈ ${b}`, Math.abs(a - b) <= Math.abs(b) * e + 1e-9), run = (i, o) => { const t = C.tools.find(x => x.id === i); return C.run(t, { ...C.defaults(t), ...o }); }, R = (i, o) => run(i, o).raw;
 // الحديد: 0.617 و0.888 و1.578 كغ/م من جداول الأوزان المعروفة
 near('⌀10', C._h.wpm(10), .617); near('⌀12', C._h.wpm(12), .888); near('⌀16', C._h.wpm(16), 1.578); near('⌀25', C._h.wpm(25), 3.853);

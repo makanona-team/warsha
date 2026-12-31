@@ -1,8 +1,8 @@
 // كل سبب يجب أن يصل إليه من يجيب كما يناسبه، وكل مسار ينتهي. التشغيل: node tests/diag.test.js
-const W = '../../app/src/main/assets/www/cv/', G = require(W + 'diag.js'); let C; for (const f of ['calc', 'conc', 'code', 'qty', 'rc', 'arch', 'meta']) C = require(W + f + '.js');
+const W = '../../app/src/main/assets/www/cv/', G = require(W + 'diag.js'); let C; for (const f of ['calc', 'conc', 'code', 'qty', 'rc', 'arch', 'site', 'meta']) C = require(W + f + '.js');
 let bad = 0, n = 0; const ok = (t, c) => { n++; if (!c) { bad++; console.log('✗', t); } };
 ok('معرّفات فريدة', new Set(G.list.map(d => d.id)).size === G.list.length);
-ok('10 تشخيصات', G.list.length === 10); ['honey', 'crack', 'weak', 'rust', 'roofl'].forEach(i => ok('تحذير ' + i, !!G.byId(i).s));
+ok('15 تشخيصاً', G.list.length === 15); ['honey', 'crack', 'weak', 'rust', 'roofl'].forEach(i => ok('تحذير ' + i, !!G.byId(i).s));
 for (const d of G.list) {
   d.q.forEach((q, j) => { ok(`${d.id} س${j}: أسباب صحيحة`, q[1].length && [...q[1], ...q[2]].every(i => i < d.c.length) && !q[1].some(i => q[2].includes(i))); ok(`${d.id} س${j}: سؤال`, /؟$/.test(q[0])); });
   d.c.forEach((c, i) => { ok(`${d.id} سبب ${i} مكتمل`, c.length >= 4 && c[1] > 0 && c[2].length > 8 && c[3].length > 8); if (c[4]) { const T = C.tools.find(t => t.id === c[4][0]); ok(`${d.id} سبب ${i}: أداة`, !!T && Object.keys(c[4][2]).every(k => T.fields.some(f => f.k === k))); }

@@ -1,5 +1,5 @@
 // المسابقة: كل سؤال سليم، وكل سطر في كل حل يُعاد حسابه، والجواب يطابق محرك الأدوات، ولا تكرار للمتسابق. التشغيل: node tests/quiz.test.js
-const W = '../../app/src/main/assets/www/cv/'; let C; for (const f of ['calc', 'conc', 'code', 'qty', 'rc', 'arch', 'meta']) C = require(W + f + '.js');
+const W = '../../app/src/main/assets/www/cv/'; let C; for (const f of ['calc', 'conc', 'code', 'qty', 'rc', 'arch', 'site', 'meta']) C = require(W + f + '.js');
 const D = require(W + 'dict.js'), Q = require(W + 'bank.js'), R0 = require(W + 'road.js'), S = require(W + 'solve.js'); let n = 0, bad = 0, eng = 0, eqs = 0; const seen = {}, ok = (t, c, x) => { n++; if (!c) { bad++; if ((seen[t] = (seen[t] || 0) + 1) < 3) console.log('✗', t, x === undefined ? '' : JSON.stringify(x)); } }, near = (a, b, e = .012) => Math.abs(a - b) <= e * Math.max(Math.abs(a), Math.abs(b)) + 1e-9;
 ok('معرّفات فريدة', new Set(Q.T.map(t => t.id)).size === Q.T.length); ok('300 سؤال على الأقل', Q.T.length >= 300, Q.T.length);
 { const A = Q.T.filter(t => t.st && !t.pic).map(t => Q.make(t.id, 1).a); ok('نص السؤال فريد', new Set(A).size === A.length, A.filter((x, i) => A.indexOf(x) !== i)); }

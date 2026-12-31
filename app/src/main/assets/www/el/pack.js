@@ -191,5 +191,5 @@ const P = { id: 'el', cat: { base: ['⚡', 'الأساسيات والسلامة'
   terms: [[/المقطع|مقطع السلك/, 'المقطع', 'مساحة نحاس السلك بالمليمتر المربع، بلا العزل.'], [/التغذية/, 'التغذية', 'طور واحد للمنازل غالباً، وثلاثة أطوار للمحركات والأحمال الكبيرة.'], [/المقاومية|مقاومية التربة/, 'مقاومية التربة', 'كم تعيق التربة التيار. الطين الرطب قليل، والرمل الجاف كثير.']], dict, road, bank, nums, diag, forms, gloss,
   sp: { home: ['🏡', 'تمديدات منزلية', '1 2'], ind: ['🏭', 'لوحات ومحركات', '2 1'] } };
 delete P.cat.work; road[1][4] = 'motor'; // مسار اللوحات يحتسب في قسم المحركات
-const out = Kit(P); if (node) module.exports = out;
+const out = Kit(Kit.join(P, node ? require('./more.js') : root.PackMore)); if (node) module.exports = out;
 })(typeof window !== 'undefined' ? window : globalThis);

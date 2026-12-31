@@ -90,7 +90,7 @@ final class Remote {
         if (!force && now - Store.num("cfgAt") < 10 * 60_000L) return config();
         String a = base();
         if (a.isEmpty()) return null;
-        String t = http(a + "/config?os=android&vc=" + BuildConfig.VERSION_CODE + "&sp=" + Store.get("sp", ""), null, Store.get("adminKey", ""));
+        String t = http(a + "/config?os=android&vc=" + BuildConfig.VERSION_CODE + "&sp=" + Store.get("sp", "") + "&e=" + Store.get("es", ""), null, Store.get("adminKey", ""));
         if (t == null) return null;
         try { new JSONObject(t); } catch (Exception e) { return null; }
         Store.set("cfg", t);

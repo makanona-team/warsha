@@ -20,6 +20,7 @@ const I = { conc: P('M24 12L44 21L24 30L4 21Z', 'a') + P('M4 21V29L24 38V30Z', '
   room: P('M5 5H43V43H5Z', 'w') + P('M14 7H34V29H14Z', 'a') + P('M17 9H31V15H17Z', 'w') + P('M12 36H36V41H12Z', 'b'),
   park: P('M6 6H42V42H6Z', 'u') + P('M19 36V13H26a7 7 0 0 1 0 14H19', 'n'),
   area: P('M4 4H44V44H4Z', 'w') + P('M12 10H36V32H12Z', 'a') + P('M12 21H36M24 10V32') };
+Object.assign(I, (typeof module !== 'undefined' ? require('./more.js') : root.CvMore).icons);
 const X = { has: k => !!I[k], ids: Object.keys(I), svg: (k, s = 44) => `<svg class="ic" viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true">${I[k]}</svg>` };
 if (typeof module !== 'undefined') module.exports = X; else root.Icons = X;
 })(this);

@@ -45,9 +45,9 @@ const { iso } = Q;
 const all = [], units = U.map(([id, i, n, d, c, L, S]) => {
   const Ls = L.map(([k, lv, t, pic, m, w, st, bad, p, x, go, q]) => {
     const lid = id + k, [sc, pt] = pic.split('.'); q.forEach((y, j) => Q.fixed(`L${lid}${j + 1}`, c, Math.max(1, lv), y, [sc, pt]));
-    const l = { id: lid, u: id, lv, intro: lv ? 0 : 1, t: iso(t), pic: [sc, pt], p: p.map(iso), x: iso(x), go: [go[0], go[1], {}], q: q.map((_, j) => `L${lid}${j + 1}`), full: { m: iso(m), w: iso(w), s: st.map(([z, y]) => [z.includes('.') ? z.split('.') : [sc, z], iso(y)]), bad: bad.map(iso), ph: '', a: '' } }; all.push(l); return l; });
+    const l = { id: lid, u: id, lv, intro: lv ? 0 : 1, t: iso(t), pic: [sc, pt], p: p.map(iso), x: iso(x), go: [go[0], go[1], {}], q: q.map((_, j) => `L${lid}${j + 1}`), full: { m: iso(m), w: iso(w), s: st.map(([z, y]) => [z.includes('.') ? z.split('.') : [sc, z], iso(y)]), bad: bad.map(iso), ph: (P.ph || {})[lid] || '', a: (P.an || {})[lid] || '' } }; all.push(l); return l; });
   S[2].forEach((y, j) => Q.fixed(`S${id}${j + 1}`, c, 2, y));
-  return { id, i, n, d, c, L: Ls, sites: [{ id: 'z' + id, u: id, t: S[0], x: iso(S[1]), q: [1, 2, 3].map(j => `S${id}${j}`) }], test: { id: 'e' + id, t: 'اختبار المسار', u: id, exam: 1 } };
+  return { id, i, n, d, c, cov: (P.cov || {})[id] || '', L: Ls, sites: [{ id: 'z' + id, u: id, ou: (P.cov || {})[id] || '', t: S[0], x: iso(S[1]), q: [1, 2, 3].map(j => `S${id}${j}`) }], test: { id: 'e' + id, t: 'اختبار المسار', u: id, exam: 1 } };
 });
 const Road = { units, all, byId: i => all.find(x => x.id === i), LV: { 0: 'عام', 1: 'أساسي', 2: 'متوسط', 3: 'متقدم' } };
 Road.unitOf = id => units.find(u => u.test.id === id || u.sites.some(z => z.id === id) || u.L.some(x => x.id === id));
@@ -87,12 +87,12 @@ const rank = (d, A) => post(d, A).map((p, i) => ({ i, p, c: d.c[i] })).sort((a, 
 const num = s => { const x = parseFloat(String(s == null ? '' : s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g, '.')); return isFinite(x) ? x : NaN; }, has = (...a) => a.every(x => !isNaN(x)), f = (x, n = 3) => String(+x.toPrecision(n));
 const Kit = P => {
   const Q = quiz(P.cat), D0 = P.dict.map(([id, n, t, cat, s, w]) => ({ id, n, t, c: cat, s, w }));
-  const draw = (sc, h) => `<svg viewBox="0 0 360 150" role="img" aria-label="${sc.n}">${sc.s.replace(/@(\w+):([\w ]+)/g, (_, k, q) => k === h ? 'pk' : q).replace(/~(\w+):([\w ]+)/g, (_, k, q) => k === h ? /bl|pi2/.test(q) ? 'c2 hw' : 'c2 nf' : q)}</svg>`;
+  const draw = (typeof module !== 'undefined' ? require('./mono.js') : root.Mono).draw;
   const list = D0.flatMap(sc => sc.w.map(([k, e, a, d]) => ({ id: sc.id + '.' + k, k, e, a, d, o: '', sc }))), D = { scenes: D0, list, draw, byId: i => list.find(x => x.id === i) };
   const f = (x, n = 4) => C._h.fmt(x, n), pk = (R, L) => L[Math.floor(R() * L.length)];
   P.bank.forEach(([id, c, l, a, v, w, s]) => Q.fixed('b' + id, c, l, [a, v, w, s]));
   P.nums(f, pk).forEach(([c, l, id, ln, pc, fn]) => Q.T.push({ id, c, l, ln, q: R => { const x = fn(R); return { t: Q.iso(x.t), a: Q.iso(x.a), u: x.u, v: x.v, g: x.g.map(y => [y[0], String(y[1])]), w: x.w.map(y => [y[0], Q.iso(y[1])]), s: [], ...(x.int ? { int: 1 } : {}), ...(x.last === 0 ? { last: 0 } : {}), go: x.go || null, pc: pc.split('.'), sol: { i: Q.iso(x.i), s: x.s, m: Q.iso(x.m), y: x.y || [] } }; } }));
-  D0.forEach(sc => sc.w.forEach(w => Q.T.push({ id: `d_${sc.id}_${w[0]}`, c: sc.c, l: 1, st: 1, pic: 1, q: R => { const O = sc.w.filter(x => x[0] !== w[0]); for (let i = O.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [O[i], O[j]] = [O[j], O[i]]; } return { t: `انظر إلى الرسم: ${sc.n}.`, g: [], a: 'ما اسم الجزء الملوّن بالبرتقالي؟', u: '', v: w[2], w: O.slice(0, 3).map(x => [x[2], x[3]]), s: [`${w[2]} (\u2066${w[1]}\u2069): ${w[3]}`], go: null, pc: [sc.id, w[0]] }; } })));
+  D0.forEach(sc => sc.w.forEach((w, i) => Q.T.push({ id: `d_${sc.id}_${w[0]}`, c: sc.c, l: 1 + i % 2, st: 1, pic: 1, q: R => { const O = sc.w.filter(x => x[0] !== w[0]); for (let i = O.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [O[i], O[j]] = [O[j], O[i]]; } return { t: `انظر إلى الرسم: ${sc.n}.`, g: [], a: 'ما اسم الجزء الملوّن بالأحمر؟', u: '', v: w[2], w: O.slice(0, 3).map(x => [x[2], x[3]]), s: [`${w[2]} (\u2066${w[1]}\u2069): ${w[3]}`], go: null, pc: [sc.id, w[0]] }; } })));
   const R = road(P.road, P, Q), G = { list: P.diag, byId: i => P.diag.find(d => d.id === i), nextQ, rank, groups: [...new Set(P.diag.map(d => d.g))] }, F = P.forms({ num, has, f: (x, n = 3) => String(+x.toPrecision(n)) }), RES = [['', '—'], ['ok', 'مقبول'], ['no', 'مرفوض'], ['re', 'أُصلح وقُبل']];
   const Forms = { list: F, byId: i => F.find(x => x.id === i), num,
   items: t => t.s.flatMap((s, i) => s[1].map((q, j) => ({ k: `${i}.${j}`, t: q[0], h: q[1] || '', s: s[0] }))),
@@ -102,8 +102,13 @@ const Kit = P => {
   suggest: (t, d) => { const s = Forms.stat(t, d), row = (d.r || []).some(x => Object.values(x).includes('no')); return s.no || row || s.bad ? 'no' : s.done < s.all ? '' : 'ok'; } };
   // الأدوات الجديدة: تُضاف إلى أدوات الميكانيك المشتركة، ومعها المصدر والنصائح والرسم والمصطلحات
   (P.tools || []).forEach(t => { t.fields.forEach(f => { if ((t.advk || '').split(' ').includes(f.k)) f.adv = 1; }); if (!C.tools.some(x => x.id === t.id)) C.tools.push(t); }); Icons.add(P.icons || {}); (P.terms || []).forEach(t => { if (!C.terms.some(x => x[1] === t[1])) C.terms.push(t); });
-  const GL = P.gloss || []; GL.no = {}; C.cats = P.cats; const out = { C, cats: P.cats, Q, D, R, G, Forms, Gloss: GL };
-  if (!node) Object.assign(root, { Quiz: Q, Dict: D, Road: R, Diag: G, Forms, Gloss: GL }); return out;
+  const GL = P.gloss || []; GL.no = {}; C.cats = P.cats; Q.IV = (P.IV || []).map(([g, q, a], i) => ({ id: i, g, q, a })); Q.ivg = [...new Set(Q.IV.map(x => x.g))]; const An = P.anim ? { has: k => !!P.anim[k], title: k => P.anim[k][0], svg: k => P.anim[k] ? `<svg viewBox="0 0 360 172" role="img" aria-label="${P.anim[k][0]}">${P.anim[k][1]()}</svg>` : '', keys: Object.keys(P.anim) } : null, map = { tt: P.tt || {}, tx: P.tx || {}, qt: P.qt || {}, fm: P.fm || {} }; const out = { C, cats: P.cats, Q, D, R, G, Forms, Gloss: GL, An, map, dph: P.dph || {} };
+  if (!node) { Object.assign(root, { Quiz: Q, Dict: D, Road: R, Diag: G, Forms, Gloss: GL, FyMap: map }); if (An) root.Anim = An; if (root.Pics) root.Pics.D = P.dph || {}; } return out;
+};
+// يدمج تتمة الاختصاص في حزمته الأولى: ما في more يُضاف بعد القديم، فلا يتغير معرّف نُشر
+Kit.join = (P, M) => {
+  if (!M) return P; const O = { ...P, ...['cats', 'sp', 'IV', 'anim', 'an', 'ph', 'dph', 'cov', 'tt', 'tx', 'qt', 'fm'].reduce((o, k) => (M[k] ? { ...o, [k]: M[k] } : o), {}) };
+  ['tools', 'dict', 'road', 'bank', 'diag', 'terms'].forEach(k => { O[k] = [...(P[k] || []), ...(M[k] || [])]; }); O.gloss = [...P.gloss, ...M.gloss.filter(g => !P.gloss.some(x => x[1] === g[1]))]; O.cat = { ...P.cat, ...M.cat }; O.icons = { ...P.icons, ...M.icons }; O.nums = (f, pk) => [...P.nums(f, pk), ...M.nums(f, pk)]; O.forms = h => [...P.forms(h), ...M.forms(h)]; return O;
 };
 Kit.h = { r, c, l, p, tt, rep, C }; if (node) module.exports = Kit; else root.Kit = Kit;
 })(this);

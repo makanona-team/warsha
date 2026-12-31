@@ -16,6 +16,7 @@ C.cats = [
   { id: 'rc', i: '🏗️', n: 'البيتون في الموقع', d: 'تراكب وتغطية وأساور وفك القالب', t: ['lap', 'cover', 'ties', 'strike', 'cubes'] },
   { id: 'arch', i: '📐', n: 'المعماري', d: 'أدراج ومنحدرات وغرف ومواقف', t: ['stair', 'ramp', 'room', 'park', 'area'] },
 ];
+if (C.site) { Object.assign(SRC, C.site.src); C.cats[1].t.push('prel'); C.cats.push({ id: 'site', i: '👷', n: 'التربة والموقع', d: 'مناسيب وأساس وخزان وصرف وإسفلت', t: ['lev', 'foot', 'wtk', 'sept', 'asph'] }); }
 C.tools.forEach(t => { t.src = SRC[t.id]; }); C.SRCN = { std: '📘 من كود أو معيار', eq: '📐 معادلة معروفة', apx: '≈ تقريبي' };
 if (typeof module !== 'undefined') module.exports = C;
 })(this);

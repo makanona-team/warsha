@@ -53,8 +53,9 @@ const S = [
   ['lod', 'القوى والأحمال', '', p('M40 74Q180 100 320 74V98Q180 124 40 98Z', 'ct') + r(40, 62, 280, 10, '@dea:p2') + [90, 130, 230, 270].map(x => arr(x, 16, 42, '~liv:l')).join('') + arr(180, 4, 54, '~poi:bl') + p('M80 92Q180 108 280 92', '~com:nf') + p('M80 106Q180 122 280 106', '~ten:nf') + p('M40 98L26 122H54Z', '@sup:p1') + p('M320 98L306 122H334Z', '@sup:p1') + l(58, 80, 66, 100, '~she:dl2') + l(302, 80, 294, 100, '~she:dl2') + l(40, 98, 320, 98, 'd') + dim(346, 86, 346, 111, '~dfl:d') + dim(40, 138, 320, 138, '~spa:d'), [
     ['dea', 'Dead load', 'حمولة ميتة', 'أوزان ثابتة: البيتون والبلاط والجدران.'], ['liv', 'Live load', 'حمولة حية', 'أوزان تتغير: الناس والأثاث والمخزون.'], ['poi', 'Point load', 'حمل مركّز', 'وزن على بقعة صغيرة، مثل خزان أو عمود.'], ['com', 'Compression', 'ضغط', 'قوة تقرّب أجزاء المادة. البيتون قوي فيها.'], ['ten', 'Tension', 'شد', 'قوة تباعد أجزاء المادة. البيتون ضعيف فيها، ولذلك نضع الحديد.'], ['she', 'Shear', 'قص', 'قوة تجعل جزءاً ينزلق على جزء. أكبرها قرب المساند، وتحملها الأساور.'], ['sup', 'Support', 'مسند', 'ما يرتكز عليه الجائز، مثل عمود أو جدار.', 'مصر: ركيزة'], ['dfl', 'Deflection', 'سهم', 'مقدار نزول منتصف الجائز تحت الحمل.', 'مصر: ترخيم'], ['spa', 'Span', 'فتحة (مجاز)', 'المسافة بين مسندين. كلما زادت احتاج الجائز إلى ارتفاع أكبر.', 'مصر: بحر']]],
 ];
+S.push(...(typeof module !== 'undefined' ? require('./more.js') : root.CvMore).S);
 const scenes = S.map(([id, n, t, s, w]) => ({ id, n, t, s, w }));
-const draw = (sc, h) => `<svg viewBox="0 0 360 150" role="img" aria-label="${sc.n}">${sc.s.replace(/@(\w+):([\w ]+)/g, (_, k, q) => k === h ? 'pk' : q).replace(/~(\w+):([\w ]+)/g, (_, k, q) => k === h ? /bl|pi2/.test(q) ? 'c2 hw' : 'c2' : q)}</svg>`;
+const draw = (typeof module !== 'undefined' ? require('../mono.js') : root.Mono).draw;
 const list = scenes.flatMap(sc => sc.w.map(([k, e, a, d, o]) => ({ id: sc.id + '.' + k, k, e, a, d, o: o || '', sc })));
 const D = { scenes, list, draw, byId: i => list.find(x => x.id === i) };
 if (typeof module !== 'undefined') module.exports = D; else root.Dict = D;

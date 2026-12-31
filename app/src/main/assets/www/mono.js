@@ -1,0 +1,8 @@
+// رسم سؤال «ما هذا الجزء؟»: رمادي كله إلا الجزء المقصود بالأحمر، في كل الاختصاصات. tests/mono.py يفحصه
+(function (root) {
+'use strict';
+const MONO = (() => { const f = (s, L, c) => L.split(' ').map(x => `${s}svg.mono .${x}`).join(',') + `{fill:${c}!important}`, set = (s, ln, a, b, w, bg, rd, re) => `${s}svg.mono [class]:not(text){stroke:${ln}!important}` + f(s, 'p1 mt mt2 fv fo ct', a) + f(s, 'p2 fh pk pk0 bd fs gg gb hot hotb cu fc xam xgn xrd xbr xgy cl3 cl2 cl1 cls sun', b) + f(s, 'wa cold bl2 bg okz', w) + f(s, 'w wh bub', bg) + f(s, 'k fl pep dye', ln) + `${s}svg.mono text{fill:${ln}!important}${s}svg.mono .hq.hq{fill:${rd}!important;fill-opacity:1!important;stroke:${re}!important;stroke-width:2!important}${s}svg.mono .hqs.hqs{fill:none!important;stroke:${rd}!important;stroke-width:5!important;stroke-dasharray:none!important}${s}svg .rim.rim{stroke:${rd}!important;stroke-width:4!important}`; return `<style>${set('', '#6b7280', '#dfe2e6', '#c6cbd2', '#eceef1', '#fff', '#dc2626', '#7f1d1d')}${set(':root[data-theme=dark] ', '#8f96a1', '#3b4048', '#535963', '#2a2e35', '#1d1f24', '#ff5449', '#ff9a92')}</style>`; })();
+// m: ‏1 سؤال، و2 بعد الجواب، وبلا رقم للقاموس والدروس
+const draw = (sc, h, m) => `<svg viewBox="0 0 360 150" role="img" aria-label="${sc.n}"${m === 1 ? ' class="mono"' : ''}>${m ? MONO : ''}${sc.s.replace(/@(\w+):([\w ]+)/g, (_, k, q) => k === h ? ['pk', 'hq', 'pk rim'][m || 0] : q).replace(/~(\w+):([\w ]+)/g, (_, k, q) => k === h ? [/bl|pi2/.test(q) ? 'c2 hw' : 'c2 nf', 'hqs', 'c2 nf rim'][m || 0] : q)}</svg>`;
+if (typeof module !== 'undefined') module.exports = { css: MONO, draw }; else root.Mono = { css: MONO, draw };
+})(typeof window !== 'undefined' ? window : globalThis);

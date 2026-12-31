@@ -13,6 +13,7 @@ const G = [
   ['ملاحظات العامة', 'الملاحظات العامة', 'نص في زاوية المخطط يذكر المقاومات والتغطية والمواد، وينطبق على كل الرسوم.'],
   ['فاصل صب', 'فاصل الصب', 'مكان نتوقف فيه عن الصب عمداً ونكمل لاحقاً، بعد التخشين والتنظيف.'],
 ];
+G.push(...(typeof module !== 'undefined' ? require('./more.js') : root.CvMore).G);
 G.no = {};
 if (typeof module !== 'undefined') module.exports = G; else root.Gloss = G;
 })(this);
