@@ -7,7 +7,7 @@ const MECH = 'calc pumps gears joints flow2 hvac pocket fuse struct site2 shop i
 const M3 = ' tex icons view3d models3d models3d2 models3d3';
 const L = {
   me: { n: 'ميكانيك', i: '⚙️', q: 'مسنن، كابل، لا يبرّد…', sc: 'الآلة 3D', iv: 'لحام وتفتيش وأنابيب وخزانات',
-    f: 'geo ' + MECH + ' meta advice extras diag pics forms symbols quiz sim tex icons view3d models3d models3d2 models3d3 epics mono dict road road-deep road-new full1 full2 full3 intro anim road2 bank2 bank solve gloss daily scene striplogic strippump strip', late: 'foryou', no: [], x: {} },
+    f: 'geo ' + MECH + ' meta advice extras diag pics forms symbols quiz sim tex icons view3d models3d models3d2 models3d3 epics mono dict road road-deep road-new full1 full2 full3 intro anim road2 bank2 bank solve gloss daily scene striplogic strippump stripkit stripro stripfl stripgv stripbt stripbr strip simlogic simgeo simlab', late: 'foryou', no: [], x: {} },
   cv: { n: 'مدني ومعماري', i: '🏢', q: 'بيتون، صب، خلاطة…', sc: 'المبنى', iv: 'بيتون وحديد وتربة وإدارة موقع',
     f: 'mono epics geo ' + 'more calc code conc qty rc arch site meta advice extras diag forms dict quiz banknum bank road solve gloss icons'.split(' ').map(x => 'cv/' + x).join(' ') + ' daily cv/scene', late: 'foryou', no: [],
     x: { fault: 'مشكلة', faults: 'المشاكل', where: 'في المكان', con: 'المتعهد', dict: 'قاموس البناء', dq: 'جائز أو كمرة أو beam…', dh: 'اكتب الاسم الذي تعرفه: السوري أو المصري أو الخليجي أو العراقي أو الإنكليزي.', prj: 'بناء السكن الشبابي',

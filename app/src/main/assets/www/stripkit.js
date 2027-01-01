@@ -1,0 +1,18 @@
+// أدوات مشتركة لمجسمات «فكّ وركّب» و«محاكاة»: أسطوانة رأسية أو عميقة، مسدس، أنبوب، يد صمام، قفل كهرباء
+(function (root) {
+'use strict';
+root.StripKit = V => {
+  const G = root.Geo, { PI, rev, cyl, ring, ext, mYZ, mXY, box, mv, xf, RX, RZ, T, mul, hex, C } = G, { part } = V, ZX = [0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 0, 1];
+  const many = L => L.reduce((o, g) => { for (let i = 0; i < g.length; i++) o.push(g[i]); return o; }, []), up = (g, x = 0, y = 0, z = 0) => mv(xf(g, RZ(PI / 2)), x, y, z), toZ = (g, x = 0, y = 0, z = 0) => mv(xf(g, ZX), x, y, z);
+  const hexa = (r, x0, x1) => ext([...Array(6)].map((_, i) => [r * Math.cos(i * PI / 3), r * Math.sin(i * PI / 3)]), x0, x1, mYZ, .006), FV = [PI / 2 + .8, PI / 2 + 2 * PI - .8], sec = (cut, pr, a = FV[0], b = FV[1]) => (cut ? part(pr, a, b) : rev(pr, 56));
+  const tx = (a, b, r, y, z = 0) => mv(cyl(a, b, r, .003, 20), 0, y, z), ty = (a, b, r, x, z = 0) => up(cyl(a, b, r, .003, 20), x, 0, z), tz = (a, b, r, x, y) => toZ(cyl(a, b, r, .003, 20), x, y, 0);
+  const ringM = (x, y, z, a, r) => { const L = []; for (let i = 0; i < a; i++) L.push([x, y + r * Math.cos(i * 2 * PI / a), z + r * Math.sin(i * 2 * PI / a)]); return L; };
+  const wheel = (r = .18) => many([ring(-.018, .018, r * .82, r, .008, 36), ring(-.014, .014, 0, r * .25, .005, 20), ...[0, 1, 2].map(i => xf(box(-.009, .009, -r * .88, r * .88, -.013, .013, 0), RX(i * PI / 3)))]); // محورها X
+  const valve = (B, k, x, y, r, a0 = 0) => { const b = [[-.2, r], [-.2, r * 1.9], [-.15, r * 1.9], [-.12, r * 1.35], [0, r * 1.6], [.12, r * 1.35], [.15, r * 1.9], [.2, r * 1.9], [.2, r]]; B.push([many([mv(rev(b, 36), x, y, 0), ty(y + r, y + r + .36, .028, x)]), hex('#3a4348'), { k, metal: .4 }]); B.push([wheel(), C.green, { k, metal: .2, red: 1, wheel: a => mul(mul(T(x, y + r + .36, 0), RZ(PI / 2)), RX(a0 + a * 9)) }]); };
+  const lockBox = (B, k, x, y, z) => { B.push([box(x - .18, x + .18, y, y + .44, z - .08, z + .08, .015), hex('#8d989f'), { k, metal: .3 }]); B.push([box(x - .05, x + .05, y + .2, y + .34, z + .08, z + .12, .01), C.green, { k, metal: .2, red: 1 }]); B.push([many([box(x - .05, x + .05, y + .06, y + .16, z + .09, z + .14, .01), toZ(ring(-.012, .012, .028, .042, .003, 20), x, y + .17, z + .115), box(x + .07, x + .17, y + .02, y + .17, z + .09, z + .1, .002)]), C.red, { k, metal: .2, only: 1 }]); };
+  const lerp = (p, q, r0 = 0, r1 = 0) => a => mul(T(p[0] + (q[0] - p[0]) * a, p[1] + (q[1] - p[1]) * a, p[2] + (q[2] - p[2]) * a), RZ(r0 + (r1 - r0) * a));
+  return { ...G, part, many, up, toZ, hexa, FV, sec, tx, ty, tz, ringM, wheel, valve, lockBox, lerp, ZX };
+};
+root.StripKit.reg = D => { if (typeof module !== 'undefined') return D; (root.Machines = root.Machines || []).push(D); return D; };
+if (typeof module !== 'undefined') module.exports = root.StripKit;
+})(typeof window !== 'undefined' ? window : globalThis);
