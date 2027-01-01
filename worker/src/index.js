@@ -64,10 +64,10 @@ const stable = (r) => ((r.pct || 100) < 100 ? r.prev || {} : r), pick = (r, id) 
 const SRC = { fb: 'فيسبوك', wa: 'واتساب', tg: 'تلغرام', ig: 'إنستغرام', yt: 'يوتيوب', in: 'لينكدإن', s: 'مشاركة من التطبيق', q: 'سؤال تحدٍّ', g: 'بحث غوغل', x: 'مواقع أخرى', d: 'مباشر' };
 const srcOf = (req, url, p) => { const a = p.slice(1); if (p !== '/' && SRC[a]) return a; const f = url.searchParams.get('f'); if (SRC[f]) return f; if (url.searchParams.get('s') === 'q') return 'q'; if (url.searchParams.has('fbclid')) return 'fb'; const h = (req.headers.get('referer') || '').replace(/^https?:\/\//, '').split('/')[0]; return !h || h === url.host ? 'd' : /facebook|fb\./.test(h) ? 'fb' : /whatsapp|wa\.me/.test(h) ? 'wa' : /telegram|t\.me/.test(h) ? 'tg' : /instagram/.test(h) ? 'ig' : /youtu/.test(h) ? 'yt' : /linkedin|lnkd/.test(h) ? 'in' : /google/.test(h) ? 'g' : 'x'; };
 // أرقام صفحة التحميل: [الاسم، الأدوات، الدروس]. tests/eng.test.js يتأكد أنها مطابقة للتطبيق. القسم المغلق لا يُذكر
-const ENGN = { me: ['الميكانيك', 62, 173], cv: ['المدني والمعماري', 24, 58], el: ['الكهرباء', 18, 34], og: ['النفط والغاز', 25, 30], cr: ['السيارات', 10, 21] };
+const ENGN = { me: ['الميكانيك', 62, 190], cv: ['المدني والمعماري', 24, 58], el: ['الكهرباء', 18, 34], og: ['النفط والغاز', 25, 30], cr: ['السيارات', 10, 21] };
 const landText = (sw, vc) => {
-  const on = Object.keys(ENGN).filter((i) => i === 'me' || (vc >= 32 && sw['eng_' + i] === true)), [t, l] = vc >= 32 ? on.reduce((a, i) => [a[0] + ENGN[i][1], a[1] + ENGN[i][2]], [0, 0]) : [58, 159], n = on.slice(1).map((i) => ENGN[i][0]);
-  return { ttl: n.length ? 'تطبيق المهندس العربي' : 'تطبيق المهندس الميكانيكي بالعربي', ntl: t, nls: l, forw: n.length ? 'للمهندسين' : 'للمهندس الميكانيكي', cov: n.length ? `${ENGN.me[0]} و${n.join(' و')}، ولكل اختصاص مسابقته وترتيبه` : 'مضخات ومسننات ولحام وأنابيب وتكييف' };
+  const on = Object.keys(ENGN).filter((i) => i === 'me' || (vc >= 32 && sw['eng_' + i] === true)), [t, l] = vc >= 32 ? on.reduce((a, i) => [a[0] + ENGN[i][1], a[1] + ENGN[i][2]], [0, 0]) : [58, 159], n = on.slice(1).map((i) => ENGN[i][0]), nl = vc >= 32 && vc < 49 ? l - 17 : l; // دروس 3.9.9 لا تُذكر قبل نشرها
+  return { ttl: n.length ? 'تطبيق المهندس العربي' : 'تطبيق المهندس الميكانيكي بالعربي', ntl: t, nls: nl, forw: n.length ? 'للمهندسين' : 'للمهندس الميكانيكي', cov: n.length ? `${ENGN.me[0]} و${n.join(' و')}، ولكل اختصاص مسابقته وترتيبه` : 'مضخات ومسننات ولحام وأنابيب وتكييف' };
 };
 const ID = /^[\w-]{8,40}$/;
 // صفحة السؤال لمن ليس لديه التطبيق. من لديه الإصدار الجديد يفتح أندرويد السؤال داخله قبل أن يصل إلى هنا

@@ -1,7 +1,7 @@
 // يجمع مسار التعلم الموسّع: road.js + road-deep.js + road-new.js، ويضيف أسئلته إلى المسابقة. فيه التخصصات واختبار المستوى والمراجعة المتباعدة
 (function (root) {
 'use strict';
-const node = typeof module !== 'undefined', Road = node ? require('./road.js') : root.Road, Q = node ? require('./quiz.js') : root.Quiz, { DEEP, SITE } = node ? require('./road-deep.js') : root.RoadDeep, NEW = node ? require('./road-new.js') : root.RoadNew;
+const node = typeof module !== 'undefined', Road = node ? require('./road.js') : root.Road, Q = node ? require('./quiz.js') : root.Quiz, { DEEP, SITE } = node ? require('./road-deep.js') : root.RoadDeep, NEW = node ? [...require('./road-new.js'), ...require('./road-pro.js')] : [...root.RoadNew, ...root.RoadPro];
 const iso = s => s.replace(/\{([^}]*)\}/g, '\u2066$1\u2069'); // {..} يعزل الرموز اللاتينية داخل العربي
 Object.assign(Q.CAT, { mat: ['🔬', 'المواد'], draw: ['📐', 'الرسومات'], safe: ['🦺', 'السلامة'], proj: ['📋', 'إدارة المشاريع'], water: ['🚰', 'معالجة المياه'] });
 // رسم خاص لكل سؤال لا يناسبه رسم درسه: 'مشهد.جزء' من القاموس، أو 'art:' رسم مسألة، أو 'sym:' رمز، أو null بلا رسم
@@ -12,9 +12,9 @@ const lesson = (uid, c, a) => { const [k, t, lv, pic, p, x, go, q, src] = a, id 
 const site = (uid, c, a) => ({ id: 's' + uid, t: a[0], x: iso(a[1]), q: a[2].map((y, i) => addQ(`S${uid}-${i + 1}`, c, 3, y, null, iso(a[1]))), u: uid });
 const C8 = { 1: 'mach', 2: 'str', 3: 'mach', 4: 'mach', 5: 'make', 6: 'pump', 7: 'hyd', 8: 'site' }, by = (a, b) => a.lv - b.lv;
 Road.units.forEach(u => { u.L.forEach(x => { x.lv = 1; }); u.L.push(...DEEP[u.id].map(a => lesson(u.id, C8[u.id], a))); u.L.sort(by); u.site = site(u.id, C8[u.id], SITE[u.id]); });
-NEW.forEach(([id, i, n, d, c, L, s]) => Road.units.push({ id, i, n, d, L: L.map(a => lesson(id, c, a)).sort(by), site: site(id, c, s) }));
+NEW.forEach(([id, i, n, d, c, L, s]) => Road.units.push({ id, i, n, d, L: L.map(a => lesson(id, c, a)).sort(by), site: s && site(id, c, s) }));
 // المسارات الـ14: دروس عامة بلا أسئلة، ثم الدروس الأساسية ولكل درس سؤال سريع، ثم مسائل الموقع، ثم اختبار من أسئلة المسار نفسه. معرّفات الدروس القديمة لم تتغير، فيبقى تقدم المستخدم
-const OLD = Road.units.slice(), old = OLD.flatMap(u => u.L), X = node ? require('./intro.js') : root.Intro, FL = node ? { ...require('./full1.js'), ...require('./full2.js'), ...require('./full3.js') } : { ...root.Full1, ...root.Full2, ...root.Full3 };
+const OLD = Road.units.slice(), old = OLD.flatMap(u => u.L), X = node ? require('./intro.js') : root.Intro, FL = node ? { ...require('./full1.js'), ...require('./full2.js'), ...require('./full3.js'), ...require('./full4.js') } : { ...root.Full1, ...root.Full2, ...root.Full3, ...root.Full4 };
 const full = (sc, m, w, S, bad, ph, a) => ({ m: iso(m), w: iso(w), s: S.map(x => [x[0].includes('.') ? x[0].split('.') : [sc, x[0]], iso(x[1])]), bad: bad.map(iso), ph, a });
 old.forEach(x => { const f = FL[x.id]; x.full = full(x.pic[0], ...f); });
 Road.units = X.T.map(([id, i, n, d, cov, L, S, c]) => {
@@ -32,7 +32,7 @@ Road.learned = d => Road.all.filter(x => d[x.id] > 1).flatMap(x => x.q);
 // الدرس التالي في المسار: من بدأ الدروس الأساسية لا يُعاد إلى العامة
 Road.nextIn = (u, d) => { const deep = u.L.some(x => !x.intro && d[x.id]); return [...u.L.filter(x => !(x.intro && deep)), ...u.sites, u.test].find(x => !d[x.id]); };
 // التخصصات: مساراتها بترتيب الأهمية
-Road.SP = { insp: ['🔎', 'تفتيش ولحام', '5 8 7 2 13 4 1'], pump: ['💧', 'مضخات وأنابيب', '6 7 14 8 10 12 11 3 1'], mnt: ['🔧', 'صيانة', '11 3 6 4 9 10 13'], proj: ['📋', 'مشاريع', '13 2 8 7 5 6 12'], inst: ['🌡️', 'أجهزة وتشغيل', '12 14 6 7 10 9 13'], hvac: ['❄️', 'تكييف وكهرباء', '9 10 6 7 12 13'] };
+Road.SP = { insp: ['🔎', 'تفتيش ولحام', '5 8 7 2 13 4 15 1'], pump: ['💧', 'مضخات وأنابيب', '6 7 14 8 10 12 11 3 1'], mnt: ['🔧', 'صيانة', '11 3 6 4 9 10 15 13'], proj: ['📋', 'مشاريع', '13 2 8 7 5 6 12'], inst: ['🌡️', 'أجهزة وتشغيل', '12 14 6 7 10 9 13'], hvac: ['❄️', 'تكييف وكهرباء', '9 10 6 7 12 13'] };
 Road.order = sp => { const s = Road.SP[sp]; if (!s) return [Road.units, []]; const k = s[2].split(' '), a = k.map(i => Road.units.find(u => u.id === i)); return [a, Road.units.filter(u => !k.includes(u.id))]; };
 // اختبار المستوى: 10 أسئلة من أساسيات مختلفة. 8 صحيحة تتخطى الدروس الأساسية للوحدات الثماني الأولى
 Road.place = ['mid', 'train', 'k2', 'life', 'k3', 'ppow', 'cylf', 'slf', 'psi', 'amp']; Road.pass = 8; Road.basics = OLD.slice(0, 8).flatMap(u => u.L.filter(x => x.lv === 1).map(x => x.id));

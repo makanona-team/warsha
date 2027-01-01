@@ -1,6 +1,6 @@
 // الربط ولعبة العطل والمهمات: كل مرجع موجود، وكل حالة قابلة للحل وعادلة
 const W = '../app/src/main/assets/www/', X = require('../tools/engidx.js'), fs = require('fs'), L = require(W + 'linkdata.js'), G = require(W + 'gamedata.js'), SX = require(W + 'simlogic.js'), WX = require(W + 'wirelogic.js'); let n = 0, bad = 0; const ok = (t, c, x) => { n++; if (!c) { bad++; console.log('✗', t, x === undefined ? '' : x); } }, EM = /<|undefined|\s{2}|[–—]/;
-globalThis.Geo = require(W + 'geo.js'); globalThis.StripKit = require(W + 'stripkit.js'); ['simme', 'simel', 'simog', 'simcv'].forEach(f => require(W + f + '.js')); void WX;
+globalThis.Geo = require(W + 'geo.js'); globalThis.StripKit = require(W + 'stripkit.js'); ['simme', 'simpro', 'simel', 'simog', 'simcv'].forEach(f => require(W + f + '.js')); void WX;
 const eng = fs.readFileSync(__dirname + '/' + W + 'eng.js', 'utf8'), MS = fs.readdirSync(__dirname + '/' + W).filter(f => /^strip/.test(f) && !['strip.js', 'striplogic.js', 'stripkit.js'].includes(f)).map(f => require(W + f)); let kinds = {};
 for (const e of ['me', 'el', 'og', 'cv', 'cr']) {
   const a = X.load(e), F = require(W + (e === 'cv' ? 'cv/forms.js' : 'forms.js')), fl = (a.F || a.Forms || F).list.map(f => f.id), ids = { l: a.R.all.map(x => x.id), t: a.C.tools.map(x => x.id), fx: a.G.list.map(x => x.id), fk: MS.filter(m => m.eng === e).map(m => m.id), sm: SX.list.filter(m => m.eng === e).map(m => m.id), gm: (G.C[e] || []).map(g => g.id), fm: fl, wr: [''] };
