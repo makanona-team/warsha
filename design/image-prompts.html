@@ -129,7 +129,7 @@ og:['نفط وغاز','لا توجد أي صورة واقعية هنا سوى ص
 ['O23',0,'تأريض الصهريج','التحميل الآمن','A grounding clamp with a thick cable attached to a clean metal lug on a crude oil tanker truck at a loading point.',''],
 ['O24',1,'كاشف H2S على الصدر','الغاز القاتل','A yellow personal gas detector with a blank screen clipped on an orange coverall near the collar, no face visible.','قرب الأنف.'],
 ['O25',0,'جهاز التنفس','الإنقاذ','A self-contained breathing apparatus set: air cylinder on a back frame, harness, regulator and full face mask, hanging ready in a red cabinet at an oil site.','']]]]],
-cr:['سيارات','بقيت صورة واحدة للإعادة: أشكال تآكل الإطار.',[
+cr:['سيارات','اكتمل هذا القسم. شكراً لك.',[
 ['سيارات',[
 ['K0',1,'بطاقة قسم السيارات','شاشة الاختصاصات','A passenger car in a clean workshop with its hood open, seen from the front corner, a tool cabinet behind. No badge and no licence plate.','بلا شعار ولا لوحة.'],
 ['K1',1,'كيف تعمل السيارة','غلاف مسار','A car engine bay seen from above with the hood open: engine cover, battery, coolant tank, brake fluid reservoir and air filter box clearly visible and tidy. No brand badge.','البطارية وخزان ماء التبريد ظاهران.'],
@@ -142,7 +142,7 @@ cr:['سيارات','بقيت صورة واحدة للإعادة: أشكال تآ
 ]]]]};
 const ord=['me','cv','el','og','cr'],$=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);let done={},cur='me',star='left';
 // حالة كل صورة بعد فحصها: IN داخل التطبيق، RE تُعاد لأن فيها خطأ، UP مقبولة ويمكن تحسينها
-const IN=new Set('M1 M2 M3 M4 M5 M6 M7 M8 C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C12 C13 C14 C15 C16 C17 C18 C19 C20 C21 C22 C23 C24 C25 C26 C27 C28 E1 E2 E3 E4 E5 E6 E7 E8 E9 E10 E11 E12 E13 E14 E15 E16 E17 E18 E19 E20 E21 E22 E23 E24 K0 K1 K2 K3 K4 K5 K7'.split(' ')),RE={K6:'الإطار الأوسط يبدو متآكلاً كله. يجب أن يتآكل كتفاه فقط ويبقى وسطه عميقاً.'},UP={};
+const IN=new Set('M1 M2 M3 M4 M5 M6 M7 M8 C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C12 C13 C14 C15 C16 C17 C18 C19 C20 C21 C22 C23 C24 C25 C26 C27 C28 E1 E2 E3 E4 E5 E6 E7 E8 E9 E10 E11 E12 E13 E14 E15 E16 E17 E18 E19 E20 E21 E22 E23 E24 K0 K1 K2 K3 K4 K5 K6 K7'.split(' ')),RE={},UP={};
 try{done=JSON.parse(localStorage.getItem('imgdone')||'{}');cur=S[localStorage.getItem('imgsec')]?localStorage.getItem('imgsec'):'me'}catch(e){}
 const save=()=>{try{localStorage.setItem('imgdone',JSON.stringify(done));localStorage.setItem('imgsec',cur)}catch(e){}},all=k=>S[k][2].flatMap(g=>g[1]);
 const nd=x=>RE[x[0]]||!IN.has(x[0]),rk=x=>RE[x[0]]?0:UP[x[0]]?2:IN.has(x[0])?3:1,text=x=>`${x[4]} ${STY}`;

@@ -14,6 +14,8 @@ with sync_playwright() as p:
         H=g.evaluate("[...Road.all.map(l=>'l-'+l.id),...Diag.list.map(d=>'fx-'+d.id),...Calc.cats.map(c=>'c-'+c.id),...Calc.cats.flatMap(c=>c.t).map(t=>'t-'+t),...Dict.list.filter((_,i)=>i%5==0).map(d=>'d-'+d.id),'dict','road','quiz','qz-all','fix','forms','go','more','saved',...Link.paths().map(p=>'go-'+p.id)]")
         for h in H:
             g.evaluate('h=>{location.hash=h}',h); g.wait_for_timeout(170); assert g.evaluate('location.hash')=='#'+h,(h,g.evaluate('location.hash')); assert g.evaluate('document.documentElement.scrollWidth')<=w,(h,g.evaluate('document.documentElement.scrollWidth')); t=g.inner_text('#view'); assert 'undefined' not in t and 'NaN' not in t and len(t)>40,h; g.evaluate("document.querySelector('#dlg')&&App.back()")
+        for h,k in (('l-3a','k3'),('l-4c','k6'),('l-4d','k5'),('fx-nost','k7'),('fx-brks','k5')): g.evaluate('h=>{location.hash=h}',h); g.wait_for_timeout(300); assert g.locator(f'#view img[src$="{k}.webp"]').count()==1,(h,k)
+        g.evaluate("location.hash='road'"); g.wait_for_timeout(300); assert g.locator('#view img[src*="img/k"]').count()>=3
         g.evaluate("location.hash='scene'"); g.wait_for_timeout(250); assert g.evaluate('location.hash') in('#home','')
         for h in ('t-lamp','t-obd','t-chrg','t-tyre','t-serv','l-3b','fx-nost'): g.evaluate('h=>{location.hash=h}',h); g.wait_for_timeout(350); g.screenshot(path=f'{out}/{h}-{w}.png')
         g.evaluate("location.hash='t-obd'"); g.wait_for_timeout(250); g.fill('#f-n','0420'); g.wait_for_timeout(300); assert 'P0420' in g.inner_text('#res') and 'دبة البيئة' in g.inner_text('#res'),g.inner_text('#res')[:200]
