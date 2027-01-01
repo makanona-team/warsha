@@ -16,18 +16,21 @@ const L = {
     x: { t1: 'اكتب اسم أداة أو قطعة أو عطل، مثل: قاطع، كابل، تأريض.', t3: 'نماذج جاهزة للوحة والمولدة والمحرك والنظام الشمسي، مع صور وتوقيع.', dq: 'قاطع أو breaker…', prj: 'لوحة محطة الضخ' } },
   og: { n: 'نفط وغاز', i: '🛢️', q: 'خزان، كثافة API، رأس بئر…', sc: 'المحطة', iv: 'آبار وفصل وقياس وخطوط وسلامة', f: 'mono geo ' + MECH + ' meta advice extras epics' + M3 + ' kit og/more2 og/more og/pack cv/solve daily stage og/scene learnlog striplogic stripkit stripwh stripsr strippt strippc strip simlogic simgeo simog simlab gamedata game linkdata link', late: 'foryou', no: [],
     x: { t1: 'اكتب اسم أداة أو قطعة أو عطل، مثل: برميل، خزان، فاصل.', t3: 'نماذج جاهزة لقياس الخزان والتحميل وجولة البئر والكشط، مع صور وتوقيع.', dq: 'فاصل أو separator…', prj: 'محطة التجميع' } },
+  // قسم خفيف: بلا مشهد ثلاثي الأبعاد ولا آلات في البداية
+  cr: { n: 'سيارات', i: '🚗', train: 1, q: 'لمبة، كود، بطارية، إطار…', iv: 'فحص وكهرباء وفرامل وسلامة', f: 'mono geo ' + MECH + ' meta advice extras epics' + M3 + ' kit cr/tools cr/pack cv/solve daily learnlog linkdata link', late: 'foryou', no: [],
+    x: { t1: 'اكتب اسم لمبة أو قطعة أو عطل، مثل: زيت، بطارية، إطار.', t3: 'نموذج فحص سيارة مستعملة وفحص قبل السفر، مع صور وتوقيع.', dq: 'دينمو أو alternator…', prj: 'سيارتي' } },
 };
 // ما يخص اختصاصاً واحداً من المحفوظ على الهاتف. كل ما عداه مشترك: الاسم والمحفوظات والإعدادات والرسائل
 const OWN = new Set(['quiz', 'road', 'rev', 'rk', 'rb', 'taste', 'fy', 'last', 'lk', 'lst', 'ses', 'roadp', 'qlv', 'qkd', 'qrs']);
 const IDS = Object.keys(L), pre = id => (id === 'me' ? '' : id + '-');
 // رقم سؤال أو درس أو رابط: cv-b12 ← [cv, b12]
-const cut = s => { const m = /^(cv|el|og)-(.+)$/.exec(s || ''); return m ? [m[1], m[2]] : ['me', s]; };
+const cut = s => { const m = /^(cv|el|og|cr)-(.+)$/.exec(s || ''); return m ? [m[1], m[2]] : ['me', s]; };
 // أداة ← اختصاصها. الأدوات المشتركة تُفتح في القسم الحالي إن كانت فيه
 const E = { L, IDS, OWN, pre, cut, id: 'me', has: k => IDS.includes(k), key: (k, id = E.id) => (id !== 'me' && OWN.has(k) ? id + ':' + k : k) };
 if (typeof module !== 'undefined') { module.exports = E; return; }
 let id = 'me'; try { const v = JSON.parse(localStorage.getItem('eng') || '"me"'); if (L[v]) id = v; } catch (e) {}
 if (/^eng:/.test(window.name)) { const v = window.name.slice(4); window.name = ''; if (L[v]) { id = v; try { localStorage.setItem('eng', JSON.stringify(v)); } catch (e) {} } } // التخزين قد يتأخر لحظة عند إعادة الفتح، فالاسم يصل قبله
-const m = /^#qz-l-(?:(cv|el|og)-)?/.exec(location.hash); if (m) id = m[1] || 'me'; // رابط سؤال يفتح اختصاصه
+const m = /^#qz-l-(?:(cv|el|og|cr)-)?/.exec(location.hash); if (m) id = m[1] || 'me'; // رابط سؤال يفتح اختصاصه
 E.id = id; E.me = L[id]; E.p = pre(id); E.x = (k, d) => E.me.x[k] || d; document.documentElement.dataset.eng = id;
 const go = (to, h) => { try { localStorage.setItem('eng', JSON.stringify(to)); } catch (e) {} window.name = 'eng:' + to; if (h != null) history.replaceState(null, '', '#' + h); setTimeout(() => location.reload(), 50); }; E.go = go;
 root.Eng = E; const dir = document.currentScript.src.replace(/[^/]*$/, '');

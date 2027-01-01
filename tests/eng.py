@@ -42,7 +42,7 @@ with sync_playwright() as p:
     # 4) أُغلق الاختصاص وهو مفتوح عنده: يعود إلى الميكانيك ولا يضيع شيء
     g=page({},seed={'eng':'cv','cv:quiz':{'p':50,'n':3,'ok':3,'cat':{},'seen':{},'iv':{},'hist':{}}}); assert eid(g)=='me' and st(g,'cv:quiz')['p']==50; g.context.close()
     # 5) المطوّر يرى الأربعة، والكهرباء تدريب بلا تحدٍّ
-    g=page({},True); g.click('#eng'); g.wait_for_timeout(200); assert g.locator('.egc').count()==4 and g.locator('.egx').count()==3; g.click('[data-eg=el]'); g.wait_for_timeout(1300); assert eid(g)=='el' and 'تحدي اليوم' in g.inner_text('#ls') and g.is_visible('#t3d'); nav(g,'qz-day'); assert g.locator('#view [data-o2]').count()==4; g.goto('about:blank'); g.goto(URL); g.wait_for_timeout(1200); g.fill('#q','مسنن'); g.wait_for_timeout(300); assert 'في قسم ميكانيك' in g.inner_text('#ls'); g.click('[data-fe=me]'); g.wait_for_timeout(1500); assert eid(g)=='me'; g.evaluate("Eng.go('el','home')"); g.wait_for_timeout(1500)
+    g=page({},True); g.click('#eng'); g.wait_for_timeout(200); assert g.locator('.egc').count()==5 and g.locator('.egx').count()==4; g.click('[data-eg=el]'); g.wait_for_timeout(1300); assert eid(g)=='el' and 'تحدي اليوم' in g.inner_text('#ls') and g.is_visible('#t3d'); nav(g,'qz-day'); assert g.locator('#view [data-o2]').count()==4; g.goto('about:blank'); g.goto(URL); g.wait_for_timeout(1200); g.fill('#q','مسنن'); g.wait_for_timeout(300); assert 'في قسم ميكانيك' in g.inner_text('#ls'); g.click('[data-fe=me]'); g.wait_for_timeout(1500); assert eid(g)=='me'; g.evaluate("Eng.go('el','home')"); g.wait_for_timeout(1500)
     nav(g,'qz-all'); 
     for _ in range(12): 
         g.evaluate("document.querySelector('#view [data-o2]').click()"); g.wait_for_timeout(120); g.click('#qn'); g.wait_for_timeout(150)

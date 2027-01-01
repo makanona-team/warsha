@@ -205,7 +205,7 @@ public class MainActivity extends Activity {
     }
 
     /** ما تستدعيه الصفحة. يعمل على خيط خلفي، لذلك نرجع إلى خيط الواجهة عند اللزوم. */
-    private static final String KEEP = "saved|forms|quiz|prof|road|rev|rk|(cv|el|og):(quiz|road|rev|rk)";
+    private static final String KEEP = "saved|forms|quiz|prof|road|rev|rk|(cv|el|og|cr):(quiz|road|rev|rk)";
 
     private class Bridge {
         private long ram() { try { android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo(); ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m); return m.totalMem / 1048576; } catch (Exception e) { return 0; } } // ذاكرة الهاتف بالميغابايت، لاختيار الوضع الخفيف

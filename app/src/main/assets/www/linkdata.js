@@ -18,6 +18,9 @@ const G = {
   cv: [
     'fk-ft sm-soilsim gm-f1 l-1f l-5d l-5e l-5f t-foot fx-setl fm-exca', 'fk-ft fk-hr l-3i fm-rebar', 'fk-hr sm-gainsim gm-z1 l-2g l-3h t-strike fm-form', 'sm-gainsim l-2f l-2h l-2j t-cubes fx-weak', 'sm-mixsim l-2b l-2c t-mix t-conc fx-honey fm-pour', 'sm-beamsim l-3c l-3e t-prel t-ties fx-crack', 'fk-st l-1g t-stair', 'fk-bw gm-q1 l-4e l-6b t-block t-plast fx-crkw fm-wall', 'fk-rf gm-u1 l-6c l-6e fx-roofl fx-hotc fm-watp', 'l-3d t-lap', 'l-3f l-3j t-cover fx-rust', 'l-3b t-rebar', 'l-4b l-5b l-5c t-dig', 'l-4g t-tile t-paint fm-tile fx-holl fx-sink', 'l-6d fx-fall fx-smel', 'l-7b t-lev', 'l-7f t-asph fx-potz', 'l-6f fm-aprt', 'l-6e fx-damp fx-peel',
   ],
+  cr: [
+    'l-2a t-lamp l-2b', 'l-2b l-2c t-obd fx-fueh', 'l-2d l-2e t-obd fx-smoke', 'l-3a t-chrg fx-nost fx-batd', 'l-3b fx-nost', 't-drain fx-batd l-3d', 'l-3c t-fuse12', 'l-3e t-obd', 'l-1c t-serv l-4a', 'l-1d fx-heat', 'l-1e fx-smoke', 'l-1f t-serv', 'l-4b t-tyre fm-trip', 'l-4c t-tsize fx-vib t-tyre', 'l-4d fx-brks', 'l-4e t-bolt', 't-fuelc fx-fueh fm-trip', 'fx-cacn l-4a', 'l-4b l-2a fm-used', 'l-1b t-obd',
+  ],
 };
 // المهمات: [المعرّف، الرمز، الاسم، متى، الخطوات]
 const P = {
@@ -51,6 +54,13 @@ const P = {
     ['weak', '🧊', 'نتيجة المكعبات ضعيفة', 'ماذا تفعل الآن', [['fx-weak', 'حدد السبب'], ['t-cubes', 'قيّم النتائج'], ['sm-mixsim', 'شاهد أثر الماء'], ['l-2h', 'معنى الأرقام']]],
     ['wall', '🧱', 'جدار وطينة بلا شقوق', 'بناء وإكساء', [['t-block', 'كمية البلوك'], ['fk-bw', 'شاهد الترتيب'], ['l-6b', 'الطينة التي لا تتشقق'], ['fm-wall', 'استلم العمل']]],
     ['roof', '☔', 'السطح يسرّب', 'السبب ثم العزل', [['fx-roofl', 'حدد السبب'], ['fk-rf', 'كل طبقات العزل'], ['l-6c', 'عزل السطح'], ['fm-watp', 'استلم العزل']]],
+  ],
+  cr: [
+    ['buyc', '🔍', 'شراء سيارة مستعملة', 'قبل أن تدفع', [['l-2a', 'راقب اللمبات عند فتح السويتش'], ['t-tyre', 'عمر الإطارات'], ['l-1e', 'لون الدخان'], ['t-chrg', 'البطارية والدينمو'], ['fm-used', 'املأ نموذج الفحص']]],
+    ['lmpc', '🚨', 'أضاءت لمبة المحرك', 'من اللمبة إلى السبب', [['t-lamp', 'قف أم أكمل؟'], ['l-2b', 'ثابتة أم تومض؟'], ['t-obd', 'اقرأ الكود'], ['l-2c', 'الكود عنوان لا حكم']]],
+    ['deadc', '🔋', 'السيارة لا تشتغل صباحاً', 'بطارية أم دينمو أم تسريب؟', [['fx-nost', 'حدد السبب'], ['l-3b', 'شغّلها بكابل بأمان'], ['t-chrg', 'ثلاث قراءات'], ['t-drain', 'هل شيء يسحب ليلاً؟']]],
+    ['travc', '🧳', 'سفر طويل غداً', 'عشر دقائق تكفي', [['t-serv', 'هل اقترب موعد الزيت؟'], ['t-tyre', 'الإطارات'], ['t-fuelc', 'وقود الرحلة'], ['fm-trip', 'افحص بالنموذج']]],
+    ['accs', '🧵', 'تركيب ملحق كهربائي', 'كشاف أو شاشة أو كاميرا', [['t-fuse12', 'الفيوز والسلك'], ['l-3c', 'الفيوز والريليه'], ['l-3d', 'الأرضي'], ['t-drain', 'تأكد أنه ينام']]],
   ],
 };
 const X = { G: Object.fromEntries(Object.entries(G).map(([k, L]) => [k, L.map(s => s.split(' '))])), P }, ORD = ['fk', 'sm', 'gm', 'wr', 'l', 't', 'fx', 'fm'], kind = r => r.split('-')[0];

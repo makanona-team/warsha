@@ -397,3 +397,6 @@ html.lite .v3{box-shadow:none}
 .gst b{color:var(--ink)}
 .chips.gsu{flex-wrap:wrap}
 .qp.tq{cursor:pointer;touch-action:manipulation}
+/* السيارات */
+:root[data-eng=cr]{--blue:#a3263b;--onblue:#fff;--info:#7f1b2d;--infobg:#fce8ea;--tint:#f8d0d5;--ontint:#5f1020;--st:rgba(163,38,59,.08)}:root[data-theme=dark][data-eng=cr]{--blue:#ffb3b8;--onblue:#5c0f1e;--info:#ffd0d3;--infobg:#4a2026;--tint:#702c37;--ontint:#ffdadc;--st:rgba(255,179,184,.1)}
+.egc[data-eg=cr]{--ec:#a3263b;--eo:#fff}:root[data-theme=dark] .egc[data-eg=cr]{--ec:#ffb3b8;--eo:#5c0f1e}
