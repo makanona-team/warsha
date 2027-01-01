@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 E,out=sys.argv[1],sys.argv[2]; root=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(root); src=open('tests/ui.py').read(); ns={'subprocess':subprocess}; exec(src[src.index('STATE='):src.index('with sync_playwright')],ns)
 SEED="if(!localStorage.wel){localStorage.setItem('wel','1');localStorage.setItem('prof','{\"name\":\"فراس\",\"co\":\"x\"}');localStorage.setItem('tour','{\"home\":{\"done\":1},\"tool\":{\"done\":1}}')}"
 st=open('tests/strip.py').read(); FIND=re.search(r'FIND=("""|\'\'\'|")(.*?)\1',st,re.S).group(2)
-SOL={'mstart':[{'m':2},{'m':2},{'z':.7}],'vdsim':[{'s':5},{'p':0},{'L':45}],'pvsim':[{'v':378},{'n':11},{'v':360}],'brk':[{'n':2},{'c':1},{'c':0}],'pfsim':[{'q':60},{'q':60},{'q':14}]}
+SOL={'mstart':[{'m':2},{'m':2},{'z':.7}],'vdsim':[{'s':5},{'p':0},{'L':45}],'pvsim':[{'v':378},{'n':11},{'v':360}],'brk':[{'n':2},{'c':1},{'c':0}],'pfsim':[{'q':60},{'q':60},{'q':14}],'rodsim':[{'n':3.5},{'s':3,'n':5},{'d':50}],'sepsim':[{'T':60},{'o':62,'i':42},{'o':54,'i':40}],'linesim':[{'D':3},{'u':60},{'w':0}],'corsim':[{'d':45},{'v':2},{'d':50}],'mixsim':[{'c':350,'w':185,'a':.3},{'w':195,'a':.4},{'s':38}],'beamsim':[{'n':4,'p':4},{'h':65},{'b':40,'n':6,'p':3}],'gainsim':[{'t':7},{'d':8},{'k':1}],'soilsim':[{'B':2.7},{'B':2.6},{'B':3.8}]}
 errs=[]; only=sys.argv[3].split(',') if len(sys.argv)>3 else None
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); c=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True); c.add_init_script(SEED); c.add_init_script(ns['MOCK']); c.add_init_script('window.ADM=1'); g=c.new_page(); g.on('pageerror',lambda x:errs.append(str(x)[:300])); g.goto('file://'+root+'/app/src/main/assets/www/index.html'); g.wait_for_timeout(1000); g.evaluate("i=>Eng.go(i,'home')",E); g.wait_for_timeout(2000); assert g.evaluate('Eng.id')==E
@@ -19,7 +19,10 @@ with sync_playwright() as p:
     bad=[]
     for d in M:
         if only and d not in only: continue
-        g.evaluate(f"location.hash='fk-{d}'"); g.wait_for_timeout(1300); N=g.evaluate("Strip._.D().parts.length"); miss=[]; assert g.evaluate("Strip._.D().id")==d; g.click('.fkm [data-fm=off]'); g.wait_for_timeout(300); guided('off',N,miss); g.click('#fkp .go'); g.wait_for_timeout(300); guided('on',N,miss); print(d,N,'لا تظهر:',miss,flush=True); assert not S()['out']; bad+=[(d,)+x for x in miss]
+        g.evaluate(f"location.hash='fk-{d}'"); g.wait_for_timeout(1300); N=g.evaluate("Strip._.D().parts.length"); miss=[]; assert g.evaluate("Strip._.D().id")==d; mk=g.evaluate('!!Strip._.D().make')
+        if mk: assert g.locator('.fkm button').count()==3; g.click('.fkm [data-fm=test]'); K=g.evaluate('Strip._.D().seq'); g.click(f'[data-fa={K[-1]}]'); assert S()['test']['err']==1 and S()['msg'][0]=='bad'; [(g.evaluate('Strip._.fast()'),g.click(f'[data-fa={k}]')) for k in K]; assert S()['test']['end'] and S()['test']['err']==1,S()['test']; g.click('.fkm [data-fm=on]')
+        else: g.click('.fkm [data-fm=off]'); g.wait_for_timeout(300); guided('off',N,miss); g.click('#fkp .go')
+        g.wait_for_timeout(300); guided('on',N,miss); print(d,N,'لا تظهر:',miss,flush=True); assert not S()['out']; bad+=[(d,)+x for x in miss]
         J=g.evaluate("(Strip._.D().jobs||[]).length")
         for j in range(J):
             g.click('.fkm [data-fm=job]'); g.click(f'[data-fj="{j}"]'); n=0

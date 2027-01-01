@@ -19,5 +19,10 @@ root.StripKit = V => {
   return { ...G, part, rope, meter, many, up, toZ, hexa, FV, sec, tx, ty, tz, ringM, wheel, valve, lockBox, lerp, ZX };
 };
 root.StripKit.reg = D => { if (typeof module !== 'undefined') return D; (root.Machines = root.Machines || []).push(D); return D; };
+// عنصر بناء: steps بترتيب التنفيذ، ولكل خطوة af (ما يجب أن يسبقها، والافتراضي الخطوة السابقة). يتحول إلى شكل الآلات نفسه
+root.StripKit.make = D => {
+  const S = D.steps.map((p, i) => ({ ...p, af: p.af || (i ? [D.steps[i - 1].k] : []), o: p.i })); S.forEach(p => { p.need = S.filter(q => q.af.includes(p.k)).map(q => q.k); if (p.act) { p.todo = p.todo || p.n; p.ti = p.ti || ['تراجع', p.n]; } });
+  return root.StripKit.reg({ make: 1, eng: 'cv', fin: ['الموقع فارغ', 'ابدأ من أول خطوة.', ...D.end], parts: S.slice().reverse(), seq: S.map(p => p.k), inUnit: [], stand: [], flat: [], floor: -1.3, mat: [-1.9, 1.9, 1.6], out: {}, big: { c: D.views[0][1], R: D.views[0][2] }, ...D, steps: undefined });
+};
 if (typeof module !== 'undefined') module.exports = root.StripKit;
 })(typeof window !== 'undefined' ? window : globalThis);

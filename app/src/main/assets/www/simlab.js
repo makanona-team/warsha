@@ -32,6 +32,6 @@ const page = id => {
   const g = $('smg'); let drag = false; const mv = e => { const s = $('smc').getBoundingClientRect(), x = (e.clientX - s.left) / s.width * W, q = ch.x[1] + cl((x - X0) / (X1 - X0)) * (ch.x[2] - ch.x[1]), o = m.drag(L.v, q), t = task != null && m.T[task]; if (t && Object.keys(o).some(k => t.fix.includes(k))) return; Object.assign(L.v, o); live(); }, cl = Geo.cl;
   if (m.drag) { g.style.touchAction = 'pan-y'; g.onpointerdown = e => { drag = true; try { g.setPointerCapture(e.pointerId); } catch (x) {} mv(e); }; g.onpointermove = e => { if (drag) mv(e); }; g.onpointerup = g.onpointercancel = () => { drag = false; }; }
 };
-const card = () => { if (!has()) return ''; const M = list(); return `<a href="#sm" class="smh"><span>🎛️</span><b>محاكاة</b><small>${U().n1(M.length, 'آلة', 'آلتان', 'آلات')} تعمل أمامك وتتحكم بها</small></a>`; };
+const card = () => { if (!has()) return ''; const M = list(); return `<a href="#sm" class="smh"><span>🎛️</span><b>محاكاة</b><small>${(Eng.id === 'cv' ? U().n1(M.length, 'تجربة', 'تجربتان', 'تجارب') : U().n1(M.length, 'آلة', 'آلتان', 'آلات'))} تعمل أمامك وتتحكم بها</small></a>`; };
 return { has, page, card, list, _: { get s() { return { m, v: L && L.v, r: L && L.r, st, task, done, play, ch }; }, set: o => { Object.assign(L.v, o); live(); }, setTask, run: (t, pl) => { play = false; for (let i = 0; i < t * 60; i++) m3().step(st, L.v, L.r, 1 / 60); View3D.redraw(); } } };
 })();
