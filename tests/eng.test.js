@@ -2,7 +2,7 @@
 const fs = require('fs'), { out, load, W, E } = require('../tools/engidx.js'), H = require(W + 'eng.js'); let n = 0, bad = 0; const ok = (t, c, x) => { n++; if (!c) { bad++; console.log('✗', t, x === undefined ? '' : JSON.stringify(x)); } }, rd = f => fs.readFileSync(W + f, 'utf8');
 ok('الفهرس محدّث: شغّل node tools/engidx.js', rd('engidx.js') === out);
 const html = rd('index.html'), used = new Set([...html.matchAll(/src="([\w-]+)\.js"/g)].map(m => m[1])); for (const i of E.IDS) (E.L[i].f + ' ' + E.L[i].late).split(' ').filter(Boolean).forEach(f => { used.add(f); ok(`${i}: ملف ${f}`, fs.existsSync(W + f + '.js')); });
-const all = d => fs.readdirSync(W + d).filter(f => f.endsWith('.js')).map(f => d + f.slice(0, -3)); ['', 'cv/', 'el/', 'og/', 'cr/'].flatMap(all).forEach(f => ok('ملف غير مستعمل: ' + f, used.has(f)));
+const all = d => fs.readdirSync(W + d).filter(f => f.endsWith('.js')).map(f => d + f.slice(0, -3)); ['', 'cv/', 'el/', 'og/', 'cr/'].flatMap(all).forEach(f => ok('ملف غير مستعمل: ' + f, used.has(f) || (f === 'enw' && /'enw\.js'/.test(fs.readFileSync(W + 'en.js', 'utf8'))))); // القاموس يُفتح مع التقرير الإنكليزي
 // المحفوظ: الميكانيك بلا بادئة كما كان، وما يخص اختصاصاً لا يلمس غيره، والمشترك واحد
 ok('الميكانيك كما كان', [...H.OWN].every(k => H.key(k, 'me') === k)); const K = H.IDS.flatMap(i => [...H.OWN].map(k => H.key(k, i))); ok('لا تداخل', new Set(K).size === K.length); ['prof', 'saved', 'forms', 'theme', 'eng', 'rem', 'tele'].forEach(k => ok('مشترك: ' + k, H.IDS.every(i => H.key(k, i) === k)));
 ok('فصل الرقم', H.cut('cv-b12').join() === 'cv,b12' && H.cut('b12').join() === 'me,b12' && H.cut('d_nut-x').join() === 'me,d_nut-x' && H.cut('og-l1a').join() === 'og,l1a');

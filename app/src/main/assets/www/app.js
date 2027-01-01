@@ -195,19 +195,32 @@ const calcSaved = s => { const t = byId(s.tool); if (!t || !t.calc) return null;
 
 /* ---------- التقرير ---------- */
 const kvs = L => `<div class="two">${L.join('')}</div>`;
-const adSheet = (t, r, H) => { const L = advice(t, r); return L.length ? `<${H}>التفسير والتوصيات</${H}>${L.map(a => `<p class="adl">${ICO[a.l]} <b>${a.t}.</b> ${a.w} ${a.d}</p>`).join('')}` : ''; };
-const sheetPart = (t, v, r, H) => `<${H}>المعطيات</${H}>${kvs(C.inputs(t, v).map(i => `<div class="kv"><span>${i[0]}</span><b style="white-space:normal${i[2] ? ';direction:rtl' : ''}">${esc(i[1])}</b></div>`))}${r.svg}
-  <${H}>النتائج</${H}>${kvs(r.main.map(m => `<div class="kv"><span>${m[0]}</span><b${ar(m[1] + m[2])}>${m[1]} ${m[2]}</b></div>`))}${tableHtml(r.table)}${r.verdict ? `<p class="v ${r.verdict[0]}">${r.verdict[1]}</p>` : ''}${adSheet(t, r, H)}
+const adSheet = (t, r, H, en) => { const L = advice(t, r).filter(a => !en || a.l === 'bad' || a.l === 'warn'); return L.length ? `<${H}>التفسير والتوصيات</${H}>${L.map(a => `<p class="adl">${ICO[a.l]} <b>${a.t}.</b> ${a.w} ${a.d}</p>`).join('')}` : ''; };
+const sheetPart = (t, v, r, H, en) => `<${H}>المعطيات</${H}>${kvs(C.inputs(t, v).map(i => `<div class="kv"><span>${i[0]}</span><b style="white-space:normal${i[2] ? ';direction:rtl' : ''}">${esc(i[1])}</b></div>`))}${r.svg}
+  <${H}>النتائج</${H}>${kvs(r.main.map(m => `<div class="kv"><span>${m[0]}</span><b${ar(m[1] + m[2])}>${m[1]} ${m[2]}</b></div>`))}${tableHtml(r.table)}${r.verdict ? `<p class="v ${r.verdict[0]}">${r.verdict[1]}</p>` : ''}${adSheet(t, r, H, en)}
   ${r.steps.length ? `<${H}>خطوات الحساب</${H}>${stepsHtml(r)}` : ''}${r.note ? `<p class="s">${r.note}</p>` : ''}${srcHtml(t)}`;
 const foot = lvn => `<p class="s">${lvn || 'النتائج للمساعدة في التصميم الأولي، ويراجعها مهندس مسؤول قبل التنفيذ.'}</p><p class="s">ورشة المهندس ${esc(info.vn)}</p>`;
 const sheet = (back, title, prj, body, after, txt) => {
-  const P = store.get('prof', {}), file = () => `${title} - ${$('rj').value.trim() || date()}`;
+  const P = store.get('prof', {}), file = () => `${view.querySelector('.sheet').lang === 'en' ? view.querySelector('.sheet h1').textContent : title} - ${$('rj').value.trim() || date()}`;
   view.innerHTML = `<div class="np">${head('📄 التقرير', back)}<div class="c"><div class="fg"><label class="f"><span>المشروع</span><input id="rj" value="${esc(prj || '')}" ${rtl}></label><label class="f"><span>إعداد</span><input id="re" value="${esc(P.name || '')}" ${rtl}></label></div></div><button class="go" id="pr" style="margin-bottom:12px">🖨️ طباعة أو حفظ PDF</button>${txt ? '<button class="go alt" id="shs" style="margin:0 0 12px">📤 إرسال كرسالة</button>' : ''}</div>
-  <article class="sheet"><h1>${esc(title)}</h1><div class="meta"><span>المشروع: <b id="oj"></b></span><span>إعداد: <b id="oe"></b></span>${P.org ? `<span>الجهة: <b>${esc(P.org)}</b></span>` : ''}<span>التاريخ: <b>${dateY()}</b></span></div>${body}${txt ? `<p class="s">أُعدّت بتطبيق ورشة المهندس ${esc(info.vn)}</p>` : foot(after && after.lv)}</article>`; if (txt) $('shs').onclick = () => share(txt($('rj').value.trim(), $('re').value.trim()));
+  <article class="sheet"><h1>${esc(title)}</h1><div class="meta"><span>المشروع: <b id="oj"></b></span><span>إعداد: <b id="oe"></b></span>${P.org ? `<span>الجهة: <b id="oo">${esc(P.org)}</b></span>` : ''}<span>التاريخ: <b id="od">${dateY()}</b></span></div>${body}${txt ? `<p class="s">أُعدّت بتطبيق ورشة المهندس ${esc(info.vn)}</p>` : foot(after && after.lv)}</article>`; if (txt) $('shs').onclick = () => share(txt($('rj').value.trim(), $('re').value.trim()));
   const sync = () => { $('oj').textContent = $('rj').value || '—'; $('oe').textContent = $('re').value || '—'; if (after) after($('rj').value); }; sync(); $('rj').oninput = $('re').oninput = sync;
   $('pr').onclick = async () => { await Promise.all([...view.querySelectorAll('.sheet img')].map(i => i.decode().catch(() => {}))); use('pdf'); if (N) N.print(file()); else if (window.top !== window) toast('الطباعة غير متاحة في هذه المعاينة. استخدم النسخة غير المتصلة أو التطبيق.'); else { const o = document.title; document.title = file(); window.print(); document.title = o; } };
 };
-const report = () => { if (!cur || !cur.r || !cur.r.main) { location.hash = 'home'; return; } const c = cur; sheet('#t-' + c.t.id, c.t.name, c.prj, sheetPart(c.t, c.v, c.r, 'h2'), Object.assign(x => { c.prj = x; }, C.LV && c.t.lv ? { lv: `درجة الحساب: ${C.LV[c.t.lv]}.${c.t.code ? ` الكود: ${c.t.code}.` : ''}` } : {})); };
+// التقرير نفسه بالإنكليزية: نص المستخدم يبقى كما كتبه، والنصائح العامة تُحذف وتبقى التحذيرات
+const enBar = c => {
+  if (!window.EN || !on('enrep') || !EN.has(c.t.id)) return; const on_ = store.get('ren', 0) ? 1 : 0;
+  $('pr').insertAdjacentHTML('beforebegin', `<div class="seg" id="enb" style="margin-bottom:12px"><button data-en="0" aria-pressed="${!on_}">العربية</button><button data-en="1" aria-pressed="${!!on_}">English</button></div>${on_ ? '<p class="s">اكتب اسم المشروع واسمك بالإنكليزية في الخانتين أعلاه. التحذيرات مترجمة، والنصائح العامة في العربية فقط.</p>' : ''}`);
+  $('enb').onclick = e => { const b = e.target.closest('[data-en]'); if (!b || +b.dataset.en === on_) return; store.set('ren', +b.dataset.en); report(); };
+  if (!on_) return; const P = store.get('prof', {}), a = view.querySelector('.sheet'), by = store.get('enby', ''); a.style.visibility = 'hidden';
+  EN.load().then(() => {
+    if (!a.isConnected) return; $('oj').textContent = $('oe').textContent = $('od').textContent = ''; if ($('oo')) $('oo').textContent = '';
+    a.innerHTML = EN.html(a.innerHTML); a.dir = 'ltr'; a.lang = 'en'; $('od').textContent = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); if ($('oo')) $('oo').textContent = P.org;
+    if (by) $('re').value = by; $('re').addEventListener('input', () => store.set('enby', $('re').value.trim())); $('rj').dispatchEvent(new Event('input')); a.style.visibility = ''; use('rep_en');
+  }).catch(() => { store.set('ren', 0); report(); toast('تعذّر فتح القاموس الإنكليزي.'); });
+};
+const enOn = t => window.EN && on('enrep') && EN.has(t.id) && store.get('ren', 0);
+const report = () => { if (!cur || !cur.r || !cur.r.main) { location.hash = 'home'; return; } const c = cur; sheet('#t-' + c.t.id, c.t.name, c.prj, sheetPart(c.t, c.v, c.r, 'h2', enOn(c.t)), Object.assign(x => { c.prj = x; }, C.LV && c.t.lv ? { lv: `درجة الحساب: ${C.LV[c.t.lv]}.${c.t.code ? ` الكود: ${c.t.code}.` : ''}` } : {})); enBar(c); };
 const order = () => { const o = cur && cur.r && cur.r.main && C.order(cur.t, cur.r); if (!o) { location.hash = 'home'; return; } use('order'); const c = cur;
   sheet('#t-' + c.t.id, 'طلب عرض سعر: ' + o.title, c.prj, `<p style="margin-top:14px">نرجو تزويدنا بعرض سعر حسب المواصفات التالية:</p><h2>المواصفات</h2>${kvs(o.rows.map(r => `<div class="kv"><span>${r[0]}</span><b style="white-space:normal${/[\u0600-\u06ff]/.test(r[1]) ? ';direction:rtl' : ''}">${esc(r[1])}</b></div>`))}<h2>يرجى أن يتضمن العرض</h2><ul>${o.ask.map(a => `<li>${a}</li>`).join('')}</ul>`, x => { c.prj = x; },
     (prj, by) => [`🛒 *طلب عرض سعر: ${o.title}*`, ...(prj ? [`المشروع: ${prj}`] : []), '', 'نرجو تزويدنا بعرض سعر حسب المواصفات التالية:', ...o.rows.map(r => `• ${r[0]}: ${r[1]}`), '', 'يرجى أن يتضمن العرض:', ...o.ask.map(a => '• ' + a), ...(by ? ['', by] : [])].map(x => x && '\u200f' + x).join('\n')); };

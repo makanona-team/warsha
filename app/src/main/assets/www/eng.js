@@ -2,7 +2,7 @@
 // me يبقى بلا بادئة في كل ما يُحفظ أو يُرسل، حتى لا يضيع تقدم أحد. البقية: cv مدني ومعماري، el كهرباء، og نفط وغاز
 (function (root) {
 'use strict';
-const MECH = 'calc pumps gears joints flow2 hvac pocket fuse struct site2 shop inst water';
+const MECH = 'calc pumps gears joints flow2 hvac pocket fuse struct site2 shop inst water en';
 // المجسمات نفسها للأدوات المشتركة في كل الاختصاصات
 const M3 = ' tex icons view3d models3d models3d2 models3d3';
 const L = {

@@ -73,6 +73,7 @@ progress{width:100%;height:12px}
 /* التقرير: فاتح دائماً لأنه للطباعة */
 .sheet{--bg:#fff;--ink:#111;--mut:#444;--card:#fff;--line:#bbb;--ok:#12703f;--okbg:#eef8f1;--soon:#8a4b00;--soonbg:#fff5e6;--bad:#b3261e;--badbg:#fdeeec;--info:#0b5a8a;--infobg:#eef6fc;--p1:#cfdbe4;--p2:#b3cfc5;--or:#c65d00;--vio:#6b35c9;--blue:#1553c7;color-scheme:light;background:#fff;color:#111;border-radius:8px;padding:20px;border:1px solid var(--line)}
 .sheet h1{font-size:22px;border-bottom:2px solid #1553c7;padding-bottom:8px;margin-bottom:10px}.sheet h2{font-size:16px;margin:16px 0 4px}.sheet svg{max-width:480px;margin:8px auto}.sheet .meta{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:14px}.sheet .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 24px}.sheet .kv{padding:4px 0;font-size:14px}.sheet .st{padding:4px 0;break-inside:avoid}
+.sheet[lang=en]{text-align:left}.sheet[lang=en] .tb th,.sheet[lang=en] .tb td{text-align:left}
 @media print{@page{margin:14mm}#tabs,.np,header,#deck,#gl,#labels,#dlg,#toast{display:none!important}body{background:#fff}#view{padding:0;max-width:none}.sheet{border:0;padding:0}}
 /* المضخات */
 .wa{fill:#4aa3df;fill-opacity:.55;stroke:var(--ink);stroke-width:1}.nf{fill:none;stroke:var(--ink);stroke-width:2}.pi{fill:none;stroke:var(--mut);stroke-width:6;stroke-linejoin:round}.bl{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round}.okz{fill:var(--ok);fill-opacity:.25}
