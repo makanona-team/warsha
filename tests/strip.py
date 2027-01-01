@@ -15,14 +15,14 @@ with sync_playwright() as p:
     # سحب لا يُحسب لمسة
     g.click('[data-fm=off] >> nth=0'); g.wait_for_timeout(1800); bx=g.locator('.v3c').bounding_box(); g.mouse.move(bx['x']+150,bx['y']+150); g.mouse.down(); g.mouse.move(bx['x']+230,bx['y']+170,steps=5); g.mouse.up(); assert not S(g)['msg'] and not S(g)['out']; g.click('[data-v3=home]')
     # الفك الموجّه بلمس المجسم وحده: الكاميرا يجب أن تُظهر كل قطعة مطلوبة
-    miss=[]; N=21; g.wait_for_timeout(1200)
+    miss=[]; N=22; g.wait_for_timeout(1200)
     def guided(ph):
         for i in range(N):
             g.evaluate('Strip._.fast()'); g.wait_for_timeout(120); k=S(g)['hot']; assert k,(ph,i); at=g.evaluate(FIND,k)
             if not at: miss.append((ph,k)); g.click('#fkp .go[data-fa]')
             else: g.touchscreen.tap(at[0],at[1])
             g.wait_for_timeout(140); s=S(g); assert (k in s['out'])==(ph=='off'),(ph,k,s)
-            if N==21 and i in (4,9,14): g.evaluate('Strip._.fast()'); g.wait_for_timeout(250); g.screenshot(path=f'{out}/strip-{ph}-{i}.png')
+            if N==22 and i in (4,9,14): g.evaluate('Strip._.fast()'); g.wait_for_timeout(250); g.screenshot(path=f'{out}/strip-{ph}-{i}.png')
     guided('off'); assert 'مفكوكة' in g.inner_text('#fkp'); g.click('#fkp .go'); g.wait_for_timeout(300); assert S(g)['mode']=='on'; guided('on'); assert 'جاهزة' in g.inner_text('#fkp') and not S(g)['out']; print('لا تظهر في الخطوة الموجّهة:',miss); assert not miss
     # تراجع، ثم خروج وعودة إلى المكان نفسه، ثم زر الرجوع
     g.click('.fkm [data-fm=off]'); g.evaluate("for(const k of ['lock','vd','vs']){Strip._.act(k);Strip._.fast()}"); g.click('[data-fu]'); assert S(g)['out']==['lock','vd']; g.evaluate("location.hash='home'"); g.wait_for_timeout(500); g.evaluate("location.hash='fk-pump'"); g.wait_for_timeout(1200); s=S(g); assert s['mode']=='off' and s['out']==['lock','vd'] and s['hot']=='vs',s; assert g.evaluate('App.back()') and g.evaluate('location.hash')=='#fk'

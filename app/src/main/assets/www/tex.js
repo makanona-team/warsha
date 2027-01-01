@@ -38,5 +38,5 @@ vec3 solid(vec3 col,float metal,vec3 p,vec3 on,mat3 R,vec3 v,float s,float k){
 `;
 // الجودة: auto يبدأ عالياً ويهبط وحده على الهاتف البطيء، hi و lo اختيار المستخدم
 let slow = false; const pref = () => { try { return JSON.parse(localStorage.getItem('q3') || '"auto"'); } catch (e) { return 'auto'; } };
-window.Mat = { load, bind, GLSL, get ready() { return !!data; }, pref, hi: () => pref() === 'hi' || (pref() === 'auto' && !slow && !JSON.parse(localStorage.getItem('q3s') || 'false')), drop: () => { slow = true; try { localStorage.setItem('q3s', 'true'); } catch (e) {} }, set: v => { localStorage.setItem('q3', JSON.stringify(v)); } };
+window.Mat = { load, bind, GLSL, get ready() { return !!data; }, pref, hi: () => (pref() === 'hi' && Lite.pref() !== 'on') || (!Lite.on() && (pref() === 'auto' && !slow && !JSON.parse(localStorage.getItem('q3s') || 'false'))), drop: () => { slow = true; try { localStorage.setItem('q3s', 'true'); } catch (e) {} }, set: v => { localStorage.setItem('q3', JSON.stringify(v)); } };
 })();

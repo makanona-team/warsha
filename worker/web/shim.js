@@ -34,12 +34,12 @@ const LG = (navigator.language || '').slice(0, 3).split('-')[0].toLowerCase();
 const late = (f, t) => p => { try { p.then(x => send(t, f(x)), () => send(t, '')); } catch (e) { send(t, ''); } }, mq = matchMedia('(prefers-color-scheme:dark)');
 let line = Promise.resolve(); // رسائل «راسلنا» واحدة بعد أخرى
 window.Native = {
-  info: () => JSON.stringify({ vc: W.c, vn: W.n, night: mq.matches, cfgAt: get('at', 0), lg: LG }), config: () => JSON.stringify(cfg()), refresh,
+  info: () => JSON.stringify({ vc: W.c, vn: W.n, night: mq.matches, cfgAt: get('at', 0), lg: LG, ram: navigator.deviceMemory ? navigator.deviceMemory * 1024 : 0 }), config: () => JSON.stringify(cfg()), refresh,
   update: () => { const w = cfg().web; if (!w) return; if (!can) { location.reload(); return; } send('dl', 0); fill(w.b, p => send('dl', p)).then(() => location.reload(), () => send('dlfail', 'انقطع الإنترنت. أعد المحاولة، ويُكمل التنزيل من حيث توقف.')); },
   openApk: () => { location.href = '/' + tok(); }, openUrl: u => { window.open(u, '_blank', 'noopener'); },
   print: t => { const o = document.title; document.title = t; window.print(); setTimeout(() => { document.title = o; }, 1500); },
   vibrate: ms => { if (navigator.vibrate) navigator.vibrate(ms); }, bars: d => { let m = document.querySelector('meta[name=theme-color]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.append(m); } m.content = d ? '#121316' : '#f6f8fc'; },
-  stat: k => { const o = get('qa', {}); if (/^[oxlfrvg]\.[\w-]{1,30}$/.test(k) && (o[k] || Object.keys(o).length < 150)) { o[k] = (o[k] || 0) + 1; set('qa', o); } }, spec: s => set('sp', s || ''), engs: s => set('es', s || ''),
+  stat: k => window.Native.statn(k, 1), statn: (k, n) => { const o = get('qa', {}); if (/^[oxlfrvgk]\.[\w-]{1,30}$/.test(k) && n > 0 && n <= 100 && (o[k] || Object.keys(o).length < 150)) { o[k] = (o[k] || 0) + n; set('qa', o); } }, spec: s => set('sp', s || ''), engs: s => set('es', s || ''),
   msg: j => { line = line.then(() => fetch('/msg', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...JSON.parse(j), id: get('id'), vn: W.n, model: dev().model }) }).then(r => r.text()).then(t => { const r = JSON.parse(t); if (r.ok && r.list.length) set('ms', 1); send('msg', t); }).catch(() => send('msg', ''))); },
   forget: () => { api('/forget', { id: get('id'), bk: get('bk', '') }).then(() => { set('tele', false); set('ms', 0); set('who', ''); set('tel', ''); set('qa', {}); set('bk', ''); set('crash', ''); send('forget', 'ok'); }, () => send('forget', '')); },
   usage() {}, dirty() {}, newsRead() {}, batteryOk: () => true, notifOk: () => true, isAdmin: () => false, admin: k => { if (k) send('toast', 'لوحة التحكم تعمل داخل تطبيق أندرويد فقط.'); },

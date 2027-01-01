@@ -7,7 +7,8 @@ const walk = (d, p = '') => fs.readdirSync(path.join(d, p), { withFileTypes: tru
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(path.join(PUB, 'l'), { recursive: true });
 const build = (dir) => {
   const { c, n } = meta(dir), src = path.join(dir, WWW), F = {}; walk(src).filter((f) => f !== 'index.html').forEach((f) => { F[f] = fs.readFileSync(path.join(src, f)); });
-  for (const f of ['shim.js', 'shim.css']) F[f] = fs.readFileSync(path.join(WEB, f)); const html = fs.readFileSync(path.join(src, 'index.html'), 'utf8'), b = `${c}-${sha(Object.keys(F).sort().map((k) => k + sha(F[k])).join() + html).slice(0, 8)}`;
+  for (const f of ['shim.js', 'shim.css']) F[f] = fs.readFileSync(path.join(WEB, f === 'shim.js' && c < 35 ? 'shim-34.js' : f)); // النسخ المنشورة قبل 3.4 تبقى كما هي بالضبط فلا يتغير شيء عند الناس
+  const html = fs.readFileSync(path.join(src, 'index.html'), 'utf8'), b = `${c}-${sha(Object.keys(F).sort().map((k) => k + sha(F[k])).join() + html).slice(0, 8)}`;
   const shell = html.replace('width=device-width,initial-scale=1', 'width=device-width,initial-scale=1,viewport-fit=cover').replace(/(src|href)="([\w-]+\.(?:js|css))"/g, `$1="/a/${b}/$2"`)
     .replace('</title>', `</title><meta name="robots" content="noindex"><link rel="manifest" href="/app/m.json"><link rel="apple-touch-icon" href="/m/i180.png"><link rel="icon" href="/icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ورشة المهندس"><script>window.WEB=${JSON.stringify({ c, n, b })}</script><script src="/a/${b}/shim.js"></script>`)
     .replace('</head>', `<link rel="stylesheet" href="/a/${b}/shim.css"></head>`);

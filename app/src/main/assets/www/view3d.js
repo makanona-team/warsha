@@ -61,7 +61,7 @@ const models = {
 models.gfind = r => models.gcut({ ...r, k: 1, W: 0 });
 
 /* ---------- المحرك ---------- */
-let cv, gl, pr, box2, labs, cap, bar, parts = [], M = null, id = null, raw = null, on = false, dpr = Math.min(window.devicePixelRatio || 1, 2), yaw = 0, el = 0, zm = 1, run = !matchMedia('(prefers-reduced-motion:reduce)').matches, dirty = 3, pt = 0, acc = 0, n = 0, V, eye, fail = false, zoomT = 0, raf = 0, tx = false;
+let cv, gl, pr, box2, labs, cap, bar, parts = [], M = null, id = null, raw = null, on = false, dpr = Lite.dpr(), skip = 0, yaw = 0, el = 0, zm = 1, run = !matchMedia('(prefers-reduced-motion:reduce)').matches, dirty = 3, pt = 0, acc = 0, n = 0, V, eye, fail = false, zoomT = 0, raf = 0, tx = false;
 const VS = '#version 300 es\nprecision highp float;in vec3 p,n;uniform mat4 V,M;out vec3 w,N,P,O;void main(){vec4 q=M*vec4(p,1.);w=q.xyz;P=p;O=n;N=mat3(M)*n;gl_Position=V*q;}';
 const FS = `#version 300 es
 precision highp float;in vec3 w,N,P,O;out vec4 o;uniform mat4 M;uniform vec3 col,eye;uniform float al,metal,flat_,hq,tk;${Mat.GLSL}
@@ -119,7 +119,7 @@ const loop = now => {
   raf = 0; if (!on) return; if (!cv.isConnected) { stop(); return; } const raw_ = (now - pt) / 1000, dt = Math.min(.05, raw_); pt = now;
   if (run && M.mo) S.t += dt; for (const [k, t] of [['e', S.E], ['zoom', zoomT]]) { const g = t - S[k]; if (Math.abs(g) > .002) { S[k] += g * Math.min(1, dt * 5); dirty = 2; if (k === 'e' && M.dyn) build(); } else if (g) { S[k] = t; dirty = 2; if (k === 'e' && M.dyn) build(); } }
   if (M.tick && M.tick(dt)) dirty = 2;
-  const b = cv.getBoundingClientRect(), vis = b.bottom > 0 && b.top < innerHeight; if (vis && (run && M.mo || dirty > 0)) { frame(); dirty--; if (run && M.mo && raw_ < .5) { acc += raw_; n++; if (acc > 1.5) { if (n / acc < 36) { if (dpr > 1) dpr = Math.max(1, dpr - .4); else if (Mat.pref() === 'auto' && Mat.hi()) { Mat.drop(); buttons(); } } acc = n = 0; } } } raf = requestAnimationFrame(loop);
+  const b = cv.getBoundingClientRect(), vis = b.bottom > 0 && b.top < innerHeight; const mv = run && M.mo || M.live && M.live(); if (vis && (mv || dirty > 0)) { if (Lite.on() && mv && (skip = !skip)) { if (raw_ < .5) { acc += raw_; n++; } raf = requestAnimationFrame(loop); return; } frame(); dirty--; if (mv && raw_ < .5) { acc += raw_; n++; if (acc > 1.5) { const fps = n / acc; api.fps = fps; if (fps < (Lite.on() ? 0 : 36)) { if (dpr > 1) dpr = Math.max(1, dpr - .4); else if (Mat.pref() === 'auto' && Mat.hi()) { Mat.drop(); buttons(); } else if (fps < 24) Lite.slow(); } if (api.onFps) api.onFps(fps); acc = n = 0; } } } raf = requestAnimationFrame(loop);
 };
 const stop = () => { on = false; if (raf) cancelAnimationFrame(raf); raf = 0; };
 const click = e => {
@@ -131,7 +131,7 @@ const api = {
   has: i => !!models[i] && !fail && typeof WebGL2RenderingContext !== 'undefined',
   mount(elm, i, r) {
     if (!gl && !init()) return false; stop(); const fresh = id !== i; id = i; raw = r; if (fresh) Object.assign(S, { e: 0, E: 0, cut: true, st: 0, zoom: 0 }), zoomT = 0;
-    elm.innerHTML = '<div class="v3"><div class="v3l" aria-hidden="true"></div></div><p class="s v3p"></p><div class="v3k"></div>'; box2 = elm.firstChild; box2.prepend(cv); labs = box2.querySelector('.v3l'); cap = elm.querySelector('.v3p'); bar = elm.querySelector('.v3k'); bar.onclick = click; build(); if (fresh || !V) home(); on = true; pt = performance.now(); raf = requestAnimationFrame(loop); return true;
+    elm.innerHTML = '<div class="v3"><div class="v3l" aria-hidden="true"></div></div><p class="s v3p"></p><div class="v3k"></div>'; box2 = elm.firstChild; box2.prepend(cv); labs = box2.querySelector('.v3l'); cap = elm.querySelector('.v3p'); bar = elm.querySelector('.v3k'); bar.onclick = click; dpr = Math.min(dpr, Lite.dpr()); if (!Lite.on() && dpr === 1) dpr = Lite.dpr(); acc = n = 0; build(); if (fresh || !V) home(); on = true; pt = performance.now(); raf = requestAnimationFrame(loop); return true;
   },
   update(r) { if (JSON.stringify(r) === JSON.stringify(raw)) return; raw = r; if (on) build(); },
   redraw() { dirty = 3; }, face(y, e) { yaw = y; el = e; zm = 1; dirty = 3; }, explode(v) { S.E = v ? 1 : 0; if (on) buttons(); dirty = 3; },

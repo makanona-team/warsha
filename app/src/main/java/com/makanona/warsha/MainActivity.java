@@ -208,8 +208,9 @@ public class MainActivity extends Activity {
     private static final String KEEP = "saved|forms|quiz|prof|road|rev|rk|(cv|el|og):(quiz|road|rev|rk)";
 
     private class Bridge {
+        private long ram() { try { android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo(); ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m); return m.totalMem / 1048576; } catch (Exception e) { return 0; } } // ذاكرة الهاتف بالميغابايت، لاختيار الوضع الخفيف
         @JavascriptInterface public String info() {
-            try { return new JSONObject().put("vc", BuildConfig.VERSION_CODE).put("vn", BuildConfig.VERSION_NAME).put("night", night()).put("cfgAt", Store.num("cfgAt")).put("lg", Remote.lang()).toString(); } catch (Exception e) { return "{}"; }
+            try { return new JSONObject().put("vc", BuildConfig.VERSION_CODE).put("vn", BuildConfig.VERSION_NAME).put("night", night()).put("cfgAt", Store.num("cfgAt")).put("lg", Remote.lang()).put("ram", ram()).toString(); } catch (Exception e) { return "{}"; }
         }
         @JavascriptInterface public String config() { return Remote.config(); }
         @JavascriptInterface public void refresh(boolean force) {
@@ -256,6 +257,7 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void usage(String json) { Store.set("use", json); }
         @JavascriptInterface public void stat(String k) { Remote.stat(k); }
+        @JavascriptInterface public void statn(String k, int n) { Remote.stat(k, n); }
         /** الاختصاص، للإعلانات الموجّهة فقط. */
         @JavascriptInterface public void engs(String s) { Store.set("es", s != null && s.matches("[a-z.]{0,20}") ? s : ""); }
         @JavascriptInterface public void spec(String s) { Store.set("sp", s != null && s.matches("[a-z]{2,8}") ? s : ""); }

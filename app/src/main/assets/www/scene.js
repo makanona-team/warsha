@@ -202,7 +202,7 @@ const floor=add('floor',[-14,0,-14,0,1,0,14,0,-14,0,1,0,14,0,14,0,1,0,-14,0,-14,
 let tx=0,hq=0;const setHq=()=>{const h=Mat.hi();hq=h&&tx?1:0;dirty=3;const b=$('q3');b.innerHTML=`<span>${h?'✨':'⚡'}</span>${h?'عالية':'عادية'}`;b.setAttribute('aria-label',h?'الجودة عالية. اضغط للعادية':'الجودة عادية. اضغط للعالية')};Mat.load().then(()=>{if(Mat.bind(gl)){tx=1;setHq()}});
 
 /* ---------- الكاميرا والتمرير ---------- */
-let vw,vh,dpr=Math.min(devicePixelRatio||1,2),secH=1,ch=[],shade=1,yawU=0,yawT=0,run=!calm.matches,dirty=3,wide=false,night=0,bg=[1,1,1],headH=110;
+let vw,vh,dpr=Lite.dpr(),secH=1,ch=[],shade=Lite.on()?0:1,yawU=0,yawT=0,run=!calm.matches,dirty=3,wide=false,night=0,bg=[1,1,1],headH=110;
 const probe=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
 const size=()=>{if(!live)return;vw=innerWidth;vh=innerHeight;wide=vw>=860;cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(cv.clientHeight*dpr);vw=cv.clientWidth;vh=cv.clientHeight;secH=$('steps').children[0].offsetHeight;ch=cards.map(c=>c.offsetHeight);headH=document.querySelector('header').offsetHeight;dirty=3};
 const theme=()=>{probe.fillStyle=getComputedStyle(document.body).backgroundColor;probe.fillRect(0,0,1,1);const d=probe.getImageData(0,0,1,1).data;bg=[d[0]/255,d[1]/255,d[2]/255];night=bg[1]<.4?1:0;dirty=3};
@@ -244,10 +244,10 @@ const pick=(x,y)=>{camera();prep();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.vi
  const r=Math.round(12*dpr),px=new Uint8Array(r*r*4),X=Math.round(x*dpr-r/2),Yp=Math.round(cv.height-y*dpr-r/2);gl.readPixels(X,Yp,r,r,gl.RGBA,gl.UNSIGNED_BYTE,px);const cnt={};for(let i=0;i<px.length;i+=4){const k=Math.round(px[i]/30);if(k)cnt[k]=(cnt[k]||0)+1}
  const b=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];frame();if(b)go(at(+b[0]))};
 /* ---------- الحلقة، مع تخفيف تلقائي للأجهزة الضعيفة ---------- */
-let idle=0,pt=0,acc=0,cn=0,fps=0;
+let half=false,idle=0,pt=0,acc=0,cn=0,fps=0;
 const loop=now=>{if(!live){idle=1;return}const raw=(now-pt)/1000,dt=Math.min(.05,raw);pt=now;if(run)t+=dt;const dy=yawT-yawU;yawU+=dy*Math.min(1,dt*9);if(Math.abs(dy)>.001)dirty=2;
  if(run&&raw<.5){acc+=raw;cn++;if(acc>1.5){fps=Math.round(cn/acc);if(fps<38){if(dpr>1.3){dpr=Math.max(1.25,dpr-.4);size()}else if(hq&&Mat.pref()=='auto'){Mat.drop();setHq()}else if(shade)shade=0;else if(dpr>.9){dpr=.85;size()}}App.perf=`${fps} إطاراً/ث، دقة ${dpr.toFixed(2)}×، الظلال ${shade?'مفعّلة':'متوقفة'}، الجودة ${hq?'عالية':'عادية'}`;acc=cn=0}}
- if(run||dirty>0){camera();frame();dirty--}requestAnimationFrame(loop)};
+ if(Lite.on()&&run&&dirty<1&&(half=!half)){requestAnimationFrame(loop);return}if(run||dirty>0){camera();frame();dirty--}requestAnimationFrame(loop)};
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();location.reload()});
 size();theme();requestAnimationFrame(loop);
 window.Scene={show(){live=true;size();theme();setHq();if(idle){idle=0;pt=performance.now();requestAnimationFrame(loop)}},hide(){live=false},size};window.__dbg={set:(s,T0)=>{scrollTo({top:s*secH,behavior:'instant'});run=false;if(T0!=null)t=T0;dirty=5},get fps(){return fps},get hq(){return hq}};

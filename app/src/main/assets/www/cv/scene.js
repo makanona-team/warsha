@@ -95,7 +95,7 @@ for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LIN
 const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,tex,0);gl.drawBuffers([gl.NONE]);
 const ld=norm([.55,.8,.6]),LV2=look(ld.map((v,i)=>v*14+[0,1.6,0][i]),[0,1.6,0]),LM=mul([1/7.6,0,0,0,0,1/7.6,0,0,0,0,-2/28,0,0,0,-1.05,1],LV2);
 /* ---------- الكاميرا والتمرير ---------- */
-let vw,vh,dpr=Math.min(devicePixelRatio||1,2),secH=1,ch=[],shade=1,yawU=0,yawT=0,run=!calm.matches,dirty=3,wide=false,night=0,bg=[1,1,1],headH=110,t=0,last=-1,pos=0,V,eye;
+let vw,vh,dpr=Lite.dpr(),secH=1,ch=[],shade=Lite.on()?0:1,yawU=0,yawT=0,run=!calm.matches,dirty=3,wide=false,night=0,bg=[1,1,1],headH=110,t=0,last=-1,pos=0,V,eye;
 const probe=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
 const size=()=>{if(!live)return;wide=innerWidth>=860;cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(cv.clientHeight*dpr);vw=cv.clientWidth;vh=cv.clientHeight;secH=$('steps').children[0].offsetHeight;ch=cards.map(c=>c.offsetHeight);headH=document.querySelector('header').offsetHeight;dirty=3};
 const theme=()=>{probe.fillStyle=getComputedStyle(document.body).backgroundColor;probe.fillRect(0,0,1,1);const d=probe.getImageData(0,0,1,1).data;bg=[d[0]/255,d[1]/255,d[2]/255];night=bg[1]<.4?1:0;dirty=3};
@@ -129,10 +129,10 @@ const pick=(x,y)=>{camera();prep();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.vi
  const r=Math.round(12*dpr),px=new Uint8Array(r*r*4);gl.readPixels(Math.round(x*dpr-r/2),Math.round(cv.height-y*dpr-r/2),r,r,gl.RGBA,gl.UNSIGNED_BYTE,px);const cnt={};for(let i=0;i<px.length;i+=4){const k=Math.round(px[i]/30);if(k)cnt[k]=(cnt[k]||0)+1}
  const b=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];frame();if(b)go(+b[0])};
 /* ---------- الحلقة، مع تخفيف تلقائي للأجهزة الضعيفة ---------- */
-let idle=0,pt=0,acc=0,cn=0,fps=0;
+let half=false,idle=0,pt=0,acc=0,cn=0,fps=0;
 const loop=now=>{if(!live){idle=1;return}const raw=(now-pt)/1000,dt=Math.min(.05,raw);pt=now;if(run)t+=dt;const dy=yawT-yawU;yawU+=dy*Math.min(1,dt*9);if(Math.abs(dy)>.001)dirty=2;
  if(run&&raw<.5){acc+=raw;cn++;if(acc>1.5){fps=Math.round(cn/acc);if(fps<38){if(dpr>1.3){dpr=Math.max(1.25,dpr-.4);size()}else if(shade)shade=0;else if(dpr>.9){dpr=.85;size()}}App.perf=`${fps} إطاراً/ث، دقة ${dpr.toFixed(2)}×، الظلال ${shade?'مفعّلة':'متوقفة'}`;acc=cn=0}}
- if(run||dirty>0){camera();frame();dirty--}requestAnimationFrame(loop)};
+ if(Lite.on()&&run&&dirty<1&&(half=!half)){requestAnimationFrame(loop);return}if(run||dirty>0){camera();frame();dirty--}requestAnimationFrame(loop)};
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();location.reload()});
 size();theme();requestAnimationFrame(loop);
 window.Scene={show(){live=true;size();theme();if(idle){idle=0;pt=performance.now();requestAnimationFrame(loop)}},hide(){live=false},size};window.__dbg={set:(s,T0)=>{scrollTo({top:s*secH,behavior:'instant'});run=false;if(T0!=null)t=T0;dirty=5}};

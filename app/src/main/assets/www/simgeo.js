@@ -4,7 +4,7 @@ window.SimGeo = (() => {
 'use strict';
 const G = Geo, { PI, T, RX, RZ, mul, mix, cl, hex, C } = G, WAT = hex('#2f8fe6'), W = [1, 1, 1], sc = (x, y, z) => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1], st9 = { metal: .9 };
 // جزيئات تسير على مسار: pos(u، رقم) ، u من 0 إلى 1
-const drops = (K, n, r, col, pos, st, key, show) => { const g = K.many([G.sph(r, 7)]), c = typeof col === 'function' ? col : () => col; return [...Array(n)].map((_, i) => [i ? [] : g, () => c((st[key] + i / n) % 1, i), { metal: 0, same: i > 0, m: () => T(...pos((st[key] + i / n) % 1, i)), show }]); };
+const drops = (K, n, r, col, pos, st, key, show) => { if (Lite.on()) n = Math.ceil(n / 2); const g = K.many([G.sph(r, 7)]), c = typeof col === 'function' ? col : () => col; return [...Array(n)].map((_, i) => [i ? [] : g, () => c((st[key] + i / n) % 1, i), { metal: 0, same: i > 0, m: () => T(...pos((st[key] + i / n) % 1, i)), show }]); };
 const jit = i => [Math.sin(i * 12.99) * .5, Math.sin(i * 78.2) * .5];
 const pump = {
   c: [.15, .35, 0], R: 1.42, yaw: -.3, el: .3,

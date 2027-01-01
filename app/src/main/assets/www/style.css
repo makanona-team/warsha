@@ -289,6 +289,9 @@ input:not([type=checkbox]):not([type=range]):focus,select:focus,textarea:focus{o
 /* حمولة المنزل: اسم الجهاز في سطر وحده */
 [data-eng=el] .ls .it{display:grid;grid-template-columns:1fr 1fr 1fr 44px;gap:8px;align-items:end;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:10px}[data-eng=el] .ls .it>:first-child{grid-column:1/-1}
 
+/* الوضع الخفيف */
+html.lite *{transition:none!important;scroll-behavior:auto!important}
+html.lite .v3{box-shadow:none}
 /* فكّ وركّب */
 .fk3>.v3{position:sticky;top:0;z-index:4;height:min(40vh,360px);border:1px solid var(--line)}
 .fk3>.v3.tall{height:min(66vh,640px)}

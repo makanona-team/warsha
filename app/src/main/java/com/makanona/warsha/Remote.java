@@ -119,9 +119,10 @@ final class Remote {
     /* أجوبة الأسئلة والدروس المفتوحة: عدّاد لكل رمز مثل o.b12 صحيح و x.b12 خطأ و l.i1a درس، والآراء f و r و v و g. قفل خاص كي لا ينتظر المستخدم اتصال الشبكة */
     private static final Object QA = new Object();
     private static JSONObject qa() { try { return new JSONObject(Store.get("qa", "{}")); } catch (Exception e) { return new JSONObject(); } }
-    static void stat(String k) {
-        if (k == null || !k.matches("[oxlfrvg]\\.[\\w-]{1,30}")) return;
-        synchronized (QA) { JSONObject o = qa(); if (o.length() >= 150 && !o.has(k)) return; try { o.put(k, o.optInt(k) + 1); Store.set("qa", o.toString()); } catch (Exception ignored) { } }
+    static void stat(String k) { stat(k, 1); }
+    static void stat(String k, int n) {
+        if (k == null || n < 1 || n > 100 || !k.matches("[oxlfrvgk]\\.[\\w-]{1,30}")) return;
+        synchronized (QA) { JSONObject o = qa(); if (o.length() >= 150 && !o.has(k)) return; try { o.put(k, o.optInt(k) + n); Store.set("qa", o.toString()); } catch (Exception ignored) { } }
     }
     /** أول 40 رمزاً، وهو ما يقبله السيرفر في المرة. */
     private static JSONObject some() {
