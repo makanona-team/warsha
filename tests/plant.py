@@ -2,7 +2,7 @@
 import sys,json,os
 from playwright.sync_api import sync_playwright
 out=sys.argv[1]; W='file://'+os.path.abspath('app/src/main/assets/www/index.html'); errs=[]
-def seed(**k): return "window.Native=new Proxy({info:()=>JSON.stringify({vc:50,vn:'4.0'}),config:()=>JSON.stringify({switches:{eng_og:true,eng_el:true}}),batteryOk:()=>true,notifOk:()=>true,isAdmin:()=>false,autoState:()=>'{}'},{get:(t,k)=>t[k]||(()=>{})});const o="+json.dumps({'trm':1,'wel':1,'eng1':1,'eng':'og','tour':{'home':{'done':1},'tool':{'done':1}},**k})+";for(const k in o)if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(o[k]));"
+def seed(**k): return "window.Native=new Proxy({info:()=>JSON.stringify({vc:50,vn:'4.0'}),config:()=>JSON.stringify({switches:{eng_og:true,eng_el:true}}),batteryOk:()=>true,notifOk:()=>true,isAdmin:()=>false,autoState:()=>'{}'},{get:(t,k)=>t[k]||(()=>{})});const o="+json.dumps({'trm':2,'wel':1,'eng1':1,'eng':'og','tour':{'home':{'done':1},'tool':{'done':1}},**k})+";for(const k in o)if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(o[k]));"
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--allow-file-access-from-files'])
     def page(w=390,**k):

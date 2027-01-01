@@ -263,6 +263,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void spec(String s) { Store.set("sp", s != null && s.matches("[a-z]{2,8}") ? s : ""); }
         @JavascriptInterface public void msg(String json) { Remote.BG.execute(() -> send("msg", Remote.msg(json))); }
         @JavascriptInterface public void forget() { Remote.BG.execute(() -> send("forget", Remote.forget() ? "ok" : "")); }
+        /** الموافقة على الشروط والخصوصية. قبلها لا يرسل Remote شيئاً. */
+        @JavascriptInterface public void agree(boolean yes) {
+            boolean was = Store.flag("agree", false);
+            Store.setFlag("agree", yes);
+            if (yes && !was) Remote.BG.execute(() -> { String t = Remote.refresh(getApplicationContext(), true); if (t != null) send("config", t); });
+        }
+        /** لم يوافق: يُغلق التطبيق. */
+        @JavascriptInterface public void exit() { runOnUiThread(MainActivity.this::finishAndRemoveTask); }
         @JavascriptInterface public void telemetry(boolean on) {
             if (!on && Store.flag("tele", true)) Remote.BG.execute(Remote::forgetName);
             Store.setFlag("tele", on);

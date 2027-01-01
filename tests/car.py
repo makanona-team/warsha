@@ -2,7 +2,7 @@
 import os,sys,subprocess
 from playwright.sync_api import sync_playwright
 out=sys.argv[1]; root=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(root); src=open('tests/ui.py').read(); ns={'subprocess':subprocess}; exec(src[src.index('STATE='):src.index('with sync_playwright')],ns)
-SEED="if(!localStorage.wel){localStorage.setItem('wel','1');localStorage.setItem('trm','1');localStorage.setItem('prof','{\"name\":\"فراس\",\"co\":\"x\"}');localStorage.setItem('tour','{\"home\":{\"done\":1},\"tool\":{\"done\":1}}')}"
+SEED="if(!localStorage.wel){localStorage.setItem('wel','1');localStorage.setItem('trm','2');localStorage.setItem('prof','{\"name\":\"فراس\",\"co\":\"x\"}');localStorage.setItem('tour','{\"home\":{\"done\":1},\"tool\":{\"done\":1}}')}"
 errs=[]
 def boot(b,adm,w=390):
     c=b.new_context(viewport={'width':w,'height':844},is_mobile=True,has_touch=True); c.add_init_script(SEED); c.add_init_script(ns['MOCK']); c.add_init_script(f'window.ADM={adm}'); g=c.new_page(); g.on('pageerror',lambda x:errs.append(str(x)[:300])); g.on('requestfailed',lambda r:errs.append(r.url[-80:]) if 'img/' not in r.url else None); g.goto('file://'+root+'/app/src/main/assets/www/index.html'); g.wait_for_timeout(900); return g

@@ -19,6 +19,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:3;background:var(--bgt)}/* ش
 .bar b{font-size:20px;flex:1;white-space:nowrap}.hi{display:flex;align-items:center;gap:8px;padding:0 16px 6px;max-width:1240px;margin:auto;font-size:14px;line-height:1.5}.hi #hi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hi .dt{margin-inline-start:auto;color:var(--mut);white-space:nowrap}
 .ib{border:1px solid var(--line);background:var(--card);border-radius:12px;height:44px;min-width:44px;padding:0 10px;font-size:16px;position:relative;display:inline-grid;place-items:center;text-decoration:none;color:inherit}
 .ib i{position:absolute;top:-6px;right:-6px;background:var(--bad);color:var(--card);font:700 12px/20px sans-serif;min-width:20px;border-radius:10px;text-align:center}
+html.gate body>*:not(#dlg){visibility:hidden!important}html.gate{overflow:hidden}.trh{margin:10px 0 2px!important}
 #nav{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 10px;scrollbar-width:none;max-width:1240px;margin:auto}#nav::-webkit-scrollbar{display:none}
 #nav button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:22px;height:44px;padding:0 14px;font-size:14px}
 #nav button[aria-current=true]{background:var(--blue);color:var(--onblue);border-color:var(--blue)}

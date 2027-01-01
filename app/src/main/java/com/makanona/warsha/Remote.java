@@ -33,13 +33,16 @@ final class Remote {
 
     /** يعيد نص الرد مهما كان رمزه، والرمز في st[0]، أو 0 إذا فشل الاتصال. */
     static String http(String url, JSONObject body, String key, int[] st) {
+        // قبل الموافقة على الشروط والخصوصية: لا يخرج أي إرسال. فحص التحديث وحده مسموح وبلا رقم الجهاز
+        boolean agreed = Store.flag("agree", false);
+        if (!agreed && body != null && !url.endsWith("/forget")) { st[0] = 0; return null; }
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(url).openConnection();
             c.setConnectTimeout(10000);
             c.setReadTimeout(15000);
             c.setRequestProperty("User-Agent", "warsha/" + BuildConfig.VERSION_NAME);
-            if (url.contains("/config?")) { c.setRequestProperty("x-dev", Store.id()); if (Store.flag("ms", false)) c.setRequestProperty("x-ms", "1"); }
+            if (agreed && url.contains("/config?")) { c.setRequestProperty("x-dev", Store.id()); if (Store.flag("ms", false)) c.setRequestProperty("x-ms", "1"); }
             if (key != null && !key.isEmpty()) c.setRequestProperty("x-key", key);
             if (body != null) {
                 c.setRequestMethod("POST");
@@ -90,7 +93,7 @@ final class Remote {
         if (!force && now - Store.num("cfgAt") < 10 * 60_000L) return config();
         String a = base();
         if (a.isEmpty()) return null;
-        String t = http(a + "/config?os=android&vc=" + BuildConfig.VERSION_CODE + "&sp=" + Store.get("sp", "") + "&e=" + Store.get("es", ""), null, Store.get("adminKey", ""));
+        String t = http(a + "/config?os=android&vc=" + BuildConfig.VERSION_CODE + (Store.flag("agree", false) ? "&sp=" + Store.get("sp", "") + "&e=" + Store.get("es", "") : ""), null, Store.get("adminKey", ""));
         if (t == null) return null;
         try { new JSONObject(t); } catch (Exception e) { return null; }
         Store.set("cfg", t);

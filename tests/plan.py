@@ -9,7 +9,7 @@ for _ in range(40):
     except Exception: time.sleep(.2)
 MOCK="""window.Native=new Proxy({info:()=>JSON.stringify({vc:46,vn:'3.9.6'}),config:()=>'{}',batteryOk:()=>true,notifOk:()=>true,isAdmin:()=>true,autoState:()=>'{}',
 api:(id,p,b)=>srv('/admin/api/'+p,b||'','k').then(r=>App.onNative('api',JSON.stringify({id,status:r[0],body:r[1]}))),
-msg:j=>srv('/msg',JSON.stringify({...JSON.parse(j),id:'phone-user-1',vn:'2.3',model:'Samsung A54'}),'').then(r=>App.onNative('msg',r[1]))},{get:(t,k)=>t[k]||(()=>{})});localStorage.setItem('wel','1');localStorage.setItem('trm','1');localStorage.setItem('tour','{"home":{"done":1},"tool":{"done":1},"forms":{"done":1},"prj":{"done":1}}');"""
+msg:j=>srv('/msg',JSON.stringify({...JSON.parse(j),id:'phone-user-1',vn:'2.3',model:'Samsung A54'}),'').then(r=>App.onNative('msg',r[1]))},{get:(t,k)=>t[k]||(()=>{})});localStorage.setItem('wel','1');localStorage.setItem('trm','2');localStorage.setItem('tour','{"home":{"done":1},"tool":{"done":1},"forms":{"done":1},"prj":{"done":1}}');"""
 def srv(p,b,k):
     try: r=U.urlopen(U.Request(B+p,data=b.encode() if b else None,headers={'x-key':k} if k else {})); return [r.status,r.read().decode()]
     except U.HTTPError as e: return [e.code,e.read().decode()]
@@ -31,7 +31,7 @@ with sync_playwright() as p:
     for e in ('me','cv','el','og'):
         if g.evaluate('Eng.id')!=e: g.evaluate(f"Eng.go('{e}','scene')"); g.wait_for_timeout(2500)
         else: g.evaluate("location.hash='scene'"); g.wait_for_timeout(1500)
-        assert g.locator('#t3d').inner_text().strip().endswith('3D'); g.click('#scs'); assert g.locator('.scg button').count()==4; g.wait_for_timeout(200)
+        assert g.locator('#t3d').inner_text().strip().endswith('3D'); g.click('#scs'); assert g.locator('.scg button').count()==5; g.wait_for_timeout(200)
         if e in('me','og'): shot('sc-'+e)
         g.click('#dlg .row button'); shot('bar-'+e); assert g.evaluate("[...document.querySelectorAll('.bar')[0].children].every(x=>{const r=x.getBoundingClientRect();return !r.width||(r.left>=0&&r.right<=390)})"),e
     g.click('#scs'); g.click('[data-sc=cv]'); g.wait_for_timeout(2500); assert g.evaluate('Eng.id+location.hash')=='cv#scene'

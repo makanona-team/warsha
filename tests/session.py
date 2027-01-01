@@ -5,7 +5,7 @@ out=sys.argv[1]; W=int(sys.argv[2]) if len(sys.argv)>2 else 390; dark=len(sys.ar
 src=open('tests/ui.py').read(); ns={'subprocess':subprocess}; exec(src[src.index('STATE='):src.index('with sync_playwright')],ns)
 with sync_playwright() as p:
     b=p.chromium.launch(); c=b.new_context(viewport={'width':W,'height':800},color_scheme='dark' if dark else 'light',has_touch=True,is_mobile=True,reduced_motion='reduce')
-    c.add_init_script("""if(!localStorage.wel){localStorage.setItem('wel','1');localStorage.setItem('trm','1');localStorage.setItem('tour','{"home":{"done":1},"tool":{"done":1},"forms":{"done":1},"prj":{"done":1}}')}"""); c.add_init_script(ns['MOCK'])
+    c.add_init_script("""if(!localStorage.wel){localStorage.setItem('wel','1');localStorage.setItem('trm','2');localStorage.setItem('tour','{"home":{"done":1},"tool":{"done":1},"forms":{"done":1},"prj":{"done":1}}')}"""); c.add_init_script(ns['MOCK'])
     c.add_init_script("let _q;Object.defineProperty(window,'Quiz',{configurable:true,get:()=>_q,set:v=>{_q=v;const m=v.make;v.make=(...a)=>window.__q=m(...a);window.__dbg2=()=>window.__q}})") # يعرف السؤال المعروض
     pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m:m.type=='error' and errs.append(m.text)); pg.goto('file:///home/claude/warsha/app/src/main/assets/www/index.html'); pg.wait_for_timeout(700)
     def shot(n,full=False):
