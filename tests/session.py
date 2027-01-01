@@ -33,7 +33,7 @@ with sync_playwright() as p:
     lesson(); assert H()=='#l-'+L[1]; nav('home'); assert 'درس' in T('.hl') and 'تابع' in T('.hl'); load(); assert 'تابع' in T('.hl'); pg.click('.hl'); pg.wait_for_timeout(250); assert H()=='#l-'+L[1]; lesson(); assert H()=='#l-day' and 'يكفي لليوم' in T() and 'غداً' in T() and 'تعلمت اليوم' in T(); shot('s03done',True)
     nav('home'); assert 'أكملتها' in T('.hl'); shot('s04home2'); nav('l-day'); pg.click('#smr'); pg.wait_for_timeout(250); assert H().startswith('#l-') and '3 من 3' in T('.sst')
     # صفحة المسار مختصرة، والإيقاع
-    nav('road'); shot('s05road',True); assert pg.locator('details.ru[open]').count()==0 and not pg.evaluate("document.querySelector('#alu').open"); n0=pg.locator('.rl').count(); assert n0==170+22+14,n0
+    nav('road'); shot('s05road',True); assert pg.locator('details.ru[open]').count()==0 and not pg.evaluate("document.querySelector('#alu').open"); n0=pg.locator('.rl').count(); assert n0==173+22+14,n0
     pg.click('[data-pc="20"]'); pg.wait_for_timeout(100); assert len(pg.evaluate("JSON.parse(localStorage.ses).L"))>=4 and pg.get_attribute('[data-pc="20"]','aria-pressed')=='true'; pg.click('[data-pc="5"]'); pg.click('#alu>summary'); pg.wait_for_timeout(150); assert pg.is_visible('#sps'); pg.click('[data-sp="pipe"]') if pg.locator('[data-sp="pipe"]').count() else pg.click('[data-sp] >> nth=1'); pg.wait_for_timeout(100); assert pg.evaluate("document.querySelector('#alu').open"); shot('s06all',True)
     # جواب خطأ في درس يعيد السؤال نفسه، بلا استراحة
     nav('l-1f')

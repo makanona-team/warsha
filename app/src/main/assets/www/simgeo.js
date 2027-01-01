@@ -77,5 +77,5 @@ const comp = {
   step(st, v, r, dt) { st.a = (st.a + dt * (.9 + v.n / 900 * 1.6)) % (2 * PI); st.x = st.a; const q = SimX.by('comp').pv(r, st.a); st.p = q[1]; st.dot = q; st.u = (st.u + dt * 1.6) % 1; },
   init: { p: 1, x: 0 },
 };
-return { pump, gears, belt, cyl, rosim, comp };
+return { pump, gears, belt, cyl, rosim, comp, $: { drops, sc, jit, WAT, st9 } };
 })();
