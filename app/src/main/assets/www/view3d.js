@@ -75,10 +75,24 @@ const init = () => {
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); fail = true; stop(); if (api.onFail) api.onFail(); });
   Mat.load().then(() => { if (Mat.bind(gl)) { tx = true; dirty = 3; } });
   const pts = new Map(); let d0 = 0, z0 = 1; const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
-  cv.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (pts.size === 2) { d0 = dist(); z0 = zm; } };
-  cv.onpointermove = e => { const q = pts.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) { yaw -= dx * .011; el = cl(el + dy * .009, -1.2, 1.35); } else if (pts.size === 2) zm = cl(z0 * dist() / d0, .6, 5); dirty = 3; };
+  cv.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); tp = pts.size === 1 ? [e.clientX, e.clientY, 0] : null; try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (pts.size === 2) { d0 = dist(); z0 = zm; } };
+  cv.onpointermove = e => { const q = pts.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; if (tp) tp[2] += Math.hypot(dx, dy); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) { yaw -= dx * .011; el = cl(el + dy * .009, -1.2, 1.35); } else if (pts.size === 2) zm = cl(z0 * dist() / d0, .6, 5); dirty = 3; };
+  cv.addEventListener('pointerup', () => { if (tp && tp[2] < 9 && M && M.tap) { const b = cv.getBoundingClientRect(); M.tap(pick(tp[0] - b.left, tp[1] - b.top)); } tp = null; });
   cv.onpointerup = cv.onpointercancel = cv.onlostpointercapture = e => pts.delete(e.pointerId); cv.onwheel = e => { e.preventDefault(); zm = cl(zm * Math.exp(-e.deltaY * .0012), .6, 5); dirty = 3; }; addEventListener('resize', () => { dirty = 3; });
   return true;
+};
+// القطع القريبة من اللمسة، الأقرب أولاً. يرسم كل قطعة بلون رقمها في لوحة مخفية بلا تنعيم حواف
+let tp = null, fbo = null, fsz = '';
+const pick = (x, y, rad = 18, spot) => {
+  const w = cv.clientWidth, h = cv.clientHeight, K = [...new Set(parts.map(q => q.k).filter(Boolean))]; frame();
+  if (!fbo) { fbo = gl.createFramebuffer(); fbo.c = gl.createRenderbuffer(); fbo.d = gl.createRenderbuffer(); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); if (fsz !== w + 'x' + h) { fsz = w + 'x' + h; for (const [b, f, a] of [[fbo.c, gl.RGBA8, gl.COLOR_ATTACHMENT0], [fbo.d, gl.DEPTH_COMPONENT16, gl.DEPTH_ATTACHMENT]]) { gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorage(gl.RENDERBUFFER, f, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, b); } }
+  gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform1f(pr.flat_, 1); gl.uniform1f(pr.al, 1);
+  parts.forEach(q => { if (q.flat || (q.show && !q.show())) return; gl.uniformMatrix4fv(pr.M, false, q.m ? q.m() : I()); gl.uniform3f(pr.col, q.k ? ((K.indexOf(q.k) + 1) * 6 / 255) ** 2.2 : 0, 0, 0); gl.bindVertexArray(q.vao); gl.drawArrays(gl.TRIANGLES, 0, q.n); });
+  const n = rad * 2 + 1, x0 = Math.round(x) - rad, y0 = Math.round(h - y) - rad, px = new Uint8Array(n * n * 4), D = {}; gl.readPixels(x0, y0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = K[Math.round(px[(j * n + i) * 4] / 6) - 1]; if (k) { const d = Math.hypot(i - rad, j - rad); if (d <= rad && !(D[k] <= d)) D[k] = d; } } dirty = 2;
+  if (spot) { const at = (i, j) => K[Math.round((px[(j * n + i) * 4] || 0) / 6) - 1] === spot; for (const m of [7, 4, 2, 1, 0]) for (let j = m; j < n - m; j++) for (let i = m; i < n - m; i++) if (at(i, j) && at(i - m, j) && at(i + m, j) && at(i, j - m) && at(i, j + m)) return [x0 + i, h - (y0 + j), m]; return null; } // للاختبار: أين تظهر القطعة
+  return Object.entries(D).sort((a, b) => a[1] - b[1]);
 };
 const free = () => { const seen = new Set(); parts.forEach(q => { if (seen.has(q.vao)) return; seen.add(q.vao); gl.deleteVertexArray(q.vao); gl.deleteBuffer(q.buf); }); parts = []; };
 const build = () => {
@@ -88,27 +102,29 @@ const build = () => {
 };
 const buttons = () => {
   const b = (k, t, p) => `<button data-v3="${k}" ${p == null ? '' : `aria-pressed="${p}"`}>${t}</button>`;
-  bar.innerHTML = (M.st ? `<div class="seg">${M.st.map((s, i) => `<button data-st="${i}" aria-pressed="${S.st === i}"><bdi dir="rtl">${s}</bdi></button>`).join('')}</div>` : '') + `<div class="v3b">${M.mo ? b('run', run ? '⏸️ إيقاف' : '▶️ تشغيل') : ''}${M.ex ? b('ex', '🧩 ' + M.ex, !!S.E) : ''}${M.cut ? b('cut', '✂️ قطع', S.cut) : ''}${M.near ? b('zoom', '🔍 ' + (M.nz || 'الأسنان'), !!zoomT) : ''}${b('home', '↺ الوضع')}${b('q', Mat.hi() ? '✨ عالية' : '⚡ عادية')}${b('big', '⛶ تكبير', box2.classList.contains('tall'))}</div>`;
+  bar.innerHTML = (M.st ? `<div class="seg">${M.st.map((s, i) => `<button data-st="${i}" aria-pressed="${S.st === i}"><bdi dir="rtl">${s}</bdi></button>`).join('')}</div>` : '') + `<div class="v3b">${M.mo ? b('run', run ? '⏸️ إيقاف' : '▶️ تشغيل') : ''}${M.ex ? b('ex', '🧩 ' + M.ex, !!S.E) : ''}${M.cut ? b('cut', '✂️ قطع', S.cut) : ''}${M.near ? b('zoom', '🔍 ' + (M.nz || 'الأسنان'), !!zoomT) : ''}${b('home', '↺ الوضع')}${M.nq ? '' : b('q', Mat.hi() ? '✨ عالية' : '⚡ عادية')}${b('big', '⛶ تكبير', box2.classList.contains('tall'))}</div>`;
 };
 const home = () => { yaw = M.yaw || 0; el = M.el || .2; zm = 1; dirty = 3; };
 const frame = () => {
   const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const W = Math.round(w * dpr), H = Math.round(h * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const tf = Math.tan(.22), asp = w / h, R0 = M.R2 ? mix(M.R, M.R2, S.e) : M.R, fit = M.hy ? Math.max(R0 / asp, M.hy) : R0 / Math.min(1, asp), nr = M.near, R = (nr ? Math.exp(mix(Math.log(fit), Math.log(nr.R), S.zoom)) : fit) * 1.1 / zm, c0 = (M.c || [0, 0, 0]).map((v, i) => M.c2 ? mix(v, M.c2[i], S.e) : v), c = nr ? c0.map((v, i) => mix(v, nr.c[i], S.zoom)) : c0, d = R / tf, ext_ = fit * 3;
+  let d, ext_; const tf = Math.tan(.22), asp = w / h, R0 = M.R2 ? mix(M.R, M.R2, S.e) : M.R, fit = M.hy ? Math.max(R0 / asp, M.hy) : R0 / Math.min(1, asp), nr = M.near, R = (nr ? Math.exp(mix(Math.log(fit), Math.log(nr.R), S.zoom)) : fit) * 1.1 / zm, c0 = (M.c || [0, 0, 0]).map((v, i) => M.c2 ? mix(v, M.c2[i], S.e) : v), c = nr ? c0.map((v, i) => mix(v, nr.c[i], S.zoom)) : c0; d = R / tf; ext_ = fit * 3;
+  if (M.cam) { const q = M.cam(Math.min(1, asp)); c.splice(0, 3, ...q.c); d = q.R / zm / tf; ext_ = Math.max(q.R * 3, 8); }
   eye = [c[0] + d * sin(yaw) * cos(el), c[1] + d * sin(el), c[2] + d * cos(yaw) * cos(el)]; const a = Math.max(d * .02, d - ext_), z = d + ext_; V = mul([1 / tf / asp, 0, 0, 0, 0, 1 / tf, 0, 0, 0, 0, -(z + a) / (z - a), -1, 0, 0, -2 * z * a / (z - a), 0], look(eye, c));
   gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.useProgram(pr.p); gl.uniformMatrix4fv(pr.V, false, V); gl.uniform3fv(pr.eye, eye); gl.uniform1i(pr.det, 1); gl.uniform1i(pr.wenv, 2); gl.uniform1f(pr.hq, tx && Mat.hi() ? 1 : 0); gl.uniform1f(pr.tk, 3 / M.R);
   const go = (q, al) => { gl.uniformMatrix4fv(pr.M, false, q.m ? q.m() : I()); gl.uniform3fv(pr.col, q.col.call ? q.col() : q.col); gl.uniform1f(pr.metal, q.metal); gl.uniform1f(pr.flat_, q.flat ? 1 : 0); gl.uniform1f(pr.al, al); gl.bindVertexArray(q.vao); gl.drawArrays(gl.TRIANGLES, 0, q.n); };
-  gl.disable(gl.BLEND); parts.forEach(q => { if (!q.flat) go(q, 1); }); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); parts.forEach(q => { const k = q.a ? cl(q.a()) : 1; if (q.flat && k > .02) go(q, k * (q.al || 1)); });
+  gl.disable(gl.BLEND); parts.forEach(q => { if (!q.flat && !(q.show && !q.show())) go(q, 1); }); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); parts.forEach(q => { const k = q.a ? cl(q.a()) : 1; if (q.flat && k > .02) go(q, k * (q.al || 1)); });
   M.L.forEach(l => { const p = l[0](), q = [0, 1, 3].map(r => V[r] * p[0] + V[4 + r] * p[1] + V[8 + r] * p[2] + V[12 + r]), k = l[2] ? cl(l[2]()) : 1, e = l.el, hw = e.offsetWidth / 2, hh = e.offsetHeight / 2, x = (q[0] / q[2] * .5 + .5) * w, y = (.5 - q[1] / q[2] * .5) * h; e.style.opacity = k; e.style.transform = `translate(${cl(x, hw + 4, w - hw - 4) - hw}px,${cl(y, hh + 2, h - hh - 2) - hh}px)`; });
 };
 const loop = now => {
   raf = 0; if (!on) return; if (!cv.isConnected) { stop(); return; } const raw_ = (now - pt) / 1000, dt = Math.min(.05, raw_); pt = now;
   if (run && M.mo) S.t += dt; for (const [k, t] of [['e', S.E], ['zoom', zoomT]]) { const g = t - S[k]; if (Math.abs(g) > .002) { S[k] += g * Math.min(1, dt * 5); dirty = 2; if (k === 'e' && M.dyn) build(); } else if (g) { S[k] = t; dirty = 2; if (k === 'e' && M.dyn) build(); } }
+  if (M.tick && M.tick(dt)) dirty = 2;
   const b = cv.getBoundingClientRect(), vis = b.bottom > 0 && b.top < innerHeight; if (vis && (run && M.mo || dirty > 0)) { frame(); dirty--; if (run && M.mo && raw_ < .5) { acc += raw_; n++; if (acc > 1.5) { if (n / acc < 36) { if (dpr > 1) dpr = Math.max(1, dpr - .4); else if (Mat.pref() === 'auto' && Mat.hi()) { Mat.drop(); buttons(); } } acc = n = 0; } } } raf = requestAnimationFrame(loop);
 };
 const stop = () => { on = false; if (raf) cancelAnimationFrame(raf); raf = 0; };
 const click = e => {
   const q = e.target.closest('[data-v3]'), s = e.target.closest('[data-st]'); if (s) { S.st = +s.dataset.st; build(); return; } if (!q) return; const k = q.dataset.v3;
-  if (k === 'run') run = !run; else if (k === 'ex') S.E = S.E ? 0 : 1; else if (k === 'cut') { S.cut = !S.cut; build(); } else if (k === 'zoom') { zoomT = zoomT ? 0 : 1; zm = 1; } else if (k === 'home') { S.E = 0; zoomT = 0; home(); } else if (k === 'q') Mat.set(Mat.hi() ? 'lo' : 'hi'); else if (k === 'big') box2.classList.toggle('tall'); buttons(); dirty = 4;
+  if (k === 'run') run = !run; else if (k === 'ex') S.E = S.E ? 0 : 1; else if (k === 'cut') { S.cut = !S.cut; build(); } else if (k === 'zoom') { zoomT = zoomT ? 0 : 1; zm = 1; } else if (k === 'home') { S.E = 0; zoomT = 0; home(); if (M.home) M.home(); } else if (k === 'q') Mat.set(Mat.hi() ? 'lo' : 'hi'); else if (k === 'big') box2.classList.toggle('tall'); buttons(); dirty = 4;
 };
 const api = {
   _h: { part, dim, S, ZR, f, OK, BAD, GLASS }, add: (i, fn) => { models[i] = fn; },
@@ -118,7 +134,8 @@ const api = {
     elm.innerHTML = '<div class="v3"><div class="v3l" aria-hidden="true"></div></div><p class="s v3p"></p><div class="v3k"></div>'; box2 = elm.firstChild; box2.prepend(cv); labs = box2.querySelector('.v3l'); cap = elm.querySelector('.v3p'); bar = elm.querySelector('.v3k'); bar.onclick = click; build(); if (fresh || !V) home(); on = true; pt = performance.now(); raf = requestAnimationFrame(loop); return true;
   },
   update(r) { if (JSON.stringify(r) === JSON.stringify(raw)) return; raw = r; if (on) build(); },
-  stop, get on() { return on; }, _: { S, frame: (t, o) => { run = false; if (t != null) S.t = t; Object.assign(S, o || {}); S.E = S.e; zoomT = S.zoom; build(); frame(); }, get tx() { return tx; } },
+  redraw() { dirty = 3; }, face(y, e) { yaw = y; el = e; zm = 1; dirty = 3; }, explode(v) { S.E = v ? 1 : 0; if (on) buttons(); dirty = 3; },
+  stop, get on() { return on; }, _: { S, frame: (t, o) => { run = false; if (t != null) S.t = t; Object.assign(S, o || {}); S.E = S.e; zoomT = S.zoom; build(); frame(); }, get tx() { return tx; }, pick, spot: k => pick(cv.clientWidth / 2, cv.clientHeight / 2, Math.ceil(Math.max(cv.clientWidth, cv.clientHeight) / 2), k) },
 };
 return api;
 })();

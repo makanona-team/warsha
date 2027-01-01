@@ -288,3 +288,21 @@ input:not([type=checkbox]):not([type=range]):focus,select:focus,textarea:focus{o
 .xam,.xgn,.xrd,.xbr,.xgy{stroke:var(--ink);stroke-width:1}.xam{fill:#ecc04f}.xgn{fill:#7dbd88}.xrd{fill:#d9776c}.xbr{fill:#a5713f}.xgy{fill:#a3afb8}.xl{fill:none;stroke:#7d8b95;stroke-width:6;stroke-linejoin:round}
 /* حمولة المنزل: اسم الجهاز في سطر وحده */
 [data-eng=el] .ls .it{display:grid;grid-template-columns:1fr 1fr 1fr 44px;gap:8px;align-items:end;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:10px}[data-eng=el] .ls .it>:first-child{grid-column:1/-1}
+
+/* فكّ وركّب */
+.fk3>.v3{position:sticky;top:0;z-index:4;height:min(40vh,360px);border:1px solid var(--line)}
+.fk3>.v3.tall{height:min(66vh,640px)}
+.fk3 .v3p:empty{display:none}
+.fk3 .v3k{margin-top:8px}
+.fk3 .fkv{margin:0 0 12px}
+.fk3 .c+.fkv,.fk3 details+.fkv{margin-top:12px}
+.fk3 .v3b{margin-bottom:8px}
+.cats.site a.fkc{grid-column:1/-1}
+.fken{font-size:14px;font-weight:400;color:var(--mut)}
+.fki p{margin:0 0 8px;line-height:1.7}
+.fkb{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.fkb progress{flex:1}
+.fkb span{font-size:14px;color:var(--mut);white-space:nowrap}
+.fks{display:flex;gap:24px;margin-bottom:8px}
+.fkl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.fkl button{min-height:44px;border:1px solid var(--line);border-radius:12px;background:none;padding:4px 12px;font-size:15px}

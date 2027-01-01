@@ -1,0 +1,14 @@
+// منطق «فكّ وركّب»: ما الذي يخرج الآن، وما الذي يعود، ولماذا لا. بلا رسم، فيُختبر وحده في tests/strip.test.js
+// القطعة: { k, n, need: [ما يجب أن يخرج قبلها] }. والتركيب عكسه: لا تعود قطعة قبل كل ما كان خلفها
+(function (root) {
+'use strict';
+const by = (D, k) => D.parts.find(p => p.k === k), behind = (D, k) => D.parts.filter(p => p.need.includes(k)).map(p => p.k);
+// يعيد null إن كانت مسموحة، أو معرّف القطعة التي تمنع
+const blockOff = (D, out, k) => by(D, k).need.find(n => !out.has(n)) || null;
+const blockOn = (D, out, k) => behind(D, k).find(n => out.has(n)) || null;
+// الترتيب المقترح: ترتيب القائمة في الفك، وعكسه في التركيب
+const nextOff = (D, out) => (D.parts.find(p => !out.has(p.k)) || {}).k || null, nextOn = (D, out) => { const L = D.parts.filter(p => out.has(p.k)); return L.length ? L[L.length - 1].k : null; };
+const why = (D, k, b, mode, out) => { if (mode === 'off' && D.first && out && !out.has(D.first[0])) return D.first[1]; const p = by(D, k), q = by(D, b); return mode === 'off' ? (p.why || {})[b] || `${q.act ? 'قبلها' : 'تمنعها'}: ${q.n}. ${q.act ? q.todo + ' أولاً.' : 'أخرجها أولاً.'}` : (p.whyIn || {})[b] || `${q.n}: ${q.act ? 'أعدها إلى وضعها أولاً.' : 'مكانها خلف هذه القطعة، فركّبها أولاً.'}`; };
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const X = { by, behind, blockOff, blockOn, nextOff, nextOn, why, mmss }; if (typeof module !== 'undefined') module.exports = X; else root.StripX = X;
+})(typeof window !== 'undefined' ? window : globalThis);
