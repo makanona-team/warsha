@@ -27,7 +27,7 @@ const risk = id => M[id] || '';
 const body = (h, p) => S.map(([t, L]) => `${h[0]}${t}${h[1]}${p[0]}${L.map(x => `<li>${x}</li>`).join('')}${p[1]}`);
 const api = { V, D, S, SHORT, LINE, risk, ids: () => Object.keys(M), body };
 if (typeof module !== 'undefined') { module.exports = api; return; }
-root.Terms = api;
+api.G = G; root.Terms = api;
 const ok = api.ok = () => localStorage.getItem('trm') >= V;
 // صفحة الشروط
 api.page = () => { const { view, head } = App.ui, t = +localStorage.getItem('trmt'); view.innerHTML = head('📜 شروط الاستخدام', '#more') + `<div class="c"><p class="v warn">${SHORT}</p><p class="s" style="margin:0">آخر تعديل: ${D}${ok() && t ? `. وافقت عليها في ${new Date(t).toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}</p></div>` + S.map(([h, L]) => `<div class="c"><h2>${h}</h2><ul class="rp">${L.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join(''); };
@@ -37,7 +37,7 @@ const gate = on => { document.documentElement.classList.toggle('gate', on); if (
 api.ask = next => {
   const { on, dialog, use, priv } = App.ui; if (ok() || root.REV || !on('terms')) { sync(); return false; } sync();
   const more = (id, t, h) => `<details id="${id}"><summary>${t}</summary><div>${h}</div></details>`, H = ['<p class="trh"><b>', '</b></p>'], show = () => {
-    dialog('📜 قبل أن تبدأ', `<p>${SHORT}</p><p>يصل إلى السيرفر نوع جهازك وإحصائيات الاستعمال${App.ui.N && App.ui.N.autoPut ? '، ونسخة احتياطية من حساباتك ونقاطك' : ''}. لا صورك ولا موقعك. وتوقف ذلك متى شئت من «المزيد».</p>${more('trd', 'شروط الاستخدام', body(H, ['<ul class="rp">', '</ul>']).join(''))}${more('trp', 'سياسة الخصوصية', priv().map(([t, h]) => H[0] + t + H[1] + h).join(''))}<p class="s">الموافقة شرط لاستعمال التطبيق.</p>`, [['أوافق', () => { api.accept(); use('trm_ok'); gate(false); setTimeout(next, 0); }, 'go'], ['لا أوافق', () => { use('trm_no'); no(); return false; }]], 2); gate(true); api.back = no;
+    dialog('📜 قبل أن تبدأ', `<p>${SHORT}</p><p>يصل إلى السيرفر نوع جهازك وإحصائيات الاستعمال${App.ui.N && App.ui.N.autoPut ? '، ونسخة احتياطية من حساباتك ونقاطك' : ''}، واسمك ورقم واتساب إن كتبتهما أنت. لا صورك ولا موقعك. وتوقف ذلك متى شئت من «المزيد».</p>${more('trd', 'شروط الاستخدام', body(H, ['<ul class="rp">', '</ul>']).join(''))}${more('trp', 'سياسة الخصوصية', priv().map(([t, h]) => H[0] + t + H[1] + h).join(''))}<p class="s">الموافقة شرط لاستعمال التطبيق.</p>`, [['أوافق', () => { api.accept(); use('trm_ok'); gate(false); setTimeout(next, 0); }, 'go'], ['لا أوافق', () => { use('trm_no'); no(); return false; }]], 2); gate(true); api.back = no;
   }, no = () => { dialog('لا يمكن فتح التطبيق', '<p>استعمال «ورشة المهندس» يحتاج موافقتك على شروط الاستخدام وسياسة الخصوصية.</p><p>محفوظاتك باقية على هاتفك، ولن يُرسل شيء من بياناتك دون موافقتك.</p>', [['رجوع إلى الشروط', () => { show(); return false; }, 'go'], ['خروج', () => { const N = App.ui.N; if (N && N.exit) N.exit(); return false; }]], 2); gate(true); api.back = show; };
   show(); return true;
 };
