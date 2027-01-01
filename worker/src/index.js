@@ -21,7 +21,7 @@ const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
 const today = (n = 0) => new Date(Date.now() - n * DAYMS).toISOString().slice(0, 10);
 /* التخزين: قاعدة D1 بجدولين. kv مفتاح وقيمة ووصف وانتهاء، بنفس واجهة KV القديمة، و cnt عدّادات يومية تزيد دفعة واحدة بلا ضياع.
    ما دام النقل لم يكتمل (sys:moved) يُقرأ الناقص من KV القديمة، والكتابة كلها إلى الجديدة. القديمة لا يُكتب فيها ولا يُحذف منها شيء */
-const HOT = new Set(['notes', 'config', 'release', 'ann', 'qoff', 'candidate', 'poll']), MEM = new WeakMap(), UP = 'INSERT INTO kv(k,v,m,x) VALUES(?,?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v,m=excluded.m,x=excluded.x';
+const HOT = new Set(['rev', 'notes', 'config', 'release', 'ann', 'qoff', 'candidate', 'poll']), MEM = new WeakMap(), UP = 'INSERT INTO kv(k,v,m,x) VALUES(?,?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v,m=excluded.m,x=excluded.x';
 const dbkv = (db, old, fresh) => {
   if (!MEM.has(db)) MEM.set(db, { hot: new Map(), moved: !old }); const M = MEM.get(db), sec = () => Math.floor(Date.now() / 1000), dead = (r) => r.x > 0 && r.x <= sec();
   const moved = async () => M.moved || (M.moved = !!(await db.prepare("SELECT 1 a FROM kv WHERE k='sys:moved'").first()));
@@ -88,6 +88,12 @@ const asset = async (env, origin, f) => { try { const r = env.ASSETS && await en
 // نسخة المتصفح المطابقة للإصدار المنشور، أو أحدث نسخة أقدم منه. لا تسبق النشر أبداً
 const webOf = async (env, origin, vc) => { if (!vc) return null; const r = await asset(env, origin, '/l/list.json'); try { return r ? (await r.json()).filter((x) => x.c <= vc).sort((a, b) => b.c - a.c)[0] || null : null; } catch (e) { return null; } };
 // ما يراه الزائر: المنشور، أو المنتظر لمن معه رابط التجربة
+/* روابط المراجعة. rev: {og:{k الرمز، t}, .., all}. rv:<رقم المراجع> سجله، و rn:<رقم المراجع>:<رقم> ملاحظة: s 0 جديدة، 1 أُصلحت، 2 مرفوضة، و r الرد */
+const SECT = ['og', 'cv', 'el', 'cr', 'all'], OFFRV = ['telemetry', 'feedback', 'rating', 'langq', 'rank', 'contact', 'remind', 'autosave', 'welcome', 'tour', 'link'], NMS = { og: 'قسم النفط والغاز', cv: 'قسم المدني والمعماري', el: 'قسم الكهرباء', cr: 'قسم السيارات', all: 'كل الأقسام' };
+const revOf = async (env, k) => { if (!/^[A-Z2-9]{12}$/.test(k || '')) return null; const R = await get(env, 'rev', {}), e = SECT.find((x) => R[x] && R[x].k === k); return e ? { e, k } : null; };
+const revWeb = async (env, origin) => { const [r, c] = await Promise.all([rel_(env), get(env, 'candidate', {})]); return webOf(env, origin, Math.max(r.code || 0, c.code || 0)); };
+const revCfg = async (env, web) => { const c = await config(env), sw = { ...c.switches }; OFFRV.forEach((k) => { sw[k] = false; }); ['cv', 'el', 'og', 'cr'].forEach((k) => { sw['eng_' + k] = true; }); return { now: Date.now(), web, link: '', share: '', qoff: await get(env, 'qoff', {}), minVersion: 0, switches: sw, latestVersion: 0, latestName: '', latestUrl: '', whatsNew: '', announcements: [] }; };
+const vals = async (env, p) => (await rows(env, 'SELECT k,v FROM kv WHERE k>=? AND k<? ORDER BY k', p, p + '\uffff')).filter((r) => r.v).map((r) => ({ key: r.k, ...JSON.parse(r.v) }));
 const live = async (req, env, url) => { const t = url.searchParams.get('t') || '', own = !!t && t === await peek(env), [rel, cand] = await Promise.all([rel_(env), own ? get(env, 'candidate', {}) : {}]), r = own ? ((cand.code || 0) > (rel.code || 0) ? cand : rel) : stable(rel); return { own, t: own ? t : '', r, web: await webOf(env, url.origin, r.code) }; };
 const BOT = /bot|crawl|spider|preview|facebookexternalhit|whatsapp|telegram/i;
 // «ما الجديد» لصاحب الإصدار vc حتى المنشور: كل ما فاته دفعة واحدة. نص الأدمن إن عدّله يحل محل ما بعد الإصدار الذي نُشر قبله
@@ -103,7 +109,7 @@ const ccOf = (req) => { const c = String((req.cf && req.cf.country) || req.heade
 const purge = async (env, k) => { await env.KV.delete(k); if (env.OLDKV) await env.OLDKV.delete(k).catch(() => {}); };
 const rows = async (env, q, ...v) => (env.DB ? (await env.DB.prepare(q).bind(...v).all()).results : []);
 // ملخص الأمس لهاتف الأدمن
-const digest = async (env) => { const d = today(1), [C, ms, cr] = await Promise.all([rows(env, "SELECT k,n FROM cnt WHERE d=? AND k NOT LIKE 'ln.%' AND k NOT LIKE 'cap.%'", d), listAll(env, 'ms:'), listAll(env, 'crash:')]), n = (r) => C.filter((x) => r.test(x.k)).reduce((a, x) => a + x.n, 0); return { d, new: n(/^new$/), act: n(/^act$/), vis: n(/^pg\.[aio]$/), dl: n(/^dl\.(new|link)$/), msg: ms.reduce((a, x) => a + (x.un || 0), 0), crash: cr.filter((x) => Date.now() - x.ts < DAYMS).length }; };
+const digest = async (env) => { const d = today(1), [C, ms, cr] = await Promise.all([rows(env, "SELECT k,n FROM cnt WHERE d=? AND k NOT LIKE 'ln.%' AND k NOT LIKE 'cap.%'", d), listAll(env, 'ms:'), listAll(env, 'crash:')]), n = (r) => C.filter((x) => r.test(x.k)).reduce((a, x) => a + x.n, 0); return { d, rv: ((await rows(env, "SELECT COUNT(*) n FROM kv WHERE k>='rn:' AND k<'rn;' AND v LIKE '{\"s\":0,%'"))[0] || {}).n || 0, new: n(/^new$/), act: n(/^act$/), vis: n(/^pg\.[aio]$/), dl: n(/^dl\.(new|link)$/), msg: ms.reduce((a, x) => a + (x.un || 0), 0), crash: cr.filter((x) => Date.now() - x.ts < DAYMS).length }; };
 
 export default {
   async fetch(req, env, ctx) {
@@ -111,7 +117,31 @@ export default {
     if (env.DB) env = { ...env, OLDKV: env.KV, KV: dbkv(env.DB, env.KV, admin0) };
     if (m === 'POST' && !p.startsWith('/admin/') && flood(req, 'w', 90)) return json({ ok: false, error: 'طلبات كثيرة' }, 429);
 
+    // دعوة مراجعة: صفحة المتصفح بآخر إصدار ولو لم يُنشر، وكل الأقسام مفتوحة، بذاكرة منفصلة وبلا إحصائيات
+    const rv = /^\/r\/([A-Z2-9]{12})(\/(?:img|font)\/[\w.-]+)?$/.exec(p);
+    if (rv && m === 'GET') {
+      const w = await revWeb(env, url.origin); if (rv[2]) { const r = w && await asset(env, url.origin, `/a/${w.b}${rv[2]}`); return r ? new Response(r.body, { headers: { 'content-type': r.headers.get('content-type') || 'application/octet-stream', 'cache-control': 'public, max-age=3600' } }) : json({ error: 'not found' }, 404); }
+      if (!url.pathname.endsWith('/')) return Response.redirect(`${url.origin}${p}/`, 302); const R = await revOf(env, rv[1]), H = { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' } }, ti = R ? `دعوة لمراجعة ${NMS[R.e]}` : 'انتهت هذه الدعوة';
+      const f = R && w && w.c > 46 && !BOT.test(req.headers.get('user-agent') || '') && await asset(env, url.origin, `/a/${w.b}/shell.txt`);
+      if (!f) return new Response(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${ti}</title><meta property="og:title" content="${ti}"><meta property="og:description" content="ورشة المهندس: افتح الرابط واكتب ملاحظاتك، بلا تثبيت."><meta property="og:image" content="${HOME}/m/og.jpg"><body style="font:18px/1.8 Tahoma,sans-serif;padding:32px;text-align:center"><h1 style="font-size:24px">${ti}</h1><p>${R ? 'المراجعة غير متاحة الآن. جرّب بعد قليل.' : 'اطلب رابطاً جديداً ممن دعاك.'}</p><p><a href="/">صفحة التطبيق</a></p>`, { ...H, status: R ? 200 : 410 });
+      const V = JSON.stringify({ k: R.k, e: R.e, cfg: await revCfg(env, w) }).replace(/</g, '\\u003c');
+      return new Response((await f.text()).replace('<script>window.WEB=', () => `<script>window.REV=${V}</script><script src="/a/${w.b}/review.js"></script><script>window.WEB=`).replace(/<link rel="manifest"[^>]*>/, '').replace(/<title>[^<]*<\/title>/, `<title>${ti}</title>`), H);
+    }
+    if (p === '/rv' && m === 'POST') {
+      const b = await body(req, 5000), R = b && await revOf(env, b.k); if (!b || !ID.test(b.id || '')) return json({ ok: false }, 400); if (!R) return json({ ok: false, gone: 1 }, 410);
+      const K = 'rv:' + b.id, now = Date.now(), int = (v, a, z) => Math.max(a, Math.min(z, v | 0)); let r = await get(env, K, null); const save = () => put(env, K, r), sn = () => { if (b.seen && typeof b.seen === 'object') { r.seen = {}; for (const k of ['me', 'cv', 'el', 'og', 'cr']) if (b.seen[k] > 0) r.seen[k] = int(b.seen[k], 0, 999); } };
+      if (b.a === 'join') { const nm = clip(b.nm, 40).trim(), sp = clip(b.sp, 40).trim(); if (!nm || !sp) return json({ ok: false, error: 'اكتب اسمك واختصاصك.' }, 400); if (!r && !(await room(env, 'rvj', 200))) return json({ ok: false, error: 'العدد مكتمل اليوم. جرّب غداً.' }, 429); r = { ts: now, n: 0, ...(r || {}), e: R.e, nm, sp, yr: int(b.yr, 0, 2), o: now }; await save(); }
+      else if (!r) return json({ ok: false, error: 'أعد فتح الرابط واكتب اسمك.' }, 404);
+      else if (b.a === 'note') { const x = clip(b.x, 600).trim(); if (x.length < 3) return json({ ok: false, error: 'اكتب الملاحظة أولاً.' }, 400); if (r.n >= 300 || !(await room(env, 'rvn', 2000))) return json({ ok: false, error: 'وصلت ملاحظاتك. أكمل غداً من فضلك.' }, 429);
+        await put(env, `rn:${b.id}:${now.toString(36)}${Math.random().toString(36).slice(2, 5)}`, { s: 0, ts: now, e: ['me', 'cv', 'el', 'og', 'cr'].includes(b.e) ? b.e : 'me', p: clip(b.p, 60).replace(/[^\w-]/g, ''), t: clip(b.t, 160), y: int(b.y, 0, 3), x }); r.n++; r.o = now; await save(); }
+      else if (b.a === 'done') { r.done = { st: int(b.st, 1, 5), rd: int(b.rd, 0, 2), x: clip(b.x, 600).trim(), ts: now }; r.o = now; sn(); await save(); }
+      else if (b.a === 'seen' || b.a === 'hi') { sn(); if (b.a === 'seen' || now - (r.o || 0) > 6e5) { r.o = now; await save(); } }
+      else return json({ ok: false }, 400);
+      return json({ ok: true, list: (await vals(env, `rn:${b.id}:`)).map(({ e, t, y, x, s, r: q }) => ({ e, t, y, x, s, r: q })) });
+    }
+
     if (p === '/config' && m === 'GET') {
+      if (url.searchParams.has('rv')) { const R = await revOf(env, url.searchParams.get('rv')); return json(R ? await revCfg(env, await revWeb(env, url.origin)) : { gone: 1, switches: {}, announcements: [] }); }
       const admin = admin0, Q = url.searchParams, id = req.headers.get('x-dev') || '', pv = Q.has('t') ? await live(req, env, url) : null, [c, full, cand, ann, qoff, poll, ms] = await Promise.all([config(env), rel_(env), admin ? get(env, 'candidate', {}) : {}, get(env, 'ann', []), get(env, 'qoff', {}), get(env, 'poll', null), req.headers.get('x-ms') && ID.test(id) ? env.KV.getWithMetadata('ms:' + id) : null]), N = await get(env, 'notes', []);
       const l = admin ? ((cand.code || 0) > (full.code || 0) ? cand : full) : pv ? pv.r : pick(full, id), web = pv ? pv.web : await webOf(env, url.origin, pick(full, id).code), vc = +Q.get('vc') || 0, os = Q.get('os') || 'android', sp = Q.get('sp'), es = (Q.get('e') || '').split('.');
       const mine = (a) => { const t = a.to; return !t || admin || ((!t.sp || t.sp === sp) && (!t.e || es.includes(t.e)) && (!t.os || t.os === os) && (!t.lt || (vc > 0 && vc < t.lt))); }; // الإعلان الموجّه لا يصل إلى إصدار قديم لا يخبرنا بالاختصاص
@@ -258,9 +288,9 @@ export default {
 
     if (a === 'check') return json({ ok: true });
     if (a === 'state' && m === 'GET') {
-      const [c, rel, cand, hist, ann, fixes, devices, crashes, dls, qoff, reports, links, pages, pk, msgs, C, qs, poll, polls] = await Promise.all([config(env), rel_(env), get(env, 'candidate', {}), get(env, 'history', []), get(env, 'ann', []), get(env, 'fixes', {}), listAll(env, 'dev:'), listAll(env, 'crash:'), listAll(env, 'dl:'), get(env, 'qoff', {}), listAll(env, 'qr:'), listAll(env, 'ln:'), listAll(env, 'pg:'), peek(env), listAll(env, 'ms:'), rows(env, "SELECT CASE WHEN d>=? THEN d ELSE 'old' END dd,k,SUM(n) n FROM cnt WHERE length(d)=10 AND k NOT LIKE 'cap.%' GROUP BY dd,k", today(60)), rows(env, 'SELECT k,SUM(n) n FROM cnt WHERE length(d)=7 AND d>=? GROUP BY k', today(90).slice(0, 7)), get(env, 'poll', null), get(env, 'polls', [])]), [notes, plan] = await Promise.all([get(env, 'notes', []), get(env, 'plan', {})]);
+      const [c, rel, cand, hist, ann, fixes, devices, crashes, dls, qoff, reports, links, pages, pk, msgs, C, qs, poll, polls] = await Promise.all([config(env), rel_(env), get(env, 'candidate', {}), get(env, 'history', []), get(env, 'ann', []), get(env, 'fixes', {}), listAll(env, 'dev:'), listAll(env, 'crash:'), listAll(env, 'dl:'), get(env, 'qoff', {}), listAll(env, 'qr:'), listAll(env, 'ln:'), listAll(env, 'pg:'), peek(env), listAll(env, 'ms:'), rows(env, "SELECT CASE WHEN d>=? THEN d ELSE 'old' END dd,k,SUM(n) n FROM cnt WHERE length(d)=10 AND k NOT LIKE 'cap.%' GROUP BY dd,k", today(60)), rows(env, 'SELECT k,SUM(n) n FROM cnt WHERE length(d)=7 AND d>=? GROUP BY k', today(90).slice(0, 7)), get(env, 'poll', null), get(env, 'polls', [])]), [notes, plan, rev, rvs, rns] = await Promise.all([get(env, 'notes', []), get(env, 'plan', {}), get(env, 'rev', {}), vals(env, 'rv:'), vals(env, 'rn:')]);
       C.forEach((x) => { x.d = x.dd; });
-      return json({ notes, plan, config: c, release: rel, candidate: cand, history: hist.filter((h) => h.code >= SINCE), ann, fixes, devices, crashes, downloads: family('dl', dls, C), qoff, reports, links: family('ln', links, C), pages: family('pg', pages, C), days: C.filter((x) => /^(new|act|src\.|srd\.|cv\.|cd\.)/.test(x.k)).map(({ d, k, n }) => ({ d, k, n })), qs, msgs, poll: poll && poll.id ? poll : null, polls, src: SRC, peek: pk, labels: LABELS, origin: HOME, repo: REPO });
+      return json({ notes, plan, rev, rvs, rns, config: c, release: rel, candidate: cand, history: hist.filter((h) => h.code >= SINCE), ann, fixes, devices, crashes, downloads: family('dl', dls, C), qoff, reports, links: family('ln', links, C), pages: family('pg', pages, C), days: C.filter((x) => /^(new|act|src\.|srd\.|cv\.|cd\.)/.test(x.k)).map(({ d, k, n }) => ({ d, k, n })), qs, msgs, poll: poll && poll.id ? poll : null, polls, src: SRC, peek: pk, labels: LABELS, origin: HOME, repo: REPO });
     }
     if (a === 'crash' && m === 'GET') { const k = url.searchParams.get('key') || ''; return k.startsWith('crash:') ? json({ trace: await env.KV.get(k) }) : json({ error: 'bad key' }, 400); }
     const b = m === 'POST' ? await body(req, 60000) : null; if (!b) return json({ error: 'طلب غير صالح' }, 400);
@@ -278,6 +308,12 @@ export default {
       const same = cur.code === r.code, own = clip(b.notes, 2000), P = await get(env, 'plan', {}), day = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // التاريخ الحقيقي بتوقيت دمشق
       if (cur.pct && r.code < cur.code && P[cur.code]) P[cur.code] = { ...P[cur.code], ok: 0 }; if (!(P[r.code] || {}).ok) P[r.code] = { d: day, ok: 1 }; await put(env, 'plan', P);
       await put(env, 'release', { ...r, notes: own || (same && cur.notes) || r.notes || 'تحسينات في الأداء والاستقرار.', ...(own ? { own: 1, base: same ? cur.base || (prev && prev.code) || 0 : (prev && prev.code) || 0 } : same && cur.own ? { own: 1, base: cur.base } : {}), ...(pct < 100 ? { pct, prev: { code: prev.code, name: prev.name, notes: prev.notes } } : {}) }); return json({ ok: true, pct });
+    }
+    if (a === 'rev') { // روابط المراجعة وملاحظاتها
+      if (['link', 'new', 'off'].includes(b.op)) { if (!SECT.includes(b.e)) return json({ error: 'قسم غير معروف' }, 400); const R = await get(env, 'rev', {}); if (b.op === 'off') delete R[b.e]; else if (b.op === 'new' || !R[b.e]) R[b.e] = { k: code(), t: Date.now() }; await put(env, 'rev', R); return json({ ok: true, rev: R }); }
+      const k = String(b.key || ''); if (b.op === 'note' && /^rn:[\w-]{8,40}:\w+$/.test(k)) { const x = await get(env, k, null); if (!x) return json({ error: 'الملاحظة محذوفة' }, 404); if ([0, 1, 2].includes(b.s)) x.s = b.s; if (b.r !== undefined) x.r = clip(b.r, 600).trim(); await put(env, k, x); return json({ ok: true }); }
+      if (b.op === 'del' && /^rv:[\w-]{8,40}$/.test(k)) { for (const x of await vals(env, 'rn:' + k.slice(3) + ':')) await env.KV.delete(x.key); await env.KV.delete(k); return json({ ok: true }); }
+      return json({ error: 'طلب غير صالح' }, 400);
     }
     if (a === 'plan') { // موعد نشر إصدار أو فتح قسم. لا ينشر شيئاً وحده
       const k = String(b.k || ''), d = String(b.d || ''); if (!/^(\d{1,4}|eng_(cv|el|og|cr))$/.test(k) || (d && !(/^20\d\d-\d\d-\d\d$/.test(d) && Date.parse(d)))) return json({ error: 'تاريخ غير صالح' }, 400);

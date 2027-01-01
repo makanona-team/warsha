@@ -1,0 +1,32 @@
+# رابط المراجعة من طرفيه: المدعو في المتصفح، واللوحة عند المطوّر. python3 tests/review.py <مجلد الصور>
+import sys
+t=open('tests/panel.py').read(); exec(t[:t.index("errs=[]")].replace('8788','8796').replace("vc:27,vn:'2.3'","vc:47,vn:'3.9.7'"))
+errs=[]; post=lambda p,x,h={'content-type':'application/json'}:json.loads(srv_h(p,x,h))
+def srv_h(p,x,h):
+    try: return U.urlopen(U.Request(B+p,data=json.dumps(x).encode(),headers=h)).read().decode()
+    except U.HTTPError as e: return e.read().decode()
+api('/admin/api/build',{'code':46,'name':'3.9.6','notes':'x'}); api('/admin/api/publish',{'code':46}); api('/admin/api/build',{'code':47,'name':'3.9.7','notes':'x'})
+import atexit; atexit.register(s.terminate)
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); M=dict(viewport={'width':360,'height':740},is_mobile=True,has_touch=True)
+    a=b.new_context(**M); a.expose_function('srv',srv); a.add_init_script(MOCK.replace("isAdmin:()=>true,","isAdmin:()=>true,copy:s=>{window.cp=s},share:s=>{window.sh=s},")); g=a.new_page(); g.on('pageerror',lambda e:errs.append('لوحة '+str(e))); g.goto('file:///home/claude/warsha/app/src/main/assets/www/index.html#admin'); g.wait_for_timeout(1500)
+    g.click('[data-tb=rev]'); g.click('[data-rl=og]'); g.wait_for_selector('[data-rs=og]'); g.click('[data-rs=og]'); inv=g.evaluate('sh'); assert 'نفط' in inv and '/r/' in inv and 'undefined' not in inv; g.click('[data-rc=og]'); url=g.evaluate('cp'); g.wait_for_timeout(2500); g.screenshot(path=f'{out}/rev-links.png'); g.click('[data-rl=all]'); g.wait_for_selector('[data-rs=all]')
+    path=url.split('/r/')[1]; U1=B+'/r/'+path
+    # الناس: الأقسام مقفلة، وروبوت المعاينة يرى العنوان، ورمز خاطئ يُرفض
+    pub=api('/config',h={}); assert pub['switches']['eng_og'] is False and pub['latestVersion']==46; bot=U.urlopen(U.Request(U1,headers={'user-agent':'WhatsApp/2'})).read().decode(); assert 'دعوة لمراجعة قسم النفط' in bot and 'REV' not in bot
+    try: U.urlopen(B+'/r/AAAAAAAAAAAA/'); assert 0
+    except U.HTTPError as e: assert e.code==410
+    c=b.new_context(**M); v=c.new_page(); v.on('pageerror',lambda e:errs.append('مراجع '+str(e))); bad=[]; v.on('response',lambda r:r.status>=400 and bad.append(r.url)); v.goto(B+'/app/'); v.wait_for_timeout(1500); v.evaluate("localStorage.setItem('keep','1')")
+    v.wait_for_timeout(1500); D0=len(api('/admin/api/state')['devices']) # زيارة التطبيق العادي وحدها تُحسب
+    v.goto(U1); v.wait_for_selector('#rvj'); v.wait_for_timeout(1200); v.screenshot(path=f'{out}/rev-join.png'); assert v.evaluate('Eng.id')=='og' and v.evaluate("localStorage.getItem('keep')") is None
+    v.click('#rvj .rvb'); assert v.is_visible('#rvj'); v.fill('#jn','أحمد <b>'); v.select_option('#js','غير ذلك'); assert v.is_visible('#jo'); v.select_option('#js','مهندس نفط وغاز'); assert not v.is_visible('#jo'); v.select_option('#jy','2'); v.click('#rvj .rvb'); v.wait_for_selector('#rvj',state='detached'); v.wait_for_timeout(400); v.screenshot(path=f'{out}/rev-home.png')
+    v.evaluate("location.hash='l-1b'"); v.wait_for_timeout(900); assert v.evaluate("[...document.querySelectorAll('#view img')].every(i=>!i.complete||i.naturalWidth>0)"); v.screenshot(path=f'{out}/rev-lesson.png'); v.click('#rvn'); v.click('#rvgo'); assert v.is_visible('#rvd'); v.click('#rvty [data-v="1"]'); v.fill('#rvtx','ترتيب الصمامات ناقص <script>'); v.wait_for_timeout(200); v.screenshot(path=f'{out}/rev-note.png'); v.click('#rvgo'); v.wait_for_selector('#rvd',state='detached')
+    for h in ('t-api','quiz','scene','sm-rodsim','home'): v.evaluate(f"location.hash='{h}'"); v.wait_for_timeout(900); assert v.evaluate('document.documentElement.scrollWidth')<=360,h; v.screenshot(path=f'{out}/rev-{h}.png')
+    v.evaluate("location.hash='eng'"); v.wait_for_timeout(500); assert v.locator('[data-eg]').count()==5; v.click('[data-eg=el]'); v.wait_for_timeout(2000); assert v.evaluate('Eng.id')=='el' and not v.locator('#rvj').count(); v.click('#rvn'); v.fill('#rvtx','ملاحظة على الكهرباء'); v.click('#rvgo'); v.wait_for_selector('#rvd',state='detached'); v.click('#rvt button'); v.click('#rvst [data-v="3"]'); v.click('#rvrd [data-v="1"]'); v.wait_for_timeout(200); v.screenshot(path=f'{out}/rev-done.png'); v.click('#rvgo'); v.wait_for_selector('#rvd',state='detached')
+    S=api('/admin/api/state'); assert len(S['rns'])==2 and S['rvs'][0]['done']['st']==4 and S['rvs'][0]['seen']['og']>=2 and len(S['devices'])==D0 and {x['e'] for x in S['rns']}=={'og','el'},S['rvs']; assert api('/config')['adm']['rv']==2
+    g.click('[data-a=load]'); g.wait_for_selector('#rvo .err'); g.wait_for_timeout(300); assert '(2)' in g.inner_text('[data-tb=rev]') and 'رأس البئر' in g.inner_text('#rvo'); g.evaluate("document.getElementById('rvo').scrollIntoView()"); g.wait_for_timeout(2500); g.screenshot(path=f'{out}/rev-notes.png'); g.click('[data-a=rcopy]'); assert 'أحمد' in g.evaluate('cp')
+    e=g.locator('#rvo .err',has_text='الصمامات'); e.locator('[data-rr]').click(); g.fill('#rrt','شكراً، سنصلحها'); g.click('#dlg .go'); g.wait_for_selector('#rvo .v.info'); g.locator('#rvo .err',has_text='الصمامات').locator('[data-rx="1"]').click(); g.wait_for_function("document.querySelectorAll('#rvo .err').length==1"); g.click('#rvp summary'); g.evaluate("document.getElementById('rvp').scrollIntoView()"); g.wait_for_timeout(200); g.screenshot(path=f'{out}/rev-people.png')
+    v.reload(); v.wait_for_timeout(1500); assert v.is_visible('#rvn i'); v.click('#rvn'); v.click('#rvmy'); x=v.inner_text('#rvd'); assert 'سنذكّرك' not in v.inner_text('body'); assert 'سنصلحها' in x and 'أُصلحت' in x; v.screenshot(path=f'{out}/rev-mine.png'); v.click('[data-x]'); assert not v.is_visible('#rvn i')
+    g.evaluate("document.getElementById('rvl').scrollIntoView()"); g.click('[data-ro=og]'); g.click('#dlg .red'); g.wait_for_selector('[data-rl=og]'); v.click('#rvn'); v.fill('#rvtx','بعد الإيقاف'); v.click('#rvgo'); v.wait_for_selector('#rvg'); v.goto(B+'/app/'); v.wait_for_timeout(800); assert v.evaluate("localStorage.getItem('keep')")=='1' and v.locator('#rvt').count()==0 and v.evaluate('Eng.id')=='me'
+    g.click('[data-rd]') if g.is_visible('[data-rd]') else (g.click('#rvp summary'),g.click('[data-rd]')); g.click('#dlg .red'); g.wait_for_function("!document.querySelector('#rvp details')"); assert not api('/admin/api/state')['rns']; b.close()
+s.terminate(); bad=[x for x in bad if '/rv' not in x]; print('طلبات فاشلة:',bad[:5]); print('أخطاء:',errs); sys.exit(bool(errs or bad))

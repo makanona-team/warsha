@@ -7,13 +7,13 @@ const walk = (d, p = '') => fs.readdirSync(path.join(d, p), { withFileTypes: tru
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(path.join(PUB, 'l'), { recursive: true });
 const build = (dir) => {
   const { c, n } = meta(dir), src = path.join(dir, WWW), F = {}; walk(src).filter((f) => f !== 'index.html').forEach((f) => { F[f] = fs.readFileSync(path.join(src, f)); });
-  for (const f of ['shim.js', 'shim.css']) F[f] = fs.readFileSync(path.join(WEB, f === 'shim.js' && c < 35 ? 'shim-34.js' : f)); // النسخ المنشورة قبل 3.4 تبقى كما هي بالضبط فلا يتغير شيء عند الناس
+  for (const f of ['shim.js', 'shim.css']) F[f] = fs.readFileSync(path.join(WEB, f === 'shim.js' && c < 47 ? (c < 35 ? 'shim-34.js' : 'shim-46.js') : f)); if (c > 46) F['review.js'] = fs.readFileSync(path.join(WEB, 'review.js')); // النسخ المنشورة قبل 3.4 تبقى كما هي بالضبط فلا يتغير شيء عند الناس
   const html = fs.readFileSync(path.join(src, 'index.html'), 'utf8'), b = `${c}-${sha(Object.keys(F).sort().map((k) => k + sha(F[k])).join() + html).slice(0, 8)}`;
   const shell = html.replace('width=device-width,initial-scale=1', 'width=device-width,initial-scale=1,viewport-fit=cover').replace(/(src|href)="([\w-]+\.(?:js|css))"/g, `$1="/a/${b}/$2"`)
     .replace('</title>', `</title><meta name="robots" content="noindex"><link rel="manifest" href="/app/m.json"><link rel="apple-touch-icon" href="/m/i180.png"><link rel="icon" href="/icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ورشة المهندس"><script>window.WEB=${JSON.stringify({ c, n, b })}</script><script src="/a/${b}/shim.js"></script>`)
     .replace('</head>', `<link rel="stylesheet" href="/a/${b}/shim.css"></head>`);
   if (!shell.includes('shim.js') || !shell.includes('shim.css') || !shell.includes('viewport-fit') || /(src|href)="[\w-]+\.(js|css)"/.test(shell)) throw Error('index.html تغيّر شكله، راجع web.js'); F['shell.txt'] = Buffer.from(shell);
-  const d = path.join(OUT, b), map = {}; for (const f in F) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), F[f]); map[f] = sha(F[f]); } fs.writeFileSync(path.join(d, 'files.json'), JSON.stringify(map)); return { c, n, b };
+  const d = path.join(OUT, b), map = {}; for (const f in F) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), F[f]); if (f !== 'review.js') map[f] = sha(F[f]); } fs.writeFileSync(path.join(d, 'files.json'), JSON.stringify(map)); return { c, n, b };
 };
 const list = [build(ROOT)], tags = []; try { tags.push(...git('tag', '-l', 'v*').split('\n').filter((t) => /^v[\d.]+$/.test(t))); } catch (e) { /* بلا سجل */ }
 const cand = []; for (const t of tags) try { const c = +git('show', `${t}:app/build.gradle`).match(/versionCode (\d+)/)[1]; if (c >= MIN) cand.push({ t, c }); } catch (e) { /* وسم قديم */ }

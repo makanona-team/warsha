@@ -2,7 +2,7 @@
    يُضاف عند نشر السيرفر فقط، ولا يدخل ملف APK. window.WEB = {c رقم البناء، n الاسم، b المجلد} */
 (function () {
 'use strict';
-const W = window.WEB, UA = navigator.userAgent, PAD = /Macintosh/.test(UA) && navigator.maxTouchPoints > 1, IOS = /iPhone|iPad|iPod/.test(UA) || PAD, HOUR = 36e5;
+const W = window.WEB, RV = window.REV, /* دعوة مراجعة: review.js */ UA = navigator.userAgent, PAD = /Macintosh/.test(UA) && navigator.maxTouchPoints > 1, IOS = /iPhone|iPad|iPod/.test(UA) || PAD, HOUR = 36e5;
 const get = (k, d) => { try { const v = localStorage.getItem('w_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set = (k, v) => { try { localStorage.setItem('w_' + k, JSON.stringify(v)); } catch (e) {} };
 const mine = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }; // ما يحفظه التطبيق نفسه
 const T = new URLSearchParams(location.search).get('t'); if (T) set('t', T); const tok = () => { const t = get('t', ''); return t ? '?t=' + encodeURIComponent(t) : ''; };
@@ -12,7 +12,7 @@ const rnd = () => [...crypto.getRandomValues(new Uint8Array(16))].map(x => (x % 
 const ver = IOS ? 'iOS ' + ((UA.match(/OS (\d+)[_.](\d+)/) || UA.match(/Version\/(\d+)\.(\d+)/) || []).slice(1, 3).join('.') || '?') : /Android/.test(UA) ? 'Web' : 'PC', kind = IOS ? (/iPad/.test(UA) || PAD ? 'iPad' : 'iPhone') : /Android/.test(UA) ? 'Browser' : 'Computer';
 const cfg = () => { const c = get('cfg', {}), w = c.web; c.latestVersion = w ? w.c : 0; c.latestName = w ? w.n : ''; c.minVersion = Math.min(c.minVersion || 0, w ? w.c : 0); return c; };
 const some = () => Object.fromEntries(Object.entries(get('qa', {})).slice(0, 40)), dev = () => ({ id: get('id'), vc: W.c, vn: W.n, model: IOS ? 'Apple ' + kind : 'Web ' + kind, android: ver, first: get('first'), open, name: get('who', ''), tel: get('tel', ''), use: mine('use', {}) }), open = Date.now();
-const tell = async c => { // إحصائيات وأعطال، بنفس قواعد التطبيق
+const tell = async c => { if (RV) return; // إحصائيات وأعطال، بنفس قواعد التطبيق
   if ((c.switches || {}).telemetry === false || !get('tele', true)) return; const l = get('ping', 0), n = Date.now();
   if (n - l > 72 * HOUR || (open > l && n - l > 6 * HOUR) || get('pvc') !== W.c) { const qa = some(); await api('/ping', { ...dev(), qa }); set('ping', n); set('pvc', W.c); const o = get('qa', {}); for (const k in qa) { o[k] -= qa[k]; if (!(o[k] > 0)) delete o[k]; } set('qa', o); }
   const x = get('crash', ''); if (x) { const r = JSON.parse(await api('/crash', { ...dev(), trace: x })); set('crash', ''); if (r.msg) send('fixmsg', r.msg); }
@@ -27,8 +27,8 @@ const fill = (b, prog) => (busy = busy || (async () => {
 })().finally(() => { busy = null; }));
 const have = async () => { try { const r = await (await caches.open('warsha')).match('/x/ready'); return r ? (await r.json()).b : ''; } catch (e) { return ''; } };
 const refresh = async force => {
-  let ok = 0; if (force || Date.now() - get('at', 0) > 10 * 6e4) try { const r = await fetch(`/config${tok() || '?'}&os=${IOS ? 'ios' : 'web'}&vc=${W.c}&sp=${encodeURIComponent(get('sp', ''))}&e=${encodeURIComponent(get('es', ''))}`, { headers: { 'x-dev': get('id'), ...(get('ms') ? { 'x-ms': '1' } : {}) } }); if (!r.ok) throw 0; const c = await r.json(); set('cfg', c); set('at', Date.now()); ok = 1; tell(c).catch(() => {}); } catch (e) {} else ok = 2;
-  send('cfgAt', String(get('at', 0))); if (ok) send('config', JSON.stringify(cfg())); if (force) send('checked', ok ? 'ok' : ''); const w = cfg().web; if (can && ok === 1 && w && w.c === W.c && w.b !== W.b && (await have()) === W.b) fill(w.b).catch(() => {}); // إصلاح للإصدار نفسه يصل بهدوء عند الفتح التالي
+  let ok = 0; if (force || Date.now() - get('at', 0) > 10 * 6e4) try { const r = await fetch(`/config${RV ? '?rv=' + RV.k : tok() || '?'}&os=${IOS ? 'ios' : 'web'}&vc=${W.c}&sp=${encodeURIComponent(get('sp', ''))}&e=${encodeURIComponent(get('es', ''))}`, { headers: { 'x-dev': get('id'), ...(get('ms') ? { 'x-ms': '1' } : {}) } }); if (!r.ok) throw 0; const c = await r.json(); if (RV && c.gone) { RV.gone(); return; } set('cfg', c); set('at', Date.now()); ok = 1; tell(c).catch(() => {}); } catch (e) {} else ok = 2;
+  send('cfgAt', String(get('at', 0))); if (ok) send('config', JSON.stringify(cfg())); if (force) send('checked', ok ? 'ok' : ''); const w = cfg().web; if (!RV && can && ok === 1 && w && w.c === W.c && w.b !== W.b && (await have()) === W.b) fill(w.b).catch(() => {}); // إصلاح للإصدار نفسه يصل بهدوء عند الفتح التالي
 };
 const LG = (navigator.language || '').slice(0, 3).split('-')[0].toLowerCase();
 const late = (f, t) => p => { try { p.then(x => send(t, f(x)), () => send(t, '')); } catch (e) { send(t, ''); } }, mq = matchMedia('(prefers-color-scheme:dark)');
@@ -48,6 +48,7 @@ window.Native = {
   backup: d => late(t => { const c = JSON.parse(t).code; set('bk', c); return c; }, 'backup')(api('/backup', { code: get('bk', ''), data: JSON.parse(d) })), restore: c => late(t => { set('bk', c); return JSON.stringify(JSON.parse(t).data); }, 'restore')(api('/restore', { code: c })),
   rank: j => late(t => t, 'rank')(api('/rank', JSON.parse(j))), report: j => late(() => 'ok', 'report')(api('/qr', { ...JSON.parse(j), vn: W.n })),
 };
+if (RV) { const no = () => {}; Object.assign(window.Native, { stat: no, statn: no, who: no, tel: no, telemetry: no, update: no, forget: no, rank: () => send('rank', ''), report: () => send('report', ''), backup: () => send('backup', ''), restore: () => send('restore', '') }); delete window.Native.msg; }
 if (mq.addEventListener) mq.addEventListener('change', () => send('night', mq.matches ? '1' : '0')); addEventListener('online', () => refresh(false)); document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(false); });
 if (location.hash === '#remind') location.hash = 'home'; addEventListener('hashchange', () => { if (/^#(remind|admin)$/.test(location.hash)) location.replace('#home'); }, true);
 /* بطاقة التثبيت وحالة العمل بلا إنترنت، أعلى الرئيسية */
@@ -55,6 +56,7 @@ const box = (h, cls) => { let d = document.getElementById('wbx'); if (!h) { if (
 const SH = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
 const hint = () => { if (alone || !IOS || get('hid', 0)) return box(''); box(`<b>ثبّته على شاشتك الرئيسية</b><p>اضغط زر المشاركة ${SH} في سفاري، ثم «إضافة إلى الشاشة الرئيسية». بعدها افتحه من أيقونته، وابدأ العمل هناك.</p><p><button id="wh">فهمت</button></p>`); document.getElementById('wh').onclick = () => { set('hid', 1); box(''); }; };
 addEventListener('load', async () => {
+  if (RV) return;
   if (!can) { hint(); return; } try { await navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' }); } catch (e) { hint(); return; } if (await have()) { hint(); return; }
   if (IOS && !alone) { hint(); return; } // في سفاري لا ننزّل شيئاً: للأيقونة ذاكرتها الخاصة
   const go = async () => { try { await fill(W.b, p => box(`<p>يُحفظ التطبيق ليعمل بلا إنترنت: <b>${p}%</b>. أبقِه مفتوحاً.</p><progress max="100" value="${p}"></progress>`)); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); box('<p>صار التطبيق يعمل بلا إنترنت.</p>', 'ok'); setTimeout(() => box(''), 6000); } catch (e) { box('<p>لم يكتمل الحفظ. التطبيق يعمل الآن، لكنه يحتاج الإنترنت حتى يكتمل.</p><p><button id="wg">أكمل الحفظ</button></p>', 'warn'); document.getElementById('wg').onclick = go; } }; go();

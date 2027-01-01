@@ -290,6 +290,9 @@ final class Remote {
                 if (!day.equals(Store.get("admDay", ""))) { Store.set("admDay", day); post(c, 97, "ملخص أمس", "جديد: " + d.optInt("new") + "، نشط: " + d.optInt("act") + "، زيارات: " + d.optInt("vis") + "، تنزيلات: " + d.optInt("dl") + (m > 0 ? "، رسائل تنتظرك: " + m : "") + (d.optInt("crash") > 0 ? "، أعطال: " + d.optInt("crash") : ""), "admin"); }
                 else if (m > mw) post(c, 96, "رسالة جديدة من مستخدم", m == 1 ? "رسالة واحدة تنتظر ردك." : "رسائل تنتظر ردك: " + m, "admin");
                 if (m != mw) Store.num("admMsg", m);
+                int v = d.optInt("rv"), vw = (int) Store.num("admRv"); // ملاحظات رابط المراجعة
+                if (v > vw) post(c, 95, "ملاحظة مراجعة جديدة", v == 1 ? "ملاحظة واحدة لم تقرأها بعد." : "ملاحظات لم تُراجع: " + v, "admin");
+                if (v != vw) Store.num("admRv", v);
             }
             Store.set("notified", done.length() > 4000 ? "|" + done.substring(done.length() - 3000) : done);
         } catch (Exception ignored) { }
