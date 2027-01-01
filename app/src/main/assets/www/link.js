@@ -1,0 +1,27 @@
+// «مرتبط بهذا» تحت الدرس والأداة والمحاكاة والتشخيص، وصفحة «ابدأ من المهمة» #go. البيانات في linkdata.js
+window.Link = (() => {
+'use strict';
+const X = LinkX, U = () => App.ui, esc = s => U().esc(s), T = { fk: ['🔧', 'فكّ وركّب'], sm: ['🎛️', 'محاكاة'], gm: ['🕵️', 'لعبة العطل'], wr: ['🧩', 'تمرين'], l: ['🎓', 'درس'], t: ['🧮', 'أداة'], fx: ['🩺', 'تشخيص'], fm: ['✅', 'نموذج'] };
+const info = r => { // الاسم والرمز إن كانت الصفحة موجودة ومفتوحة، وإلا null
+  const u = U(), k = r.split('-')[0], id = r.slice(k.length + 1), f = (L, i = 'i', n = 'n') => { const x = (L || []).find(y => y.id === id); return x ? [x[i], x[n]] : null; };
+  const a = k === 'fk' ? window.Strip && Strip.has() && f(Strip.list()) : k === 'sm' ? window.SimLab && SimLab.has() && f(SimLab.list()) : k === 'gm' ? window.Game && Game.has() && f(Game.list()) : r === 'wr' ? window.Wire && Wire.has() && ['🧩', 'تمرين التوصيل'] : k === 'l' ? ((x => x && ['🎓', x.t])(Road.byId(id))) : k === 't' ? ((x => x && u.on('tool_' + id) && ['🧮', x.name])(u.byId(id))) : k === 'fx' ? u.on('diag') && f(Diag.list) : k === 'fm' ? u.on('forms') && f(Forms.list) : null;
+  return a ? { r, h: k === 'fm' ? 'forms' : r, k, i: T[k][0], n: a[1], t: k === 'fk' && Eng.id === 'cv' ? 'ابنِ' : T[k][1] } : null;
+};
+const row = x => `<a class="li" href="#${x.h}" data-lk="${x.r}"><span class="e">${x.i}</span><div><b>${esc(x.n)}</b><span class="s">${x.t}</span></div></a>`;
+const here = () => { const h = location.hash.slice(1), k = h.split('-')[0]; return ['l', 't', 'sm', 'fx', 'wr'].includes(k) ? (k === 'wr' ? 'wr' : h) : null; };
+const attach = () => { const v = document.getElementById('view'), r = here(); if (!v || !U().on('links')) return; if (/^#?(home)?$/.test(location.hash)) from = null; if (want && location.hash === '#forms') { const b = v.querySelector(`[data-new="${want}"]`); want = null; if (b) { b.classList.add('nx'); setTimeout(() => b.scrollIntoView({ block: 'center' }), 60); } } const old = v.querySelector(':scope > .lkx'); if (!r) { if (old) old.remove(); return; } if (old && old === v.lastElementChild && old.dataset.r === r) return; if (old) old.remove(); const L = X.of(Eng.id, r, 9).map(info).filter(Boolean).slice(0, 5); if (L.length) v.insertAdjacentHTML('beforeend', `<details class="c lkx" data-r="${r}" ${/^(l|sm)-/.test(r) ? 'open' : ''}><summary>🔗 مرتبط بهذا <small>${L.length}</small></summary>${L.map(row).join('')}</details>`); };
+let q = 0, want = null, from = null; const watch = () => { const v = document.getElementById('view'); if (!v) return; new MutationObserver(() => { if (q) return; q = 1; requestAnimationFrame(() => { q = 0; attach(); }); }).observe(v, { childList: true }); attach(); v.addEventListener('click', e => { const a = e.target.closest('[data-lk],[data-gs]'); if (!a) return; const r = a.dataset.lk || a.dataset.gs; if (a.dataset.lk) U().use('link_go'); want = r.startsWith('fm-') ? r.slice(3) : null; }); };
+if (document.readyState === 'complete') watch(); else addEventListener('load', watch);
+/* ---------- ابدأ من المهمة ---------- */
+const paths = () => (X.P[Eng.id] || []).map(p => ({ id: p[0], i: p[1], n: p[2], d: p[3], s: p[4].map(([r, t]) => ({ t, x: info(r) })).filter(s => s.x) })).filter(p => p.s.length > 2), mem = () => U().store.get('go', {}), key = id => Eng.id + '.' + id, has = () => U().on('links') && paths().length > 0;
+const page = id => {
+  const u = U(), L = paths(), M = mem(); if (!has()) { location.replace('#home'); return; } const p = L.find(x => x.id === id);
+  if (!p) { u.view.innerHTML = u.head('🧭 ابدأ من المهمة', '#home') + `<p class="s">ما العمل الذي أمامك اليوم؟ لكل عمل طريق قصير مرتب.</p><div class="c">${L.map(x => { const n = (M[key(x.id)] || []).length; return `<a class="li" href="#go-${x.id}"><span class="e">${x.i}</span><div><b>${x.n}</b><span class="s">${x.d}، ${u.n1(x.s.length, 'خطوة', 'خطوتان', 'خطوات')}${n ? `. أنجزت ${n}` : ''}</span></div></a>`; }).join('')}</div>`; return; }
+  const D = M[key(id)] || [], nx = p.s.find(s => !D.includes(s.x.r)); u.use('go_open'); u.view.innerHTML = u.head(`${p.i} ${p.n}`, '#go') + `<div class="c gop">${p.s.map((s, i) => { const ok = D.includes(s.x.r); return `<a class="li${s === nx ? ' nx' : ''}" href="#${s.x.h}" data-gs="${s.x.r}"><span class="e">${ok ? '✅' : i + 1}</span><div><b>${s.t}</b><span class="s">${s.x.t}: ${esc(s.x.n)}</span></div></a>`; }).join('')}</div>${nx ? `<a class="go" href="#${nx.x.h}" data-gs="${nx.x.r}">${D.length ? 'تابع' : 'ابدأ'}: ${nx.t}</a>` : '<p class="v ok">✅ أنجزت كل الخطوات.</p>'}${D.length ? '<button class="b w" data-gx="1">من البداية</button>' : ''}`;
+  u.view.onclick = e => { const a = e.target.closest('[data-gs]'); if (a) { const m = mem(), d = m[key(id)] || []; if (!d.includes(a.dataset.gs)) { m[key(id)] = [...d, a.dataset.gs]; u.store.set('go', m); if (m[key(id)].length === p.s.length) u.use('go_done'); } from = id; } else if (e.target.closest('[data-gx]')) { const m = mem(); delete m[key(id)]; u.store.set('go', m); page(id); } };
+};
+// زر الرجوع من خطوة يعيد إلى المهمة
+const back = h => { if (from && paths().some(p => p.id === from && p.s.some(s => s.x.h === h))) { const f = from; from = null; return 'go-' + f; } return null; };
+const card = () => (has() ? `<a href="#go" class="wrc gok"><span>🧭</span><b>ابدأ من المهمة</b><small>${paths().slice(0, 3).map(p => p.n).join('، ')}…</small></a>` : '');
+return { page, has, card, back, info, paths, attach };
+})();

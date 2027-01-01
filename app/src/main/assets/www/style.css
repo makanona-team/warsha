@@ -385,3 +385,15 @@ html.lite .v3{box-shadow:none}
 .sm1 small{font-weight:400;color:var(--mut)}
 .sm1 input[type=range]{grid-column:1/-1;height:34px;margin:0;direction:ltr}
 .sm1.off{opacity:.6}
+
+/* الربط ولعبة العطل والمس القطعة */
+.lkx summary small{color:var(--mut);font-weight:400}
+.gop .li.nx,.li.nx[data-new]{outline:2px solid var(--or);border-radius:12px}
+.gck{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;align-items:center;width:100%;min-height:48px;padding:10px 12px;margin:6px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;text-align:start}
+.gck.on{display:block}
+.gck.on span{display:block;margin-top:4px}
+.gck small{color:var(--mut)}
+.gst{font-size:1.5rem;color:var(--or);margin:6px 0}
+.gst b{color:var(--ink)}
+.chips.gsu{flex-wrap:wrap}
+.qp.tq{cursor:pointer;touch-action:manipulation}

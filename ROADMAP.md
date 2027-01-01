@@ -36,6 +36,7 @@
 - 3.5 (جاهز لهاتف المطوّر): دفعة الميكانيك الثانية: 5 آلات فك وتركيب (المجموع 11)، 3 نماذج محاكاة (المجموع 9)، 3 دروس مضخات. الملفات: stripgb stripcm striphy stripsp stripsb simme
 - 3.6 (جاهز لهاتف المطوّر): الكهرباء: 4 آلات، 5 محاكيات (simel.js)، «تمرين التوصيل» (wirelogic.js وwire.js، مفتاح wirelab)، 4 دروس (el/more3.js). اختبار: tests/parts.py el وtests/wire.test.js. يحتاج مراجعة كهربائي
 - 3.7 (جاهز لهاتف المطوّر): النفط: stripwh stripsr strippt strippc وsimog. المدني: «ابنِ» (D.make في strip.js وStripKit.make) stripft striphr stripst stripbw striprf وsimcv. اختبار اللمس: tests/parts.py og|cv. يحتاج مراجعة م. فراس للنفط وم. أيهم للمدني
+- 3.8 (جاهز لهاتف المطوّر): «لعبة العطل» (gamedata.js وgame.js)، «مرتبط بهذا» و«ابدأ من المهمة» (linkdata.js وlink.js)، «المس القطعة» في strip.js وplay.js. مفاتيح: game links taptest. اختبار: tests/link.test.js وtests/link.py me|el|og|cv
 
 قاعدة الواجهة: الخانات الأساسية قليلة، وكل تفصيل إضافي في «الوضع المتقدم».
 
