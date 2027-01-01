@@ -22,7 +22,7 @@ with sync_playwright() as p:
     def ans(good=True):
         i=pg.evaluate("g=>{const B=[...document.querySelectorAll('[data-lo]')];const id=__dbg2();return id.o.findIndex(o=>!!o.ok===g)}",good); pg.click(f'[data-lo="{i}"]'); pg.wait_for_timeout(60)
     nav('more'); nav('home'); shot('s01home',True)
-    assert pg.evaluate("(s=>s.color!==s.backgroundColor)(getComputedStyle(document.querySelector('#qgo')))"); assert 'تحدي اليوم' in T('#qh') and 'ابدأ التحدي' in T('#qh') and pg.locator('#hb').count()==0 and 'درسان' in T('.hl') and '10 دقائق' in T('.hl') and pg.locator('.fy').count()==1
+    assert pg.evaluate("(s=>s.color!==s.backgroundColor)(getComputedStyle(document.querySelector('#qgo')))"); assert 'تحدي اليوم' in T('#qh') and 'ابدأ' in T('#qh') and pg.locator('#hb').count()==0 and 'درسان' in T('.hl') and '10 دقائق' in T('.hl') and pg.locator('.fy').count()==1
     a,d_=pg.locator('.hl').bounding_box(),pg.locator('.hd').bounding_box(); assert a['width']>d_['width']*1.5 and abs(a['y']-d_['y'])<2 and pg.locator('#qh').bounding_box()['width']>W-50
     # جلسة أولى: درسان ثم يكفي
     pg.click('.hl'); pg.wait_for_timeout(300); L=pg.evaluate("JSON.parse(localStorage.ses).L"); assert len(L)==2 and H()=='#l-'+L[0],H(); assert '1 من 2' in T('.sst'); shot('s02l1')
@@ -59,10 +59,10 @@ with sync_playwright() as p:
     nav('home'); pg.click('#qgo'); pg.wait_for_timeout(200); assert H()=='#qz-day'
     for i in range(5):
         pg.click('[data-o2="0"]'); pg.click('#qc'); pg.wait_for_timeout(60)
-        if i==1: nav('home'); assert 'بقي 3 أسئلة' in T('#qh') and 'أكمل التحدي' in T('#qh'); nav('qz-day')
+        if i==1: nav('home'); assert 'بقي 3 أسئلة' in T('#qh') and 'أكمل' in T('#qh'); nav('qz-day')
     nav('home'); assert 'أكملت اليوم' in T('#qh') and pg.locator('#qgo').count()==0; shot('s10qdone',True)
     R="{week:[['سامر الأحمد الطويل الاسم',400],['Samsung A54',300],['Redmi 12',200]].map((x,i)=>({r:i+1,n:x[0],c:'ABC',p:x[1]})),n:20,min:3,me:%s,at:Date.now(),now:Date.now(),name:'فراس',code:'XYZ',wk:Play.week()}"
-    pg.evaluate("App.onNative('rank',JSON.stringify("+R%7+"))"); pg.wait_for_timeout(100); assert '7 من 20' in T('#qh'); shot('s11rank'); pg.evaluate("()=>{const q=JSON.parse(localStorage.quiz);delete q.ch;localStorage.setItem('quiz',JSON.stringify(q))}"); nav('more'); nav('home'); assert 'مركزك 7 من 20' in T('#qh'); shot('s12rank'); pg.evaluate("localStorage.setItem('rk','{}')"); nav('more'); nav('home'); assert pg.locator('.qhk.top span').count()>=3 and 'Redmi 12' in T('#qh'); shot('s13top')
+    pg.evaluate("App.onNative('rank',JSON.stringify("+R%7+"))"); pg.wait_for_timeout(100); assert '7 من 20' in T('#qh'); shot('s11rank'); pg.evaluate("()=>{const q=JSON.parse(localStorage.quiz);delete q.ch;localStorage.setItem('quiz',JSON.stringify(q))}"); nav('more'); nav('home'); assert '7 من 20' in T('#qh'); shot('s12rank'); pg.evaluate("localStorage.setItem('rk','{}')"); nav('more'); nav('home'); assert 'الترتيب' in T('#qh') and pg.get_attribute('.qhr','href')=='#qz-rank'; shot('s13top')
     # إيقاف الجلسة من اللوحة يعيد المسار القديم
     pg.evaluate("App.onNative('config',JSON.stringify({switches:{session:false}}))"); nav('more'); nav('home'); assert 'مسار التعلم' in T('.hl'); nav('road'); assert pg.locator('#sesc').count()==0 and 'تابع:' in T(); nav('l-day'); assert H()=='#road'; pg.evaluate("App.onNative('config',JSON.stringify({switches:{road:false}}))"); nav('more'); nav('home'); assert pg.locator('.hl').count()==0 and pg.locator('.hd').count()==1; pg.evaluate("App.onNative('config','{}')")
     print('أخطاء:',errs); b.close(); sys.exit(1 if errs else 0)

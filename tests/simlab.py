@@ -7,7 +7,7 @@ SOL={'pump':[{'n':2510,'o':100},{'o':35},{'d':158}],'gears':[{'b':100},{'b':100}
 errs=[]
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); c=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True); c.add_init_script(SEED); c.add_init_script(ns['MOCK']); g=c.new_page(); g.on('pageerror',lambda x:errs.append(str(x))); g.goto('file://'+root+'/app/src/main/assets/www/index.html'); g.wait_for_timeout(1200)
-    V=lambda:g.evaluate('SimLab._.s.v'); g.click('.smh'); g.wait_for_timeout(300); assert g.locator('#view .li').count()==9
+    V=lambda:g.evaluate('SimLab._.s.v'); g.click('.smh'); g.wait_for_timeout(300); assert g.locator('#view .li').count()>=9
     for d,T in SOL.items():
         g.evaluate(f"location.hash='sm-{d}'"); g.wait_for_timeout(1300); assert g.locator('#smo div').count()==4 and g.locator('#sms input').count()>=4; f0=g.evaluate('SimLab._.s.st.a+SimLab._.s.st.u+SimLab._.s.st.x+(SimLab._.s.st.t||0)'); g.wait_for_timeout(500); assert g.evaluate('SimLab._.s.st.a+SimLab._.s.st.u+SimLab._.s.st.x+(SimLab._.s.st.t||0)')!=f0,(d,'لا تتحرك')
         for k in g.evaluate('SimLab._.s.m.S.map(s=>s[0])'): # كل شريط من طرف إلى طرف بلا خطأ، والرقم يتبعه

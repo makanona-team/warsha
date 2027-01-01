@@ -11,7 +11,8 @@ with sync_playwright() as p:
     vis=lambda g:g.evaluate("[...document.querySelectorAll('#cts a')].filter(x=>x.offsetParent).length")
     for e in ('me','cv','el','og','cr'):
         g=page({'switches':ON},dark=e=='og',eng=e); n=g.locator('#cts a').count(); assert vis(g)==(4 if n>6 else n),(e,n); g.screenshot(path=f'{out}/cl-home-{e}.png')
-        if n>6: assert f'({n})' in g.inner_text('#cxb'); g.click('#cxb'); assert vis(g)==n and g.locator('#cxb').count()==0; g.evaluate("location.hash='more'"); g.wait_for_timeout(150); g.evaluate("location.hash='home'"); g.wait_for_timeout(250); assert vis(g)==n
+        if n>6: assert f'({n})' in g.inner_text('#cxb'); g.click('#cxb'); assert vis(g)==n and 'إخفاء' in g.inner_text('#cxb'); g.evaluate("location.hash='more'"); g.wait_for_timeout(150); g.evaluate("location.hash='home'"); g.wait_for_timeout(250); assert vis(g)==n; g.click('#cxb'); assert vis(g)==4 and f'({n})' in g.inner_text('#cxb'); g.click('#cxb'); g.reload(); g.wait_for_timeout(900); assert vis(g)==4
+        Y=[g.evaluate("s=>document.querySelector(s).getBoundingClientRect().top",q) for q in ('#q','#qh','.gok','#cts')]; assert Y==sorted(Y) and g.evaluate("document.querySelector('#cts').getBoundingClientRect().top")<620,Y; assert g.evaluate("[...document.querySelectorAll('.cats.site a')].every(a=>{const r=a.getBoundingClientRect();return r.height>=44&&a.scrollWidth<=a.clientWidth+1})")
         assert g.evaluate('document.documentElement.scrollWidth')<=360; g.context.close()
     # كل أداة: المثال ظاهر في البداية ويختفي بعد أول تعديل
     for e in ('me','cv','el','og','cr'):
