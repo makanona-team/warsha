@@ -11,7 +11,7 @@ with sync_playwright() as p:
     for d,T in SOL.items():
         g.evaluate(f"location.hash='sm-{d}'"); g.wait_for_timeout(1300); assert g.locator('#smo div').count()==4 and g.locator('#sms input').count()>=4; f0=g.evaluate('SimLab._.s.st.a+SimLab._.s.st.u+SimLab._.s.st.x+(SimLab._.s.st.t||0)'); g.wait_for_timeout(500); assert g.evaluate('SimLab._.s.st.a+SimLab._.s.st.u+SimLab._.s.st.x+(SimLab._.s.st.t||0)')!=f0,(d,'لا تتحرك')
         for k in g.evaluate('SimLab._.s.m.S.map(s=>s[0])'): # كل شريط من طرف إلى طرف بلا خطأ، والرقم يتبعه
-            for q in ('min','max'): g.evaluate("([k,q])=>{const e=document.getElementById('si_'+k);e.value=e[q];e.dispatchEvent(new Event('input',{bubbles:true}))}",[k,q]); g.wait_for_timeout(60); assert float(g.inner_text('#sv_'+k))==V()[k]; assert 'NaN' not in g.inner_html('#smg') and '—' not in g.inner_text('#smo')
+            for q in ('min','max'): g.evaluate("([k,q])=>{const e=document.getElementById('si_'+k);e.value=e[q];e.dispatchEvent(new Event('input',{bubbles:true}))}",[k,q]); g.wait_for_timeout(60); t_=g.inner_text('#sv_'+k); assert t_==g.evaluate("k=>{const s=SimLab._.s.m.S.find(s=>s[0]===k),v=SimLab._.s.v[k];return String(s[7]?s[7][v]:v)}",k); assert 'NaN' not in g.inner_html('#smg') and '—' not in g.inner_text('#smo')
             g.evaluate("([k])=>{const s=SimLab._.s.m.S.find(s=>s[0]===k);SimLab._.set({[k]:s[6]})}",[k])
         if g.evaluate('!!SimLab._.s.m.drag'): # سحب النقطة على المخطط
             x0=V(); bx=g.locator('#smc').bounding_box(); g.mouse.move(bx['x']+bx['width']*.4,bx['y']+60); g.mouse.down(); g.mouse.move(bx['x']+bx['width']*.55,bx['y']+60,steps=4); g.mouse.up(); assert V()!=x0,d

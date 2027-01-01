@@ -24,7 +24,7 @@ const gears = {
     P.push([g1, C.brass, { metal: .8, m: M1 }], [dot(r1 * .72, h), C.red, { metal: 0, m: M1 }], [g2, hex('#7f8f9a'), { metal: .45, m: M2 }], [dot(-r2 * .72, h), C.red, { metal: 0, m: M2 }], [K.toZ(G.ring(h - .01, h + .04, .12, .2, .01, 40)), hex('#6d7b85'), { metal: .8, m: M2 }]);
     P.push([K.toZ(G.cyl(-.95, .34, h1, .01, 32)), C.steel, { ...st9, m: M1 }], [K.toZ(G.cyl(-.95, .5, .12, .01, 32)), C.steel, { ...st9, m: M2 }], [K.toZ(K.many([G.cyl(-1.6, -.75, Math.max(.24, Math.min(.42, r1 * 1.5)), .03, 40)])), C.blue, { m: () => T(x1, 0, 0) }], [K.toZ(G.ring(-.75, -.5, .13, .28, .01, 36)), hex('#3d7a5f'), { m: () => T(x2, 0, 0) }]); return P;
   },
-  step(st, v, r, dt) { st.a = (st.a + dt * Math.min(5, .5 + v.n / 1450 * 1.6)) % (2 * PI * v.b); },
+  step(st, v, r, dt) { st.a = (st.a + dt * Math.min(5, v.n / 1450 * 2.1)) % (2 * PI * v.b); },
 };
 const belt = {
   c: [0, .03, .1], R: 1.5, yaw: .4, el: .22, key: v => v.d,
@@ -36,7 +36,7 @@ const belt = {
     const at = u => { const s = (1 - u) * tot; let i = 0; while (i < pts.length - 1 && len[i + 1] < s) i++; const p = pts[i], e = pts[(i + 1) % pts.length], t = (s - len[i]) / (len[i + 1] - len[i] || 1); return [mix(p[0], e[0], t), mix(p[1], e[1], t), Math.atan2(e[1] - p[1], e[0] - p[0])]; }, tick = G.box(-.035, .035, .03, .042, .035, .305, .002); st.len = tot; st.r1 = R1; st.r2 = R2; for (let i = 0; i < 9; i++) P.push([i ? [] : tick, C.yel, { metal: 0, same: i > 0, m: () => { const [x, y, w] = at((st.u + i / 9) % 1); return mul(T(x, y, 0), RZ(w)); } }]);
     P.push([K.many([K.toZ(G.cyl(-1.3, -.3, .3, .03, 48), x1), K.toZ(G.cyl(-.3, .38, .055, .004, 24), x1), G.box(x1 - .3, x1 + .3, -.95, -.2, -1.2, -.4, .02)]), C.blue, {}], [K.toZ(G.cyl(-1.1, .42, .085, .004, 28), x2), C.steel, st9], [K.many([-.4, -1].flatMap(z => [K.toZ(G.ring(z - .09, z + .09, .088, .19, .01, 32), x2), G.box(x2 - .2, x2 + .2, -.95, -.14, z - .08, z + .08, .015)])), hex('#3d7a5f'), {}], [G.box(-1.5, 1.45, -1.02, -.94, -1.3, -.15, .02), C.dark, {}]); return P;
   },
-  step(st, v, r, dt) { const w = Math.min(7, .8 + v.n / 1450 * 3); st.a += dt * w; const u = w * (st.r1 || .15) * (1 - r.s * .5); st.u = (st.u + dt * u / (st.len || 4)) % 1; st.b += dt * w * (st.r1 || .15) * (1 - r.s) / (st.r2 || .4); st.sh = r.sl ? .004 : 0; },
+  step(st, v, r, dt) { const w = Math.min(7, v.n / 1450 * 3.8); st.a += dt * w; const u = w * (st.r1 || .15) * (1 - r.s * .5); st.u = (st.u + dt * u / (st.len || 4)) % 1; st.b += dt * w * (st.r1 || .15) * (1 - r.s) / (st.r2 || .4); st.sh = r.sl ? .004 : 0; },
 };
 const cyl = {
   c: [.38, .02, 0], R: 2, yaw: -.3, el: .28, key: v => v.D + ',' + v.d,
@@ -74,7 +74,7 @@ const comp = {
     const vin = () => st.x < PI && st.p <= 1.001, vout = () => st.x >= PI && st.p >= L.r.r - .01, pl = K.up(G.cyl(-.012, .012, .12, .003, 28)); P.push([pl, () => (vin() ? C.green : C.steel), { metal: .6, m: () => T(-.24, hd - .02 - (vin() ? .035 : 0), 0) }], [pl, () => (vout() ? C.red : C.steel), { metal: .6, m: () => T(.24, hd + .11 + (vout() ? .035 : 0), 0) }]);
     P.push(...drops(K, 7, .028, hex('#58a8e8'), (u, i) => [-.24 + jit(i)[0] * .12, mix(hd + .6, hd + .02, u), jit(i)[1] * .12], st, 'u', vin), ...drops(K, 7, .028, hex('#e0532f'), (u, i) => [.24 + jit(i)[0] * .12, mix(hd + .05, hd + .65, u), jit(i)[1] * .12], st, 'u', vout)); return P;
   },
-  step(st, v, r, dt) { st.a = (st.a + dt * (.9 + v.n / 900 * 1.6)) % (2 * PI); st.x = st.a; const q = SimX.by('comp').pv(r, st.a); st.p = q[1]; st.dot = q; st.u = (st.u + dt * 1.6) % 1; },
+  step(st, v, r, dt) { st.a = (st.a + dt * v.n / 900 * 2.5) % (2 * PI); st.x = st.a; const q = SimX.by('comp').pv(r, st.a); st.p = q[1]; st.dot = q; st.u = (st.u + dt * (v.n ? 1.6 : 0)) % 1; },
   init: { p: 1, x: 0 },
 };
 return { pump, gears, belt, cyl, rosim, comp, $: { drops, sc, jit, WAT, st9 } };

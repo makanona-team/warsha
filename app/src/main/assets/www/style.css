@@ -312,7 +312,28 @@ html.lite .v3{box-shadow:none}
 
 .fkj{width:100%;border:0;background:none;text-align:start;font:inherit;color:inherit}
 /* محاكاة */
-#sm3{position:relative}
+#sm3{position:sticky;top:0;z-index:3;background:var(--bg);padding-bottom:4px}
+input[type=range]{padding:0}
+.smb{position:absolute;inset-inline-end:60px;top:8px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;padding:0;font-size:20px}
+html:has(.smx.full){overflow:hidden}
+.smb svg{width:20px;height:20px}
+.smx.full{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;gap:6px;padding:env(safe-area-inset-top) 8px calc(8px + env(safe-area-inset-bottom));touch-action:none}
+.smx.full>*{flex:none;margin:0}
+.smx.full>:is(#smw,#smt,#smn){display:none}
+.smx.full>#sm3{position:relative;flex:1 1 0;min-height:200px;padding:0;margin:0 -8px}
+.smx.full #sm3 .v3{height:100%;border-width:0 0 1px;border-radius:0}
+.smx.full #smu:empty{display:none}
+.smx.full #smu .v{margin:0}
+.smx.full #smc{max-height:26vh}
+.smx.full .smb.cl{inset-inline-end:auto;inset-inline-start:8px}
+.smx.full #sms{position:absolute;inset:auto 0 0;z-index:2;margin:0;padding:6px;gap:4px 6px;background:none;border:0;box-shadow:none;pointer-events:none}
+.smx.full .sm1{position:relative;isolation:isolate;padding:4px 10px 0;pointer-events:auto;transition:opacity .15s}
+.smx.full .sm1::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:12px;background:var(--card);opacity:.55}
+.smx.full .sm1>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.smx.full .sm1 input[type=range]{height:28px}
+.smx.full .dr .sm1:not(.ac){opacity:0}
+.smx.full.hid #sms{display:none}
+@media (orientation:landscape) and (max-height:560px){.smx.full{display:grid;grid-template-columns:3fr 2fr;grid-auto-rows:min-content;overflow:auto}.smx.full>#sm3{grid-column:1;grid-row:1/9;height:calc(100vh - 8px)}.smx.full>:not(#sm3){grid-column:2}}
 #sm3 .v3{height:min(28vh,300px);border:1px solid var(--line)}
 #sm3 .v3k,#sm3 .v3p{display:none}
 .smp{position:absolute;inset-inline-end:8px;top:8px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;padding:0}
@@ -380,7 +401,7 @@ html.lite .v3{box-shadow:none}
 #smq{min-height:48px;margin-top:8px;display:grid;align-items:center}
 #smq .v,#smw .v,#smu .v{margin:0;padding:5px 10px;font-size:13px;line-height:1.4}
 #smw .v,#smu .v{margin-bottom:8px}
-.sm1{display:grid;grid-template-columns:1fr auto;align-items:baseline;font-size:13px}
+.sm1{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;align-items:baseline;font-size:13px}
 .sm1 b{font-size:16px;font-variant-numeric:tabular-nums}
 .sm1 small{font-weight:400;color:var(--mut)}
 .sm1 input[type=range]{grid-column:1/-1;height:34px;margin:0;direction:ltr}
