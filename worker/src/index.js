@@ -21,7 +21,7 @@ const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
 const today = (n = 0) => new Date(Date.now() - n * DAYMS).toISOString().slice(0, 10);
 /* التخزين: قاعدة D1 بجدولين. kv مفتاح وقيمة ووصف وانتهاء، بنفس واجهة KV القديمة، و cnt عدّادات يومية تزيد دفعة واحدة بلا ضياع.
    ما دام النقل لم يكتمل (sys:moved) يُقرأ الناقص من KV القديمة، والكتابة كلها إلى الجديدة. القديمة لا يُكتب فيها ولا يُحذف منها شيء */
-const HOT = new Set(['config', 'release', 'ann', 'qoff', 'candidate', 'poll']), MEM = new WeakMap(), UP = 'INSERT INTO kv(k,v,m,x) VALUES(?,?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v,m=excluded.m,x=excluded.x';
+const HOT = new Set(['notes', 'config', 'release', 'ann', 'qoff', 'candidate', 'poll']), MEM = new WeakMap(), UP = 'INSERT INTO kv(k,v,m,x) VALUES(?,?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v,m=excluded.m,x=excluded.x';
 const dbkv = (db, old, fresh) => {
   if (!MEM.has(db)) MEM.set(db, { hot: new Map(), moved: !old }); const M = MEM.get(db), sec = () => Math.floor(Date.now() / 1000), dead = (r) => r.x > 0 && r.x <= sec();
   const moved = async () => M.moved || (M.moved = !!(await db.prepare("SELECT 1 a FROM kv WHERE k='sys:moved'").first()));
@@ -90,6 +90,11 @@ const webOf = async (env, origin, vc) => { if (!vc) return null; const r = await
 // ما يراه الزائر: المنشور، أو المنتظر لمن معه رابط التجربة
 const live = async (req, env, url) => { const t = url.searchParams.get('t') || '', own = !!t && t === await peek(env), [rel, cand] = await Promise.all([rel_(env), own ? get(env, 'candidate', {}) : {}]), r = own ? ((cand.code || 0) > (rel.code || 0) ? cand : rel) : stable(rel); return { own, t: own ? t : '', r, web: await webOf(env, url.origin, r.code) }; };
 const BOT = /bot|crawl|spider|preview|facebookexternalhit|whatsapp|telegram/i;
+// «ما الجديد» لصاحب الإصدار vc حتى المنشور: كل ما فاته دفعة واحدة. نص الأدمن إن عدّله يحل محل ما بعد الإصدار الذي نُشر قبله
+const fresh = (N, l, vc, sw) => {
+  const since = (to) => { const R = N.filter((r) => r.c > vc && r.c <= to).reverse().map((r) => ({ n: r.n, u: [...(r.u || []), ...Object.entries(r.x || {}).filter(([k]) => sw['eng_' + k] === true).map((q) => q[1])] })).filter((r) => r.u.length); return R.map((r) => (R.length > 1 ? `الإصدار ${r.n}\n` : '') + r.u.map((x) => '• ' + x).join('\n')).join('\n\n'); };
+  if (!vc || vc >= l.code) return l.notes || ''; if (l.own) return [l.notes, vc < l.base ? since(l.base) : ''].filter(Boolean).join('\n\n'); return since(l.code) || l.notes || '';
+};
 const page = (env, k) => add(env, 'pg', k);
 // البلد من عنوان الإنترنت. x-cc يضعه عنوان الصفحة العام عند التمرير
 const ccOf = (req) => { const c = String((req.cf && req.cf.country) || req.headers.get('x-cc') || req.headers.get('cf-ipcountry') || '').toUpperCase(); return /^[A-Z]{2}$/.test(c) && c !== 'XX' ? c : ''; };
@@ -107,10 +112,10 @@ export default {
     if (m === 'POST' && !p.startsWith('/admin/') && flood(req, 'w', 90)) return json({ ok: false, error: 'طلبات كثيرة' }, 429);
 
     if (p === '/config' && m === 'GET') {
-      const admin = admin0, Q = url.searchParams, id = req.headers.get('x-dev') || '', pv = Q.has('t') ? await live(req, env, url) : null, [c, full, cand, ann, qoff, poll, ms] = await Promise.all([config(env), rel_(env), admin ? get(env, 'candidate', {}) : {}, get(env, 'ann', []), get(env, 'qoff', {}), get(env, 'poll', null), req.headers.get('x-ms') && ID.test(id) ? env.KV.getWithMetadata('ms:' + id) : null]);
+      const admin = admin0, Q = url.searchParams, id = req.headers.get('x-dev') || '', pv = Q.has('t') ? await live(req, env, url) : null, [c, full, cand, ann, qoff, poll, ms] = await Promise.all([config(env), rel_(env), admin ? get(env, 'candidate', {}) : {}, get(env, 'ann', []), get(env, 'qoff', {}), get(env, 'poll', null), req.headers.get('x-ms') && ID.test(id) ? env.KV.getWithMetadata('ms:' + id) : null]), N = await get(env, 'notes', []);
       const l = admin ? ((cand.code || 0) > (full.code || 0) ? cand : full) : pv ? pv.r : pick(full, id), web = pv ? pv.web : await webOf(env, url.origin, pick(full, id).code), vc = +Q.get('vc') || 0, os = Q.get('os') || 'android', sp = Q.get('sp'), es = (Q.get('e') || '').split('.');
       const mine = (a) => { const t = a.to; return !t || admin || ((!t.sp || t.sp === sp) && (!t.e || es.includes(t.e)) && (!t.os || t.os === os) && (!t.lt || (vc > 0 && vc < t.lt))); }; // الإعلان الموجّه لا يصل إلى إصدار قديم لا يخبرنا بالاختصاص
-      return json({ now: Date.now(), link: full.name ? HOME + '/s' : '', ...(web ? { web } : {}), share: `${(l.code || 0) >= HOMEVC ? HOME : OLD}/q/`, qoff, minVersion: c.minVersion, switches: c.switches, latestVersion: l.code || 0, latestName: l.name || '', latestUrl: l.name ? `${url.origin}/apk?v=${encodeURIComponent(l.name)}` : '', whatsNew: l.notes || '', ...(admin && l.dev ? { devNotes: l.dev } : {}), announcements: ann.filter(mine).slice(0, 30), ...(poll && poll.id ? { poll: { id: poll.id, q: poll.q, o: poll.o } } : {}), ...(ms && ms.metadata && ms.metadata.ur ? { msg: ms.metadata.ur } : {}), ...(admin && env.DB ? { adm: await digest(env) } : {}) });
+      return json({ now: Date.now(), link: full.name ? HOME + '/s' : '', ...(web ? { web } : {}), share: `${(l.code || 0) >= HOMEVC ? HOME : OLD}/q/`, qoff, minVersion: c.minVersion, switches: c.switches, latestVersion: l.code || 0, latestName: l.name || '', latestUrl: l.name ? `${url.origin}/apk?v=${encodeURIComponent(l.name)}` : '', whatsNew: fresh(N, l, vc, c.switches || {}), ...(admin && l.dev ? { devNotes: l.dev } : {}), announcements: ann.filter(mine).slice(0, 30), ...(poll && poll.id ? { poll: { id: poll.id, q: poll.q, o: poll.o } } : {}), ...(ms && ms.metadata && ms.metadata.ur ? { msg: ms.metadata.ur } : {}), ...(admin && env.DB ? { adm: await digest(env) } : {}) });
     }
     // يخبر أندرويد أن التطبيق هو صاحب هذه الروابط
     if (p === '/.well-known/assetlinks.json') return json([{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: 'com.makanona.warsha', sha256_cert_fingerprints: [CERT] } }]);
@@ -253,14 +258,14 @@ export default {
 
     if (a === 'check') return json({ ok: true });
     if (a === 'state' && m === 'GET') {
-      const [c, rel, cand, hist, ann, fixes, devices, crashes, dls, qoff, reports, links, pages, pk, msgs, C, qs, poll, polls] = await Promise.all([config(env), rel_(env), get(env, 'candidate', {}), get(env, 'history', []), get(env, 'ann', []), get(env, 'fixes', {}), listAll(env, 'dev:'), listAll(env, 'crash:'), listAll(env, 'dl:'), get(env, 'qoff', {}), listAll(env, 'qr:'), listAll(env, 'ln:'), listAll(env, 'pg:'), peek(env), listAll(env, 'ms:'), rows(env, "SELECT CASE WHEN d>=? THEN d ELSE 'old' END dd,k,SUM(n) n FROM cnt WHERE length(d)=10 AND k NOT LIKE 'cap.%' GROUP BY dd,k", today(60)), rows(env, 'SELECT k,SUM(n) n FROM cnt WHERE length(d)=7 AND d>=? GROUP BY k', today(90).slice(0, 7)), get(env, 'poll', null), get(env, 'polls', [])]);
+      const [c, rel, cand, hist, ann, fixes, devices, crashes, dls, qoff, reports, links, pages, pk, msgs, C, qs, poll, polls] = await Promise.all([config(env), rel_(env), get(env, 'candidate', {}), get(env, 'history', []), get(env, 'ann', []), get(env, 'fixes', {}), listAll(env, 'dev:'), listAll(env, 'crash:'), listAll(env, 'dl:'), get(env, 'qoff', {}), listAll(env, 'qr:'), listAll(env, 'ln:'), listAll(env, 'pg:'), peek(env), listAll(env, 'ms:'), rows(env, "SELECT CASE WHEN d>=? THEN d ELSE 'old' END dd,k,SUM(n) n FROM cnt WHERE length(d)=10 AND k NOT LIKE 'cap.%' GROUP BY dd,k", today(60)), rows(env, 'SELECT k,SUM(n) n FROM cnt WHERE length(d)=7 AND d>=? GROUP BY k', today(90).slice(0, 7)), get(env, 'poll', null), get(env, 'polls', [])]), [notes, plan] = await Promise.all([get(env, 'notes', []), get(env, 'plan', {})]);
       C.forEach((x) => { x.d = x.dd; });
-      return json({ config: c, release: rel, candidate: cand, history: hist.filter((h) => h.code >= SINCE), ann, fixes, devices, crashes, downloads: family('dl', dls, C), qoff, reports, links: family('ln', links, C), pages: family('pg', pages, C), days: C.filter((x) => /^(new|act|src\.|srd\.|cv\.|cd\.)/.test(x.k)).map(({ d, k, n }) => ({ d, k, n })), qs, msgs, poll: poll && poll.id ? poll : null, polls, src: SRC, peek: pk, labels: LABELS, origin: HOME, repo: REPO });
+      return json({ notes, plan, config: c, release: rel, candidate: cand, history: hist.filter((h) => h.code >= SINCE), ann, fixes, devices, crashes, downloads: family('dl', dls, C), qoff, reports, links: family('ln', links, C), pages: family('pg', pages, C), days: C.filter((x) => /^(new|act|src\.|srd\.|cv\.|cd\.)/.test(x.k)).map(({ d, k, n }) => ({ d, k, n })), qs, msgs, poll: poll && poll.id ? poll : null, polls, src: SRC, peek: pk, labels: LABELS, origin: HOME, repo: REPO });
     }
     if (a === 'crash' && m === 'GET') { const k = url.searchParams.get('key') || ''; return k.startsWith('crash:') ? json({ trace: await env.KV.get(k) }) : json({ error: 'bad key' }, 400); }
-    const b = m === 'POST' ? await body(req, 20000) : null; if (!b) return json({ error: 'طلب غير صالح' }, 400);
+    const b = m === 'POST' ? await body(req, 60000) : null; if (!b) return json({ error: 'طلب غير صالح' }, 400);
     if (a === 'build') { // من GitHub Actions بعد كل بناء
-      const r = { code: b.code | 0, name: clip(b.name, 12), notes: clip(b.notes, 2000), dev: clip(b.dev, 2000), ts: Date.now() }; if (!r.code || !/^[\d.]+$/.test(r.name)) return json({ error: 'code و name مطلوبان' }, 400);
+      const r = { code: b.code | 0, name: clip(b.name, 12), notes: clip(b.notes, 2000), dev: clip(b.dev, 2000), ts: Date.now() }; if (Array.isArray(b.all) && JSON.stringify(b.all).length < 30000) await put(env, 'notes', b.all.filter((x) => x && x.c > 0 && typeof x.n === 'string')); if (!r.code || !/^[\d.]+$/.test(r.name)) return json({ error: 'code و name مطلوبان' }, 400);
       await put(env, 'candidate', r); const h = (await get(env, 'history', [])).filter((x) => x.code !== r.code); h.unshift(r); await put(env, 'history', h.slice(0, 60));
       const rel = await rel_(env); if (rel.code === r.code) await put(env, 'release', { ...rel, ...r, notes: rel.notes }); // لا يُنشر شيء تلقائياً، ولا حتى الأول
       return json({ ok: true, published: rel.code === r.code });
@@ -270,7 +275,13 @@ export default {
       const c = await config(env); if (c.minVersion > r.code) return json({ error: `الحد الأدنى الحالي (${c.minVersion}) أعلى من هذا الإصدار. خفّضه أولاً.` }, 400);
       const cur = await rel_(env), prev = cur.code === r.code ? cur.prev : stable(cur), pct = [10, 25, 50].includes(b.pct) && prev && prev.code >= SINCE && prev.code < r.code ? b.pct : 100;
       if (pct < 100 && c.minVersion > prev.code) return json({ error: 'الحد الأدنى أعلى من الإصدار المستقر. خفّضه أولاً.' }, 400);
-      await put(env, 'release', { ...r, notes: clip(b.notes, 2000) || (cur.code === r.code && cur.notes) || r.notes || 'تحسينات في الأداء والاستقرار.', ...(pct < 100 ? { pct, prev: { code: prev.code, name: prev.name, notes: prev.notes } } : {}) }); return json({ ok: true, pct });
+      const same = cur.code === r.code, own = clip(b.notes, 2000), P = await get(env, 'plan', {}), day = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // التاريخ الحقيقي بتوقيت دمشق
+      if (cur.pct && r.code < cur.code && P[cur.code]) P[cur.code] = { ...P[cur.code], ok: 0 }; if (!(P[r.code] || {}).ok) P[r.code] = { d: day, ok: 1 }; await put(env, 'plan', P);
+      await put(env, 'release', { ...r, notes: own || (same && cur.notes) || r.notes || 'تحسينات في الأداء والاستقرار.', ...(own ? { own: 1, base: same ? cur.base || (prev && prev.code) || 0 : (prev && prev.code) || 0 } : same && cur.own ? { own: 1, base: cur.base } : {}), ...(pct < 100 ? { pct, prev: { code: prev.code, name: prev.name, notes: prev.notes } } : {}) }); return json({ ok: true, pct });
+    }
+    if (a === 'plan') { // موعد نشر إصدار أو فتح قسم. لا ينشر شيئاً وحده
+      const k = String(b.k || ''), d = String(b.d || ''); if (!/^(\d{1,4}|eng_(cv|el|og|cr))$/.test(k) || (d && !(/^20\d\d-\d\d-\d\d$/.test(d) && Date.parse(d)))) return json({ error: 'تاريخ غير صالح' }, 400);
+      const P = await get(env, 'plan', {}); if (d) P[k] = { ...(P[k] || {}), d }; else delete P[k]; await put(env, 'plan', P); return json({ ok: true, plan: P });
     }
     if (a === 'config') {
       const rel = await rel_(env), v = b.minVersion | 0; if (v < 0 || v > (stable(rel).code || 0)) return json({ error: `الحد الأدنى لا يمكن أن يتجاوز الإصدار المنشور للجميع (${stable(rel).code || 0}).` }, 400);

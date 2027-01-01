@@ -1,7 +1,7 @@
 // يُشغَّل عند نشر السيرفر: يصنع نسخة المتصفح (الآيفون) لكل إصدار قد يكون منشوراً، من ملفات التطبيق نفسها.
 // node worker/tools/web.js [اسم الإصدار المنشور]. النسخة لا تُفتح للناس إلا بعد «نشر» من لوحة التحكم: السيرفر يختار المجلد حسب الإصدار المنشور
 const fs = require('fs'), path = require('path'), os = require('os'), { createHash } = require('crypto'), { execFileSync: run } = require('child_process');
-const ROOT = path.join(__dirname, '../..'), PUB = path.join(__dirname, '../pub'), OUT = path.join(PUB, 'a'), WEB = path.join(__dirname, '../web'), WWW = 'app/src/main/assets/www', MIN = 24, KEEP = 3;
+const ROOT = path.join(__dirname, '../..'), PUB = path.join(__dirname, '../pub'), OUT = path.join(PUB, 'a'), WEB = path.join(__dirname, '../web'), WWW = 'app/src/main/assets/www', MIN = 24, KEEP = 2, STAGE = new Set(require('../../app/src/main/assets/www/relnotes.js').L.filter((r) => r.p).map((r) => r.c)); // ما اقتُرح نشره تُصنع له نسخة متصفح أيضاً
 const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 16), git = (...a) => run('git', ['-C', ROOT, ...a], { encoding: 'utf8' }), meta = (d) => { const g = fs.readFileSync(path.join(d, 'app/build.gradle'), 'utf8'); return { c: +g.match(/versionCode (\d+)/)[1], n: g.match(/versionName '([^']+)'/)[1] }; };
 const walk = (d, p = '') => fs.readdirSync(path.join(d, p), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d, p + e.name + '/') : [p + e.name]));
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(path.join(PUB, 'l'), { recursive: true });
@@ -17,7 +17,7 @@ const build = (dir) => {
 };
 const list = [build(ROOT)], tags = []; try { tags.push(...git('tag', '-l', 'v*').split('\n').filter((t) => /^v[\d.]+$/.test(t))); } catch (e) { /* بلا سجل */ }
 const cand = []; for (const t of tags) try { const c = +git('show', `${t}:app/build.gradle`).match(/versionCode (\d+)/)[1]; if (c >= MIN) cand.push({ t, c }); } catch (e) { /* وسم قديم */ }
-cand.sort((x, y) => y.c - x.c); for (const [i, { t, c }] of cand.entries()) { if (list.some((x) => x.c === c) || (i >= KEEP && t !== 'v' + process.argv[2])) continue; const d = fs.mkdtempSync(path.join(os.tmpdir(), 'web')); fs.writeFileSync(path.join(d, 'x.tar'), run('git', ['-C', ROOT, 'archive', t, WWW, 'app/build.gradle'], { maxBuffer: 2 ** 28 })); run('tar', ['-xf', 'x.tar'], { cwd: d }); list.push(build(d)); }
+cand.sort((x, y) => y.c - x.c); for (const [i, { t, c }] of cand.entries()) { if (list.some((x) => x.c === c) || (i >= KEEP && !STAGE.has(c) && t !== 'v' + process.argv[2])) continue; const d = fs.mkdtempSync(path.join(os.tmpdir(), 'web')); fs.writeFileSync(path.join(d, 'x.tar'), run('git', ['-C', ROOT, 'archive', t, WWW, 'app/build.gradle'], { maxBuffer: 2 ** 28 })); run('tar', ['-xf', 'x.tar'], { cwd: d }); list.push(build(d)); }
 fs.writeFileSync(path.join(PUB, 'l', 'list.json'), JSON.stringify(list.sort((x, y) => y.c - x.c))); fs.copyFileSync(path.join(WEB, 'land.html'), path.join(PUB, 'l', 'land.txt')); fs.copyFileSync(path.join(WEB, 'privacy.html'), path.join(PUB, 'l', 'privacy.txt'));
 fs.writeFileSync(path.join(PUB, '_headers'), '/a/*\n  Cache-Control: public, max-age=31536000, immutable\n/m/*\n  Cache-Control: public, max-age=86400\n');
 console.log('نسخ المتصفح:', list.map((x) => `${x.n} (${x.b})`).join('، '));

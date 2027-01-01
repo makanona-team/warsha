@@ -422,3 +422,25 @@ html:has(.smx.full){overflow:hidden}
 /* السيارات */
 :root[data-eng=cr]{--blue:#a3263b;--onblue:#fff;--info:#7f1b2d;--infobg:#fce8ea;--tint:#f8d0d5;--ontint:#5f1020;--st:rgba(163,38,59,.08)}:root[data-theme=dark][data-eng=cr]{--blue:#ffb3b8;--onblue:#5c0f1e;--info:#ffd0d3;--infobg:#4a2026;--tint:#702c37;--ontint:#ffdadc;--st:rgba(255,179,184,.1)}
 .egc[data-eg=cr]{--ec:#a3263b;--eo:#fff}:root[data-theme=dark] .egc[data-eg=cr]{--ec:#ffb3b8;--eo:#5c0f1e}
+/* ما الجديد، ومشاهد 3D، وخطة النشر */
+.wn{max-height:56vh;overflow:auto;margin-bottom:12px}
+.wnv{margin:10px 0 2px;font-size:14px;color:var(--mut)}
+.wnl,.pni ul{margin:4px 0;padding:0;list-style:none}
+.wnl li,.pni li{padding:4px 0}
+.scg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.scg button{display:grid;gap:2px;justify-items:center;padding:0 0 8px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);overflow:hidden;font:inherit}
+.scg img{width:100%;height:96px;object-fit:cover;display:block}
+.scg small{color:var(--mut)}
+.scg [aria-current=true]{border:2px solid var(--blue)}
+.pnw{border-top:1px solid var(--line);padding:10px 0}
+.pnw.st>.pnh b{color:var(--blue)}
+.pnh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pnh b{font-size:17px}
+.pnh span{font-size:14px;color:var(--mut);text-align:end}
+.pnh span.ok{color:var(--ok)}
+.pnr{display:flex;gap:8px;align-items:center;margin-top:6px}
+.pnr input{flex:1 1 auto;min-width:0;width:auto;height:44px;direction:ltr}
+.pnr .b{flex:none;width:auto;margin:0;padding:0 12px;font-size:14px}
+.pni{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--bg)}
+.pni textarea{height:150px}
+.pni>b{display:block;margin-top:8px}
