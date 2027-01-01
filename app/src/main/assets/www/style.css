@@ -22,6 +22,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:3;background:var(--bgt)}/* ش
 #nav{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 10px;scrollbar-width:none;max-width:1240px;margin:auto}#nav::-webkit-scrollbar{display:none}
 #nav button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:22px;height:44px;padding:0 14px;font-size:14px}
 #nav button[aria-current=true]{background:var(--blue);color:var(--onblue);border-color:var(--blue)}
+#flow{display:flex;gap:8px;padding:0 16px 10px;max-width:1240px;margin:auto}#flow button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:12px;height:44px;font-size:14px;font-weight:600}#flow i{width:14px;height:14px;border-radius:50%;background:var(--c)}#flow button[aria-pressed=true]{outline:3px solid var(--c);outline-offset:-2px}#scalt{margin-top:8px}#deck .acts+.acts{margin-top:8px}
 #steps,#steps section{pointer-events:none}#steps section{height:100vh;height:100svh;scroll-snap-align:start}
 #labels{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;overflow:hidden;z-index:1}
 #labels div{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:500;line-height:1.4;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 8px;will-change:transform}
@@ -111,7 +112,7 @@ html{scroll-padding-top:12px}
 
 /* الرئيسية الجديدة */
 #front{max-width:760px;margin:auto;padding-top:4px}#front .bar{padding:8px 16px 4px}#front #up{margin:4px 16px;border-radius:12px}#mach .bar b{font-size:18px}
-html.bare #deck,html.bare #labels,html.bare #nav,html.bare #tabs{display:none}
+html.bare #deck,html.bare #labels,html.bare #nav,html.bare #flow,html.bare #tabs{display:none}
 .last{display:flex;align-items:center;gap:8px;background:var(--infobg);color:var(--info);border-radius:12px;padding:10px 14px;margin-bottom:12px;text-decoration:none;line-height:1.45}.last b{color:var(--ink);white-space:nowrap}.last span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .top4{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px}.top4::-webkit-scrollbar{display:none}.top4 a{flex:none;border:1px solid var(--line);background:var(--card);border-radius:22px;min-height:44px;line-height:26px;padding:8px 14px;font-size:14px;text-decoration:none;color:inherit}.h3{font-size:15px;margin:4px 0 8px;color:var(--mut)}
 /* ماذا تعني النتيجة */

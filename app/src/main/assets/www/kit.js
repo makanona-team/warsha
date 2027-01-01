@@ -112,5 +112,7 @@ Kit.join = (P, M) => {
 };
 // دروس تُلحق بمسارات موجودة: {رقم المسار: [دروس]}
 Kit.more = (P, A) => { P.road.forEach(u => { if (A && A[u[0]]) u[5].push(...A[u[0]]); }); return P; };
+// دفعة لاحقة من أي نوع: تُضاف في آخر كل قائمة، فلا يتغير معرّف نُشر
+Kit.add = (P, M) => { if (!M) return P; ['tools', 'dict', 'road', 'bank', 'diag', 'terms'].forEach(k => { if (M[k]) P[k] = [...(P[k] || []), ...M[k]]; }); ['anim', 'an', 'ph', 'dph', 'cov'].forEach(k => { if (M[k]) P[k] = { ...P[k], ...M[k] }; }); if (M.gloss) P.gloss = [...P.gloss, ...M.gloss.filter(g => !P.gloss.some(x => x[1] === g[1]))]; for (const k in M.sp || {}) P.sp[k] = [...P.sp[k].slice(0, 2), M.sp[k]]; return P; };
 Kit.h = { r, c, l, p, tt, rep, C }; if (node) module.exports = Kit; else root.Kit = Kit;
 })(this);

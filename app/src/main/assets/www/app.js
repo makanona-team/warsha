@@ -386,8 +386,9 @@ const whatsNew = from => {
 };
 // مشاهد 3D في الأقسام المفتوحة
 const scenes = () => {
-  const L = engs().filter(i => Eng.L[i].sc); dialog('🗺️ مشاهد 3D', `<div class="scg">${L.map(i => `<button data-sc="${i}" aria-current="${i === Eng.id}"><img src="img/e_${i}.webp" alt="" width="600" height="480"><b>${Eng.L[i].sc}</b><small>${i === Eng.id ? 'أنت هنا' : Eng.L[i].n}</small></button>`).join('')}</div>`, [['إغلاق']]);
-  $('dlg').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (!b) return; const i = b.dataset.sc; close(); if (i !== Eng.id) { use('sc_go'); Eng.go(i, 'scene'); } });
+  const L = engs().filter(i => Eng.L[i].sc).flatMap(i => { const x = Eng.L[i], m = x.sc2; if (!m) return [[i, '', x.sc, x.n, 'e_' + i]]; let v = ''; try { v = localStorage.getItem(m[0]); } catch (e) {} const at = v === m[2][0] ? 2 : 1; return [1, 2].map(k => [i, m[0] + ':' + m[k][0], m[k][1], x.n, m[k][2], k === at]); });
+  const here = x => x[0] === Eng.id && x[5] !== false; dialog('🗺️ مشاهد 3D', `<div class="scg">${L.map(x => `<button data-sc="${x[0]}" data-sv="${x[1]}" aria-current="${here(x)}"><img src="img/${x[4]}.webp" alt="" width="600" height="480"><b>${x[2]}</b><small>${here(x) ? 'أنت هنا' : x[3]}</small></button>`).join('')}</div>`, [['إغلاق']]);
+  $('dlg').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (!b) return; close(); if (b.getAttribute('aria-current') === 'true') return; if (b.dataset.sv) { const [k, v] = b.dataset.sv.split(':'); try { localStorage.setItem(k, v); } catch (e) {} } use('sc_go'); Eng.go(b.dataset.sc, 'scene'); });
 };
 // شاشة الترحيب: مرة واحدة، ولا شيء فيها إجباري
 const welcome = () => {

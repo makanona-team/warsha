@@ -14,7 +14,7 @@ const G = {
     'fk-mo sm-mstart gm-m1 l-5d l-2e t-mst fx-motn fm-motfrm', 'fk-mo l-5c', 'fk-ko wr gm-k1 l-2d l-2g', 'fk-pn sm-brk gm-n1 l-1c l-1b l-2h t-mcb fx-trip fx-hotp', 'fk-pn gm-n2 l-1d l-1e t-earth fx-rcdt fx-shock fm-panel', 'sm-vdsim l-2b t-vdrop fx-dim', 'fk-si gm-v1 l-4g l-2f l-4c t-batt fx-btsh', 'sm-pvsim gm-v2 l-4b l-4d l-4f t-pvh fx-pvlow fm-solsys', 'sm-pfsim l-3f t-pfc', 'l-3b l-3c t-trafo t-isc', 'l-3d l-3g l-3e t-gen fx-gnst fx-gnvl fm-genset', 'l-5e t-lux', 'l-2c t-amps', 'fk-si l-4e',
   ],
   og: [
-    'fk-wh gm-w1 l-1b l-1e l-1f t-hsp fm-wellr', 'fk-sr sm-rodsim gm-r1 l-1c t-sucr fx-wlow fx-pjkn', 'sm-sepsim l-1d l-5a t-sep fx-sepw fx-htrw', 'fk-pt sm-linesim gm-l1 l-4c l-4f t-pigt fx-lprs fm-pigf', 'sm-corsim l-4d l-4e l-5d t-chemi fx-lkln', 'fk-pc gm-y1 l-1c', 'l-2a t-api', 'l-2b l-2c t-strap fm-gauge fx-tdif', 'l-2e t-trk t-fillt', 'l-3c fx-mudl', 'l-3d t-cmt', 'l-3e t-kick', 'l-5f fm-csent', 'l-2f l-4a sm-linesim',
+    'sm-dessim l-6d l-5a fx-dsbw t-chemi', 'sm-hcsim l-6e l-5b fx-oiwt', 'sm-sepsim l-6c t-gasv', 'l-6b t-sep', 'l-6f t-fillt t-strap', 'l-6g t-npsh fx-shcv', 'l-6h t-strap t-api', 'l-6i t-align fx-shcv', 'l-5c fx-hydr', 'fk-wh gm-w1 l-1b l-1e l-1f t-hsp fm-wellr', 'fk-sr sm-rodsim gm-r1 l-1c t-sucr fx-wlow fx-pjkn', 'sm-sepsim l-1d l-5a t-sep fx-sepw fx-htrw', 'fk-pt sm-linesim gm-l1 l-4c l-4f t-pigt fx-lprs fm-pigf', 'sm-corsim l-4d l-4e l-5d t-chemi fx-lkln', 'fk-pc gm-y1 l-1c', 'l-2a t-api', 'l-2b l-2c t-strap fm-gauge fx-tdif', 'l-2e t-trk t-fillt', 'l-3c fx-mudl', 'l-3d t-cmt', 'l-3e t-kick', 'l-5f fm-csent', 'l-2f l-4a sm-linesim',
   ],
   cv: [
     'fk-ft sm-soilsim gm-f1 l-1f l-5d l-5e l-5f t-foot fx-setl fm-exca', 'fk-ft fk-hr l-3i fm-rebar', 'fk-hr sm-gainsim gm-z1 l-2g l-3h t-strike fm-form', 'sm-gainsim l-2f l-2h l-2j t-cubes fx-weak', 'sm-mixsim l-2b l-2c t-mix t-conc fx-honey fm-pour', 'sm-beamsim l-3c l-3e t-prel t-ties fx-crack', 'fk-st l-1g t-stair', 'fk-bw gm-q1 l-4e l-6b t-block t-plast fx-crkw fm-wall', 'fk-rf gm-u1 l-6c l-6e fx-roofl fx-hotc fm-watp', 'l-3d t-lap', 'l-3f l-3j t-cover fx-rust', 'l-3b t-rebar', 'l-4b l-5b l-5c t-dig', 'l-4g t-tile t-paint fm-tile fx-holl fx-sink', 'l-6d fx-fall fx-smel', 'l-7b t-lev', 'l-7f t-asph fx-potz', 'l-6f fm-aprt', 'l-6e fx-damp fx-peel',
@@ -43,6 +43,7 @@ const P = {
     ['gens', '🏭', 'مولدة لا تقوم وقت الحاجة', 'فحص وصيانة', [['fx-gnst', 'حدد السبب'], ['l-3g', 'جدول الصيانة'], ['t-gen', 'هل حجمها مناسب؟'], ['fm-genset', 'نموذج الفحص']]],
   ],
   og: [
+    ['stn', '🏭', 'أول يوم في محطة العزل', 'من المجمع إلى العداد', [['l-6a', 'الخريطة في خمس دقائق'], ['l-6b', 'كيف تُختبر البئر؟'], ['l-6c', 'لماذا مرحلتا ضغط؟'], ['sm-dessim', 'جرّب الديسولتر بيدك'], ['sm-hcsim', 'ونظّف الماء قبل الحقن'], ['l-6h', 'كيف يصبح النفط فاتورة؟']]],
     ['wrnd', '🛢️', 'جولة على بئر', 'السلامة ثم القراءات', [['l-1e', 'الغاز القاتل أولاً'], ['l-1b', 'صمامات رأس البئر'], ['fk-wh', 'تدرّب على الترتيب'], ['fm-wellr', 'املأ نموذج الجولة']]],
     ['wlow', '📉', 'إنتاج بئر الماصة نقص', 'السطح ثم القاع', [['fx-wlow', 'حدد السبب'], ['t-sucr', 'احسب الإنتاج النظري'], ['sm-rodsim', 'اقرأ بطاقة الحمل'], ['fk-sr', 'الحشوة ومضخة القاع']]],
     ['wsep', '💧', 'ماء مع النفط بعد الفاصل', 'المستوى والحرارة', [['fx-sepw', 'حدد السبب'], ['sm-sepsim', 'جرّب المستويين والحرارة'], ['t-sep', 'هل الفاصل كافٍ؟'], ['l-5a', 'كسر المستحلب']]],

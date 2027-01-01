@@ -1,12 +1,15 @@
 // محرك المشاهد ثلاثية الأبعاد للاختصاصات: مشهد يكتمل مرحلة بعد مرحلة مع التمرير. المحتوى من el/scene.js وog/scene.js. لا يعمل إلا بعد SceneStart عند أول دخول، ويتوقف كلياً عند الخروج
 // Stage({S، K، L، build}): S المراحل، K الألوان، L بطاقات [المرحلة، المكان، النص]، build يضيف الأجزاء
-window.Stage=({S,K,L,build,start})=>()=>{
+window.Stage=({S,K,L,build,start,flows,alt})=>()=>{
 const $=i=>document.getElementById(i),U=App.ui;
 const N=S.length,TAB=64;let live=true;
 $('nav').innerHTML=S.map((s,i)=>`<button data-go="${i}">${s.n}</button>`).join('');
 $('steps').innerHTML=S.map(()=>'<section></section>').join('');
-$('deck').innerHTML=S.map((s,i)=>i==0?`<article><h1>${s.h}</h1><p>${s.p}</p><button class="go" data-go="1">${start||'ابدأ الجولة'}</button><p class="by">تجهيز: <b>${NEWS.by}</b></p></article>`
-:`<article><h2>${s.h}</h2><p>${s.p}</p><div class="acts">${s.v.map(k=>U.byId(k)).filter(k=>k&&U.on('tool_'+k.id)).map(k=>`<a class="go" href="#t-${k.id}">${k.icon} ${k.name}</a>`).join('')}</div><div class="acts"><a class="b" href="${s.l[0]}">${s.l[1]}</a></div></article>`).join('');
+$('deck').innerHTML=S.map((s,i)=>i==0?`<article><h1>${s.h}</h1><p>${s.p}</p><button class="go" data-go="1">${start||'ابدأ الجولة'}</button>${alt?`<button class="go alt" id="scalt">${alt[2]}</button>`:''}<p class="by">تجهيز: <b>${NEWS.by}</b></p></article>`
+:`<article><h2>${s.h}</h2><p>${s.p}</p><div class="acts">${s.v.map(k=>U.byId(k)).filter(k=>k&&U.on('tool_'+k.id)).map(k=>`<a class="go" href="#t-${k.id}">${k.icon} ${k.name}</a>`).join('')}</div><div class="acts"><a class="b" href="${s.l[0]}">${s.l[1]}</a>${s.m?`<a class="b" href="${s.m[0]}">${s.m[1]}</a>`:''}</div></article>`).join('');
+if(alt)$('scalt').onclick=()=>{try{localStorage.setItem(alt[0],alt[1])}catch(e){}if(window.NET&&NET.use)NET.use('sc_go');Eng.go(Eng.id,'scene')};
+// المسارات: زر لكل سائل، يبقي طريقه وحده واضحاً. والضغط مرة ثانية يعيد الكل
+let hl='';if(flows){let f=$('flow');if(!f){f=document.createElement('div');f.id='flow';$('nav').after(f)}f.innerHTML=flows.map(x=>`<button data-fl="${x[0]}" aria-pressed="false" style="--c:${x[2]}"><i></i>${x[1]}</button>`).join('');f.onclick=e=>{const b=e.target.closest('[data-fl]');if(!b)return;hl=hl==b.dataset.fl?'':b.dataset.fl;[...f.children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.fl==hl));dirty=40;if(App.use&&hl)App.use('sc_flow')}}
 const cards=[...$('deck').children],navB=[...$('nav').children];
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const go=i=>window.scrollTo({top:i*$('steps').children[0].offsetHeight,behavior:calm.matches?'auto':'smooth'});
@@ -19,7 +22,8 @@ if(!gl){cv.remove();$('pause').remove();$('labels').innerHTML='<p class="nogl">�
 const sh=(v,fr)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,fr]]){const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;precision highp sampler2DShadow;\n'+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}
  gl.bindAttribLocation(p,0,'p');gl.bindAttribLocation(p,1,'n');gl.linkProgram(p);const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const k=gl.getActiveUniform(p,i).name;u[k]=gl.getUniformLocation(p,k)}return{p,u}};
 // s: أول مرحلة يظهر فيها الجزء، وe: آخر مرحلة (بلا e يبقى إلى النهاية)، k: المرحلة التي يفتحها لمسه
-const parts=[],add=(s,geo,col,o={})=>{const q={s,col,metal:0,pat:0,k:s||1,...o};if(gl){const a=new Float32Array(geo);q.vao=gl.createVertexArray();gl.bindVertexArray(q.vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);q.n=a.length/6}parts.push(q);return q};
+// f: ما يحمله الجزء من المسارات، و* لا يبهت أبداً. al: شفافية دائمة. of: يستعمل شكل جزء سابق. ns: بلا ظل
+const parts=[],add=(s,geo,col,o={})=>{const q={s,col,metal:0,pat:0,k:s||1,al:1,_h:1,...o};if(q.of){q.vao=q.of.vao;q.n=q.of.n}else if(gl){const a=new Float32Array(geo);q.vao=gl.createVertexArray();gl.bindVertexArray(q.vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);q.n=a.length/6}parts.push(q);return q};
 const up=(r,y0,y1,x,z,seg=20)=>mv(xf(cyl(y0,y1,r,.01,seg),RZ(PI/2)),x,0,z),many=L=>L.reduce((a,g)=>{for(let i=0;i<g.length;i++)a.push(g[i]);return a},[]);
 /* ---------- أدوات الرسم ---------- */
 const tube=(a,b,r,seg=14)=>{const d=a.map((v,i)=>b[i]-v),l=Math.hypot(...d),x=d.map(v=>v/l),h=Math.abs(x[1])>.9?[0,0,1]:[0,1,0],c=(p,q)=>[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]],y=norm(c(h,x)),z=c(x,y);return xf(cyl(0,l,r,Math.min(.01,r/3),seg),[...x,0,...y,0,...z,0,...a,1])};
@@ -67,20 +71,20 @@ const camera=()=>{const p=cl(scrollY/secH,0,N-1),i=Math.min(N-2,Math.floor(p)),e
  const el=mix(a.t,b.t,e),ya=mix(a.y,b.y,e)+yawU+sin(t*.25)*(pos<.5?.5:.16);eye=[c[0]+d*sin(ya)*cos(el),c[1]+d*sin(el),c[2]+d*cos(ya)*cos(el)];
  const asp=vw/vh,nr=.4*Math.max(1,d*.12),fa=d+40,ox=cx/vw*2-1,oy=1-cy/vh*2,Pm=[1/tf/asp,0,0,0,0,1/tf,0,0,-ox,-oy,-(fa+nr)/(fa-nr),-1,0,0,-2*fa*nr/(fa-nr),0];V=mul(Pm,look(eye,c))};
 // كل جزء ينزل إلى مكانه عندما تأتي مرحلته. وفي البداية يظهر البناء كاملاً
-const prep=()=>{const whole=1-sm(.08,.6,pos);for(const q of parts){let a=q.s?sm(q.s-.55,q.s-.08,pos):1;if(q.e)a*=1-sm(q.e+.3,q.e+.75,pos);const f=q.e?0:whole;q._a=Math.max(a,f);q._m=T(0,q.s&&f<a?(1-a)*.9:0,0);if(q.m)q._m=mul(q._m,q.m())}};
+const prep=()=>{const whole=1-sm(.08,.6,pos);for(const q of parts){let a=q.s?sm(q.s-.55,q.s-.08,pos):1;if(q.e)a*=1-sm(q.e+.3,q.e+.75,pos);const f=q.e?0:whole;q._a=Math.max(a,f);if(flows){const h=!hl||q.f=='*'||(q.f||'').includes(hl)?1:.1;q._h+=(h-q._h)*.16;if(Math.abs(h-q._h)<.01)q._h=h}q._v=q._a*q.al*q._h;q._m=T(0,q.s&&f<a?(1-a)*.9:0,0);if(q.m)q._m=mul(q._m,q.m())}};
 const draw=(q,pr,al)=>{gl.uniformMatrix4fv(pr.u.M,false,q._m);if(pr.u.al)gl.uniform1f(pr.u.al,al);gl.bindVertexArray(q.vao);gl.drawArrays(gl.TRIANGLES,0,q.n)};
 const frame=()=>{prep();
- if(shade){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,SZ,SZ);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(depth.p);gl.uniformMatrix4fv(depth.u.V,false,LM);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);for(const q of parts)if(q._a>.05)draw(q,depth,q._a)}
+ if(shade){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,SZ,SZ);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(depth.p);gl.uniformMatrix4fv(depth.u.V,false,LM);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);for(const q of parts)if(q._v>.05&&!q.ns)draw(q,depth,q._v)}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(...bg,1);gl.colorMask(true,true,true,true);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
  gl.useProgram(main.p);const u=main.u;gl.uniformMatrix4fv(u.V,false,V);gl.uniformMatrix4fv(u.LM,false,LM);gl.uniform3fv(u.eye,eye);gl.uniform1f(u.night,night);gl.uniform1f(u.shade,shade);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(u.sm,0);gl.uniform1i(u.mode,0);gl.disable(gl.BLEND);
- const go1=q=>{gl.uniform3fv(u.col,q.col);gl.uniform1f(u.metal,q.metal);gl.uniform1i(u.pat,q.pat);draw(q,main,q._a)};
- for(const q of parts)if(q._a>=.995)go1(q);
- const gh=parts.filter(q=>q._a<.995&&q._a>.01);if(gh.length){gl.colorMask(false,false,false,false);for(const q of gh)go1(q);gl.colorMask(true,true,true,true);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);for(const q of gh)go1(q);gl.disable(gl.BLEND)}
+ const go1=q=>{gl.uniform3fv(u.col,q.col);gl.uniform1f(u.metal,q.metal);gl.uniform1i(u.pat,q.pat);draw(q,main,q._v)};
+ for(const q of parts)if(q._v>=.995)go1(q);
+ const gh=parts.filter(q=>q._v<.995&&q._v>.01);if(gh.length){gl.colorMask(false,false,false,false);for(const q of gh)go1(q);gl.colorMask(true,true,true,true);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);for(const q of gh)go1(q);gl.disable(gl.BLEND)}
  for(const l of L){const o=sm(.75,.97,1-Math.abs(pos-l[0]));if(o!=l.o){l.el.style.opacity=l.o=o;l.el.style.visibility=o?'visible':'hidden'}if(!o)continue;
   const p=l[1],c=[0,1,3].map(r=>V[r]*p[0]+V[4+r]*p[1]+V[8+r]*p[2]+V[12+r]),W2=l.el.offsetWidth/2,H=l.el.offsetHeight,x=cl((c[0]/c[2]*.5+.5)*vw,W2+8,vw-W2-8),y=cl((.5-c[1]/c[2]*.5)*vh,headH+H/2+4,vh);l.el.style.transform=`translate(${x-W2}px,${y-H/2}px)`}};
 const pick=(x,y)=>{camera();prep();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.BLEND);gl.useProgram(main.p);gl.uniformMatrix4fv(main.u.V,false,V);gl.uniform1i(main.u.mode,1);
- for(const q of parts)if(q._a>.5){gl.uniform3f(main.u.col,q.k*30/255,0,0);draw(q,main,1)}
- const r=Math.round(12*dpr),px=new Uint8Array(r*r*4);gl.readPixels(Math.round(x*dpr-r/2),Math.round(cv.height-y*dpr-r/2),r,r,gl.RGBA,gl.UNSIGNED_BYTE,px);const cnt={};for(let i=0;i<px.length;i+=4){const k=Math.round(px[i]/30);if(k)cnt[k]=(cnt[k]||0)+1}
+ for(const q of parts)if(q._a>.5){gl.uniform3f(main.u.col,q.k*25/255,0,0);draw(q,main,1)}
+ const r=Math.round(12*dpr),px=new Uint8Array(r*r*4);gl.readPixels(Math.round(x*dpr-r/2),Math.round(cv.height-y*dpr-r/2),r,r,gl.RGBA,gl.UNSIGNED_BYTE,px);const cnt={};for(let i=0;i<px.length;i+=4){const k=Math.round(px[i]/25);if(k)cnt[k]=(cnt[k]||0)+1}
  const b=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];frame();if(b)go(+b[0])};
 /* ---------- الحلقة، مع تخفيف تلقائي للأجهزة الضعيفة ---------- */
 let half=false,idle=0,pt=0,acc=0,cn=0,fps=0;
