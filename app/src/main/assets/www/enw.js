@@ -2914,8 +2914,6 @@ LSI في ماء الدخول|LSI in the feed water
 إعداد|Prepared by
 الجهة|Organization
 التاريخ|Date
-النتائج للمساعدة في التصميم الأولي|results are for preliminary design
-ويراجعها مهندس مسؤول قبل التنفيذ|to be reviewed by a responsible engineer before construction
 ورشة المهندس #|made with the Engineer's Workshop (Warsha) app #
 DP # قريب أيضاً|DP # is also close
 قطره # مم|its diameter is # mm
@@ -3022,6 +3020,12 @@ A₍أسطوانات₎|A(cylinders)
 وقد يتوقف الضخ كلياً|so pumping may stop completely
 وهو الحد المعتاد لهذه السلسلة|which is the usual limit for this series
 يجب أن يغلب الضغط الأسموزي أولاً|it must first overcome the osmotic pressure
+نتائج تقريبية للتصميم الأولي، وليست وثيقة للتنفيذ. يجب أن يراجعها ويعتمدها مهندس مختص بالمشروع. لا يتحمل معدّ التطبيق مسؤولية استعمالها بلا مراجعة.|Approximate results for preliminary design only, not a construction document. They must be reviewed and approved by an engineer qualified for the project. The app developer accepts no liability for use without such review.
+رفع الأحمال قد يقتل. يعتمد خطة الرفع شخص مختص، وتُفحص الحبال والشواكل وملصق الحمولة قبل كل رفعة.|Lifting can kill. The lifting plan must be approved by a competent person, and slings, shackles and the capacity label checked before every lift.
+الضغط خطر. لا يُرفع ضغط ولا يُفتح خط قبل مراجعة مختص وفحص صمام الأمان وتفريغ الضغط.|Pressure is dangerous. Do not pressurise or open a line before a competent review, a check of the safety valve and full depressurisation.
+الكهرباء قد تقتل. ينفّذ العمل ويفحصه كهربائي مرخّص، والتيار مفصول ومقفل.|Electricity can kill. Work must be done and checked by a licensed electrician with the supply isolated and locked out.
+العناصر الحاملة يصمّمها ويعتمدها مهندس إنشائي. لا تُصبّ ولا يُفك قالبها اعتماداً على هذا الحساب وحده.|Load-bearing members must be designed and approved by a structural engineer. Do not build or strike formwork on the basis of this calculation alone.
+أعمال الآبار والنفط والغاز تتم بإجراء الشركة وتصريح عمل، ويعتمد أرقامها مهندس الموقع.|Well, oil and gas work must follow the company procedure and a work permit, with figures approved by the site engineer.
 يساراً # mm|left # mm
 يميناً # mm|right # mm`.split('\n').forEach(l => { const i = l.indexOf('|'); E.D[l.slice(0, i)] = l.slice(i + 1); });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,11 +1,12 @@
 # رابط المراجعة من طرفيه: المدعو في المتصفح، واللوحة عند المطوّر. python3 tests/review.py <مجلد الصور>
 import sys
 t=open('tests/panel.py').read(); exec(t[:t.index("errs=[]")].replace('8788','8796').replace("vc:27,vn:'2.3'","vc:47,vn:'3.9.7'"))
+import re; G_=open('app/build.gradle').read(); VC=int(re.search(r'versionCode (\d+)',G_)[1]); VN=re.search(r"versionName '([^']+)",G_)[1]
 errs=[]; post=lambda p,x,h={'content-type':'application/json'}:json.loads(srv_h(p,x,h))
 def srv_h(p,x,h):
     try: return U.urlopen(U.Request(B+p,data=json.dumps(x).encode(),headers=h)).read().decode()
     except U.HTTPError as e: return e.read().decode()
-api('/admin/api/build',{'code':46,'name':'3.9.6','notes':'x'}); api('/admin/api/publish',{'code':46}); api('/admin/api/build',{'code':47,'name':'3.9.7','notes':'x'})
+api('/admin/api/build',{'code':46,'name':'3.9.6','notes':'x'}); api('/admin/api/publish',{'code':46}); api('/admin/api/build',{'code':VC,'name':VN,'notes':'x'})
 import atexit; atexit.register(s.terminate)
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); M=dict(viewport={'width':360,'height':740},is_mobile=True,has_touch=True)

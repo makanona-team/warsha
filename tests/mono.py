@@ -9,7 +9,7 @@ if eng: import subprocess; os.chdir(root); u=open('tests/ui.py').read(); ns={'su
 with sync_playwright() as p:
     b=p.chromium.launch(); tot=0; bad=[]; small=[]
     for th in ('light','dark'):
-        pg=b.new_page(viewport={'width':1480,'height':1000},color_scheme=th); eng and pg.add_init_script(MK+"window.ADM=1;localStorage.setItem('wel','1');localStorage.setItem('eng',JSON.stringify('"+eng+"'))"); pg.goto(f'file://{root}/app/src/main/assets/www/index.html'); pg.wait_for_timeout(1000)
+        pg=b.new_page(viewport={'width':1480,'height':1000},color_scheme=th); eng and pg.add_init_script(MK+"window.ADM=1;localStorage.setItem('wel','1');localStorage.setItem('trm','1');localStorage.setItem('eng',JSON.stringify('"+eng+"'))"); pg.goto(f'file://{root}/app/src/main/assets/www/index.html'); pg.wait_for_timeout(1000)
         assert not eng or pg.evaluate('Eng.id')==eng; ids=pg.evaluate("Quiz.T.filter(t=>t.id.startsWith('d_')).map(t=>t.id)"); n=len(ids)
         for k in range(0,n,32):
             L=ids[k:k+32]

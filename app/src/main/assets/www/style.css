@@ -444,3 +444,4 @@ html:has(.smx.full){overflow:hidden}
 .pni{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--bg)}
 .pni textarea{height:150px}
 .pni>b{display:block;margin-top:8px}
+.tmx{margin:12px 0 0;font-size:14px;line-height:1.6;color:var(--mut)}.tmx b{color:var(--soon);font-weight:600}.tmx a{white-space:nowrap;color:var(--blue)}#trd{margin:4px 0}#trd>div{max-height:38vh;overflow:auto}

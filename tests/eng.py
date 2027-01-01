@@ -3,7 +3,7 @@ import sys,json
 from playwright.sync_api import sync_playwright
 out=sys.argv[1]; URL='http://localhost:8791/index.html' # عبر خادم محلي: كروم المكتبي قد يضيّع آخر كتابة عند ترك صفحة file://
 import subprocess,time; srv=subprocess.Popen([sys.executable,'-m','http.server','8791','-d','app/src/main/assets/www'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1); import atexit; atexit.register(srv.kill)
-TOUR="localStorage.setItem('wel','1');localStorage.setItem('tour','{\"home\":{\"done\":1},\"tool\":{\"done\":1},\"forms\":{\"done\":1},\"prj\":{\"done\":1}}');"
+TOUR="localStorage.setItem('wel','1');localStorage.setItem('trm','1');localStorage.setItem('tour','{\"home\":{\"done\":1},\"tool\":{\"done\":1},\"forms\":{\"done\":1},\"prj\":{\"done\":1}}');"
 def mock(sw,adm=False): return "window.calls=[];window.Native=new Proxy({info:()=>JSON.stringify({vc:31,vn:'3.0'}),config:()=>localStorage.CFG||'"+json.dumps({'switches':sw})+"',batteryOk:()=>true,notifOk:()=>true,isAdmin:()=>"+str(adm).lower()+",autoState:()=>'{}',autoPut:()=>{},rank:j=>calls.push(['rank',j])},{get:(t,k)=>t[k]||((...a)=>{calls.push([k,...a])})});"+TOUR
 OLD={'quiz':{'p':340,'n':20,'ok':15,'cat':{},'seen':{'b1':1},'iv':{},'hist':{},'str':0},'road':{'l1':2,'l2':2},'saved':[{'id':1700000000000,'tool':'gear','name':'مسنن قديم','prj':'ورشة','v':{},'sum':['m = 2']}],'prof':{'name':'سامر','co':''}}
 errs=[]

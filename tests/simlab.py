@@ -2,7 +2,7 @@
 import os,sys,subprocess,json
 from playwright.sync_api import sync_playwright
 out=sys.argv[1]; root=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(root); src=open('tests/ui.py').read(); ns={'subprocess':subprocess}; exec(src[src.index('STATE='):src.index('with sync_playwright')],ns)
-SEED="if(!localStorage.wel){localStorage.setItem('wel','1');localStorage.setItem('prof','{\"name\":\"فراس\",\"co\":\"x\"}');localStorage.setItem('tour','{\"home\":{\"done\":1},\"tool\":{\"done\":1}}')}"
+SEED="if(!localStorage.wel){localStorage.setItem('wel','1');localStorage.setItem('trm','1');localStorage.setItem('prof','{\"name\":\"فراس\",\"co\":\"x\"}');localStorage.setItem('tour','{\"home\":{\"done\":1},\"tool\":{\"done\":1}}')}"
 SOL={'pump':[{'n':2510,'o':100},{'o':35},{'d':158}],'gears':[{'b':100},{'b':100},{'b':61}],'belt':[{'t':80},{'d':300},{'d':380}],'cyl':[{'D':95},{'Q':26},{'d':71}],'rosim':[{'P':12},{'P':17},{'R':72}],'comp':[{'p':5.8},{'c':4},{'n':840,'c':3}],'acsim':[{'e':90},{'c':95},{'g':96}],'hxsim':[{'c':5},{'w':1},{'h':10,'c':13}],'hamsim':[{'t':12},{'v':.6},{'t':14}]}
 errs=[]
 with sync_playwright() as p:

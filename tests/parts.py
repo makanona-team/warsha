@@ -2,7 +2,7 @@
 import os,sys,subprocess,json,re
 from playwright.sync_api import sync_playwright
 E,out=sys.argv[1],sys.argv[2]; root=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(root); src=open('tests/ui.py').read(); ns={'subprocess':subprocess}; exec(src[src.index('STATE='):src.index('with sync_playwright')],ns)
-SEED="if(!localStorage.wel){localStorage.setItem('wel','1');localStorage.setItem('prof','{\"name\":\"فراس\",\"co\":\"x\"}');localStorage.setItem('tour','{\"home\":{\"done\":1},\"tool\":{\"done\":1}}')}"
+SEED="if(!localStorage.wel){localStorage.setItem('wel','1');localStorage.setItem('trm','1');localStorage.setItem('prof','{\"name\":\"فراس\",\"co\":\"x\"}');localStorage.setItem('tour','{\"home\":{\"done\":1},\"tool\":{\"done\":1}}')}"
 st=open('tests/strip.py').read(); FIND=re.search(r'FIND=("""|\'\'\'|")(.*?)\1',st,re.S).group(2)
 SOL={'mstart':[{'m':2},{'m':2},{'z':.7}],'vdsim':[{'s':5},{'p':0},{'L':45}],'pvsim':[{'v':378},{'n':11},{'v':360}],'brk':[{'n':2},{'c':1},{'c':0}],'pfsim':[{'q':60},{'q':60},{'q':14}],'rodsim':[{'n':3.5},{'s':3,'n':5},{'d':50}],'sepsim':[{'T':60},{'o':62,'i':42},{'o':54,'i':40}],'linesim':[{'D':3},{'u':60},{'w':0}],'corsim':[{'d':45},{'v':2},{'d':50}],'mixsim':[{'c':350,'w':185,'a':.3},{'w':195,'a':.4},{'s':38}],'beamsim':[{'n':4,'p':4},{'h':65},{'b':40,'n':6,'p':3}],'gainsim':[{'t':7},{'d':8},{'k':1}],'soilsim':[{'B':2.7},{'B':2.6},{'B':3.8}]}
 errs=[]; only=sys.argv[3].split(',') if len(sys.argv)>3 else None
