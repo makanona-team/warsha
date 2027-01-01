@@ -110,5 +110,7 @@ Kit.join = (P, M) => {
   if (!M) return P; const O = { ...P, ...['cats', 'sp', 'IV', 'anim', 'an', 'ph', 'dph', 'cov', 'tt', 'tx', 'qt', 'fm'].reduce((o, k) => (M[k] ? { ...o, [k]: M[k] } : o), {}) };
   ['tools', 'dict', 'road', 'bank', 'diag', 'terms'].forEach(k => { O[k] = [...(P[k] || []), ...(M[k] || [])]; }); O.gloss = [...P.gloss, ...M.gloss.filter(g => !P.gloss.some(x => x[1] === g[1]))]; O.cat = { ...P.cat, ...M.cat }; O.icons = { ...P.icons, ...M.icons }; O.nums = (f, pk) => [...P.nums(f, pk), ...M.nums(f, pk)]; O.forms = h => [...P.forms(h), ...M.forms(h)]; return O;
 };
+// دروس تُلحق بمسارات موجودة: {رقم المسار: [دروس]}
+Kit.more = (P, A) => { P.road.forEach(u => { if (A && A[u[0]]) u[5].push(...A[u[0]]); }); return P; };
 Kit.h = { r, c, l, p, tt, rep, C }; if (node) module.exports = Kit; else root.Kit = Kit;
 })(this);
