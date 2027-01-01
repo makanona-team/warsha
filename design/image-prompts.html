@@ -98,7 +98,7 @@ el:['كهرباء','اكتمل هذا القسم. شكراً لك.',[
 ['E22',0,'ألواح على سطح بيت','الشمسي','Solar panels mounted on tilted aluminium rails on a flat concrete roof, tidy DC cables and an earthing wire.','مسافة بين الصفوف بلا ظل.'],
 ['E23',0,'لوحة PLC','التحكم','An open automation panel with a modular PLC, input and output wiring in ducts, relays and a power supply, small green indicator lights.',''],
 ['E24',0,'علبة سقف وإنارة LED','الإنارة','A ceiling LED panel light hanging open from a suspended ceiling with its driver and wiring connector visible.','']]]]],
-og:['نفط وغاز','وصلت 23 صورة. بقيت اثنتان للإعادة. أنت أدرى بهذه المعدات، فارفض أي صورة لا تشبه الواقع.',[
+og:['نفط وغاز','وصلت 22 صورة. بقيت ثلاث للإعادة. أنت أدرى بهذه المعدات، فارفض أي صورة لا تشبه الواقع.',[
 ['أغلفة المسارات',[
 ['O1',1,'من البئر إلى الفاصل','غلاف مسار','A producing oil wellhead with a red christmas tree and a flowline leading to a horizontal separator in the background, desert field.','الخط يخرج من الصمام الجانبي.'],
 ['O2',1,'الحفر والتغليف','غلاف مسار جديد','A land drilling rig at dusk with its derrick, drill floor, pipe rack with stacked drill pipes and mud tanks.',''],
@@ -126,7 +126,7 @@ og:['نفط وغاز','وصلت 23 صورة. بقيت اثنتان للإعاد�
 ['الخطوط والسلامة',[
 ['O21',1,'كاشطة مع شمع','الكشط','A pipeline cleaning pig with polyurethane discs and steel brushes just removed from the pipe, covered with black wax and sludge.',''],
 ['O22',1,'تآكل أسفل الأنبوب','تآكل الخطوط','A cut section of steel oil pipe showing deep corrosion groove and pits along the bottom inside while the top is nearly clean.','التآكل في الأسفل فقط.'],
-['O23',0,'تأريض الصهريج','التحميل الآمن','A grounding clamp with a thick cable attached to a clean metal lug on a crude oil tanker truck at a loading point.',''],
+['O23',0,'تأريض الصهريج','التحميل الآمن','Close-up side view of a static grounding clamp on a crude oil tanker truck at a loading point. A heavy spring clamp, like a large jumper cable clamp, is fully closed over the edge of a thick flat bare steel plate welded to the truck frame: the plate edge sits deep inside the jaws, the upper jaw presses on the top face and the lower jaw presses on the bottom face, with no gap between teeth and metal. The plate is clean shiny bare metal with no paint. One green-yellow grounding cable is firmly attached to the clamp handle and runs down to a grounding post beside the truck. No other cables or hoses near the clamp.',''],
 ['O24',1,'كاشف H2S على الصدر','الغاز القاتل','A yellow personal gas detector with a blank screen clipped on an orange coverall near the collar, no face visible.','قرب الأنف.'],
 ['O25',0,'جهاز التنفس','الإنقاذ','A self-contained breathing apparatus set hanging ready in an open red cabinet at an oil site: one yellow compressed air cylinder on a black back frame with shoulder straps and waist belt, a pressure gauge with a blank dial on a hose, and a full face mask connected by one single hose to the air cylinder. The mask has one round regulator in the centre front and nothing on its sides: no filters, no cartridges, no canisters.','']]]]],
 cr:['سيارات','اكتمل هذا القسم. شكراً لك.',[
@@ -142,7 +142,7 @@ cr:['سيارات','اكتمل هذا القسم. شكراً لك.',[
 ]]]]};
 const ord=['me','cv','el','og','cr'],$=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);let done={},cur='me',star='left';
 // حالة كل صورة بعد فحصها: IN داخل التطبيق، RE تُعاد لأن فيها خطأ، UP مقبولة ويمكن تحسينها
-const IN=new Set('M1 M2 M3 M4 M5 M6 M7 M8 C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C12 C13 C14 C15 C16 C17 C18 C19 C20 C21 C22 C23 C24 C25 C26 C27 C28 E1 E2 E3 E4 E5 E6 E7 E8 E9 E10 E11 E12 E13 E14 E15 E16 E17 E18 E19 E20 E21 E22 E23 E24 K0 K1 K2 K3 K4 K5 K6 K7 O1 O2 O3 O4 O5 O6 O7 O8 O9 O11 O12 O13 O14 O16 O17 O18 O19 O20 O21 O22 O23 O24 O25'.split(' ')),RE={O10:'مصفاة السحب في الطرف البعيد عند المخرج. مكانها الصحيح بين المضخة والحامي.',O15:'مخرج صمام الأمان يعود إلى الفاصل نفسه. الصحيح أن يذهب إلى الشعلة.'},UP={};
+const IN=new Set('M1 M2 M3 M4 M5 M6 M7 M8 C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C12 C13 C14 C15 C16 C17 C18 C19 C20 C21 C22 C23 C24 C25 C26 C27 C28 E1 E2 E3 E4 E5 E6 E7 E8 E9 E10 E11 E12 E13 E14 E15 E16 E17 E18 E19 E20 E21 E22 E23 E24 K0 K1 K2 K3 K4 K5 K6 K7 O1 O2 O3 O4 O5 O6 O7 O8 O9 O11 O12 O13 O14 O16 O17 O18 O19 O20 O21 O22 O24 O25'.split(' ')),RE={O23:'المربط لا يعض الصفيحة جيداً، ويكاد يلامسها فقط.',O10:'مصفاة السحب في الطرف البعيد عند المخرج. مكانها الصحيح بين المضخة والحامي.',O15:'مخرج صمام الأمان يعود إلى الفاصل نفسه. الصحيح أن يذهب إلى الشعلة.'},UP={};
 try{done=JSON.parse(localStorage.getItem('imgdone')||'{}');cur=S[localStorage.getItem('imgsec')]?localStorage.getItem('imgsec'):'me'}catch(e){}
 const save=()=>{try{localStorage.setItem('imgdone',JSON.stringify(done));localStorage.setItem('imgsec',cur)}catch(e){}},all=k=>S[k][2].flatMap(g=>g[1]);
 const nd=x=>RE[x[0]]||!IN.has(x[0]),rk=x=>RE[x[0]]?0:UP[x[0]]?2:IN.has(x[0])?3:1,text=x=>`${x[4]} ${STY}`;
