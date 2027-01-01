@@ -23,6 +23,8 @@ html.gate body>*:not(#dlg){visibility:hidden!important}html.gate{overflow:hidden
 #nav{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 10px;scrollbar-width:none;max-width:1240px;margin:auto}#nav::-webkit-scrollbar{display:none}
 #nav button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:22px;height:44px;padding:0 14px;font-size:14px}
 #nav button[aria-current=true]{background:var(--blue);color:var(--onblue);border-color:var(--blue)}
+.snr{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.snr>div{flex:1;min-width:0}.snr small{display:block}.snr .b{flex:none;padding:0 12px}.snn{min-width:28px;text-align:center}
+.snc{background:var(--card);border:1px dashed var(--line)!important;border-radius:16px;padding:12px 16px;margin:16px 0}
 #flow{display:flex;gap:8px;padding:0 16px 10px;max-width:1240px;margin:auto}#flow button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:12px;height:44px;font-size:14px;font-weight:600}#flow i{width:14px;height:14px;border-radius:50%;background:var(--c)}#flow button[aria-pressed=true]{outline:3px solid var(--c);outline-offset:-2px}#scalt{margin-top:8px}#deck .acts+.acts{margin-top:8px}
 #steps,#steps section{pointer-events:none}#steps section{height:100vh;height:100svh;scroll-snap-align:start}
 #labels{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;overflow:hidden;z-index:1}

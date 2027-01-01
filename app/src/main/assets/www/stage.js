@@ -5,7 +5,7 @@ const $=i=>document.getElementById(i),U=App.ui;
 const N=S.length,TAB=64;let live=true;
 $('nav').innerHTML=S.map((s,i)=>`<button data-go="${i}">${s.n}</button>`).join('');
 $('steps').innerHTML=S.map(()=>'<section></section>').join('');
-$('deck').innerHTML=S.map((s,i)=>i==0?`<article><h1>${s.h}</h1><p>${s.p}</p><button class="go" data-go="1">${start||'ابدأ الجولة'}</button>${alt?`<button class="go alt" id="scalt">${alt[2]}</button>`:''}<p class="by">تجهيز: <b>${NEWS.by}</b></p></article>`
+$('deck').innerHTML=S.map((s,i)=>i==0?`<article><h1>${s.h}</h1><p>${s.p}</p><button class="go" data-go="1">${start||'ابدأ الجولة'}</button>${alt?`<button class="go alt" id="scalt">${alt[2]}</button>`:''}<p class="by">إعداد وتجميع: <b>${NEWS.by}</b></p></article>`
 :`<article><h2>${s.h}</h2><p>${s.p}</p><div class="acts">${s.v.map(k=>U.byId(k)).filter(k=>k&&U.on('tool_'+k.id)).map(k=>`<a class="go" href="#t-${k.id}">${k.icon} ${k.name}</a>`).join('')}</div><div class="acts"><a class="b" href="${s.l[0]}">${s.l[1]}</a>${s.m?`<a class="b" href="${s.m[0]}">${s.m[1]}</a>`:''}</div></article>`).join('');
 if(alt)$('scalt').onclick=()=>{try{localStorage.setItem(alt[0],alt[1])}catch(e){}if(window.NET&&NET.use)NET.use('sc_go');Eng.go(Eng.id,'scene')};
 // المسارات: زر لكل سائل، يبقي طريقه وحده واضحاً. والضغط مرة ثانية يعيد الكل

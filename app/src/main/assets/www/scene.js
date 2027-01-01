@@ -25,7 +25,7 @@ const ORD=[0,8,1,2,3,4,5,6,7],at=i=>ORD.indexOf(i),S0=S.slice();ORD.forEach((o,i
 const N=S.length,TAB=64;let live=true;
 $('nav').innerHTML=S.map((s,i)=>`<button data-go="${i}">${s.n}</button>`).join('');
 $('steps').innerHTML=S.map(()=>'<section></section>').join('');
-$('deck').innerHTML=S.map((s,i)=>i==0?`<article><div class="cv">${App.ui.on('photos')?'<button data-ph="mach" aria-label="كبّر صورة الآلة"><img src="img/mach.webp" alt="" width="72" height="96"></button>':''}<div><h1>${s.h}</h1><p>${s.p}</p></div></div><button class="go" data-go="1">ابدأ الجولة</button><p class="by">تجهيز: <b>${NEWS.by}</b></p></article>`
+$('deck').innerHTML=S.map((s,i)=>i==0?`<article><div class="cv">${App.ui.on('photos')?'<button data-ph="mach" aria-label="كبّر صورة الآلة"><img src="img/mach.webp" alt="" width="72" height="96"></button>':''}<div><h1>${s.h}</h1><p>${s.p}</p></div></div><button class="go" data-go="1">ابدأ الجولة</button><p class="by">إعداد وتجميع: <b>${NEWS.by}</b></p></article>`
 :`<article><h2>${s.h}</h2><p>${s.p}</p><div class="acts">${s.v.map(App.cardBtn).join('')}</div></article>`).join('');
 const cards=[...$('deck').children],navB=[...$('nav').children];
 const calm=matchMedia('(prefers-reduced-motion:reduce)');

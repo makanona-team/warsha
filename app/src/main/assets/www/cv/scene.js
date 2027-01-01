@@ -14,7 +14,7 @@ const S=[
 const N=S.length,TAB=64;let live=true;
 $('nav').innerHTML=S.map((s,i)=>`<button data-go="${i}">${s.n}</button>`).join('');
 $('steps').innerHTML=S.map(()=>'<section></section>').join('');
-$('deck').innerHTML=S.map((s,i)=>i==0?`<article><h1>${s.h}</h1><p>${s.p}</p><button class="go" data-go="1">ابدأ البناء</button><p class="by">تجهيز: <b>${NEWS.by}</b></p></article>`
+$('deck').innerHTML=S.map((s,i)=>i==0?`<article><h1>${s.h}</h1><p>${s.p}</p><button class="go" data-go="1">ابدأ البناء</button><p class="by">إعداد وتجميع: <b>${NEWS.by}</b></p></article>`
 :`<article><h2>${s.h}</h2><p>${s.p}</p><div class="acts">${s.v.map(k=>U.byId(k)).filter(k=>k&&U.on('tool_'+k.id)).map(k=>`<a class="go" href="#t-${k.id}">${k.icon} ${k.name}</a>`).join('')}</div><div class="acts"><a class="b" href="${s.l[0]}">${s.l[1]}</a></div></article>`).join('');
 const cards=[...$('deck').children],navB=[...$('nav').children];
 const calm=matchMedia('(prefers-reduced-motion:reduce)');

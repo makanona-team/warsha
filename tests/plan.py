@@ -27,7 +27,11 @@ with sync_playwright() as p:
     g.click('#rl_36 .go[data-pub="36"]'); g.click('#dlg .go'); g.wait_for_function("document.querySelector('#rl_36 .pnh span').textContent.includes('منشور الآن')"); S=api('/admin/api/state'); assert S['plan']['36'].get('ok')==1 and not S['release'].get('own')
     w=lambda v:api(f'/config?vc={v}',h={})['whatsNew']; assert 'RO' in w(29) and 'RO' not in w(30) and 'محاكاة' in w(33)
     for a,t in ((29,'s29'),(44,'s44')): # ما يراه من حدّث من نسخة قديمة
-        g.evaluate(f"localStorage.setItem('seenV','{a}')"); g.evaluate("location.hash='home'"); g.wait_for_timeout(1800); g.reload(); g.wait_for_selector('.wn'); g.wait_for_timeout(300); shot(t); d=g.inner_text('#dlg'); assert ('منذ نسختك' in d) and ('3.9.5' in d) and (('بقية التغييرات' in d)==(a==29)); g.click('#dlg .go')
+        g.evaluate(f"localStorage.setItem('seenV','{a}')"); g.evaluate("location.hash='home'")
+        for _ in range(5): # كروم المكتبي يضيّع أحياناً آخر كتابة عند إعادة فتح file://
+            g.evaluate(f"localStorage.setItem('seenV','{a}')"); g.wait_for_timeout(1800); g.reload(); g.wait_for_timeout(1500)
+            if g.locator('.wn').count(): break
+        g.wait_for_selector('.wn',timeout=3000); g.wait_for_timeout(300); shot(t); d=g.inner_text('#dlg'); assert ('منذ نسختك' in d) and ('3.9.5' in d) and (('بقية التغييرات' in d)==(a==29)); g.click('#dlg .go')
     for e in ('me','cv','el','og'):
         if g.evaluate('Eng.id')!=e: g.evaluate(f"Eng.go('{e}','scene')"); g.wait_for_timeout(2500)
         else: g.evaluate("location.hash='scene'"); g.wait_for_timeout(1500)
