@@ -43,6 +43,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private boolean ready, busy, waitInstall;
     private String page, kind;
+    private static String again; // الصفحة التي كان عليها حين أغلق النظام محرك العرض
 
     /** رسالة إلى الواجهة، من أي خيط. */
     static void send(String type, String data) {
@@ -62,6 +63,7 @@ public class MainActivity extends Activity {
         Store.num("openAt", System.currentTimeMillis());
         Remote.BG.execute(() -> Remote.refresh(getApplicationContext(), false));
         if (b == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) target(getIntent());
+        if (again != null) { if (page == null) page = again; again = null; }
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.win));
         WebSettings s = web.getSettings();
@@ -89,7 +91,9 @@ public class MainActivity extends Activity {
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
                 String u = null; try { u = v.getUrl(); } catch (Exception ignored) { }
                 int i = u == null ? -1 : u.indexOf('#');
-                Remote.saveCrash("WebView renderer gone, crashed=" + d.didCrash() + "\n· الصفحة: " + (i < 0 ? "home" : u.substring(i + 1)) + "\n· " + Remote.memory(MainActivity.this));
+                // في الخلفية يوقفه أندرويد ليوفّر الذاكرة، وهذا ليس عطلاً في التطبيق
+                if (d.didCrash() || Reminder.front) Remote.saveCrash("WebView renderer gone, crashed=" + d.didCrash() + "\n· الصفحة: " + (i < 0 ? "home" : u.substring(i + 1)) + "\n· " + Remote.memory(MainActivity.this));
+                again = i < 0 ? null : u.substring(i + 1);
                 web = null;
                 recreate();
                 return true;

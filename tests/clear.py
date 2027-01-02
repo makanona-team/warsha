@@ -9,6 +9,9 @@ with sync_playwright() as p:
     def page(cfg,w=360,dark=0,h='',**k):
         c=b.new_context(viewport={'width':w,'height':760},is_mobile=True,has_touch=True,color_scheme='dark' if dark else 'light'); c.add_init_script(seed(cfg,**k)); g=c.new_page(); g.on('pageerror',lambda e:errs.append(str(e))); g.goto(U+h); g.wait_for_timeout(1000); return g
     vis=lambda g:g.evaluate("[...document.querySelectorAll('#cts a')].filter(x=>x.offsetParent).length")
+    g=page({'switches':ON}); g.evaluate("window.K=0;App.dialog('🔑 تجربة','<div class=\"chips\"><button id=\"ch\">📋 خيار</button></div>',[['📤 أرسل',()=>{K++}],['إغلاق']])"); g.wait_for_timeout(300); assert g.locator('#dlg .msi').count()>=3
+    for q in ('#ch .msi','#dlg .row .msi'): b2=g.locator(q).bounding_box(); g.touchscreen.tap(b2['x']+b2['width']/2,b2['y']+b2['height']/2); g.wait_for_timeout(200)
+    assert g.evaluate('K')==1 and g.locator('#dlg').count()==0 # لمس الأيقونة داخل الزر
     for e in ('me','cv','el','og','cr'):
         g=page({'switches':ON},dark=e=='og',eng=e); n=g.locator('#cts a').count(); assert vis(g)==(4 if n>6 else n),(e,n); g.screenshot(path=f'{out}/cl-home-{e}.png')
         if n>6: assert f'({n})' in g.inner_text('#cxb'); g.click('#cxb'); assert vis(g)==n and 'إخفاء' in g.inner_text('#cxb'); g.evaluate("location.hash='more'"); g.wait_for_timeout(150); g.evaluate("location.hash='home'"); g.wait_for_timeout(250); assert vis(g)==n; g.click('#cxb'); assert vis(g)==4 and f'({n})' in g.inner_text('#cxb'); g.click('#cxb'); g.reload(); g.wait_for_timeout(900); assert vis(g)==4

@@ -240,7 +240,7 @@ svg text.vl{font-weight:700;fill:var(--blue);paint-order:stroke;stroke:var(--bg)
 
 /* ===== طبقة Material 3: الألوان والقياسات من المتغيرات في أول الملف ===== */
 /* الأيقونات العامة (msym.js) */
-.msi{display:inline-block;width:1.3em;height:1.3em;vertical-align:-.27em;color:var(--blue);flex:none}.msi svg{width:100%;height:100%;fill:currentColor;touch-action:auto}.msi .on{display:none}
+.msi{pointer-events:none;display:inline-block;width:1.3em;height:1.3em;vertical-align:-.27em;color:var(--blue);flex:none}.msi svg{width:100%;height:100%;fill:currentColor;touch-action:auto}.msi .on{display:none}
 .msi-ok{color:var(--ok)}.msi-wn{color:var(--soon)}.msi-bd{color:var(--bad)}
 .go .msi,.v .msi,.pill .msi,.last .msi,.qday:not(.done) .msi,#nav [aria-current=true] .msi,.ph .msi,.rl.ok i .msi,.qo .msi,.fixb .msi,.ad button .msi,.big em .msi,.b.red .msi{color:inherit}.tno .msi,.fy button .msi{color:var(--mut)}
 .msi-q{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960' width='24' height='24' fill='%235f6368'%3E%3Cpath d='M380-320q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l224 224q11 11 11 28t-11 28q-11 11-28 11t-28-11L532-372q-30 24-69 38t-83 14Zm0-80q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:22px;padding-right:46px}

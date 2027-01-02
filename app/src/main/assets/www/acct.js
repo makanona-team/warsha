@@ -7,7 +7,7 @@ let timer = 0, busy = '', cfg = {}, tgOn = null;
 const me = () => store.get('acc', null), pend = () => { const p = store.get('acp', null); return p && Date.now() - p.t < TTL ? p : null; };
 const has = () => !!(N && N.acc) && (on('acc') || !!me()), here = () => location.hash === '#acct';
 const ask = (o) => { if (o.a !== 'poll') busy = o.a; N.acc(JSON.stringify({ ...o, nm: ((store.get('prof', {}).name) || '').slice(0, 40) })); };
-const num = d => new Date(d).toLocaleDateString('ar-SY-u-nu-latn', { dateStyle: 'medium' });
+const num = d => App.ui.dateY(d);
 
 // الإعدادات فيها صلاحيات الحساب مدموجة. إن انتهت مدتها والهاتف بلا إنترنت، يعود كل مفتاح إلى أصله
 const cut = c => { cfg = c || {}; const a = cfg.acc; if (!a || a.gone || !a.ex || a.ex > Date.now() || !a.old || !cfg.switches) return c; return { ...c, switches: { ...c.switches, ...a.old }, acc: { ...a, lv: 'u', ln: 'مستخدم', ex: 0 } }; };
