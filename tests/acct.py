@@ -40,10 +40,10 @@ try:
     def go(g,h): g.evaluate("h=>{location.hash=h}",h); g.wait_for_timeout(300)
     A='phone-aaaa-a1'; P='phone-bbbb-b1'; X='phone-admin-1'
     # قبل ربط البوت: لا زر تلغرام، والرمز متاح
-    a=phone(A); go(a,'more'); assert 'حسابي' in a.inner_text('#acr'); a.click('#acr a'); a.wait_for_timeout(300); assert a.locator('#act').count()==0 and a.locator('#ack').count()==1
+    a=phone(A); go(a,'more'); assert 'حسابي' in a.inner_text('#acr'); a.click('#acr a'); a.wait_for_timeout(300); assert a.locator('[data-in]').count()==0 and a.locator('#ack').count()==1
     d=phone(X,True); go(d,'admin'); d.wait_for_selector('#srs'); d.click('[data-tb=acc]'); assert 'لم يُربط بعد' in d.inner_text('#abot'); d.click('[data-aa=bind]'); d.wait_for_selector('#abot:has-text("warsha_test_bot")'); shot(d,'ac-admin0')
     # دخول بتلغرام
-    a.evaluate('Native.refresh(true)'); a.wait_for_timeout(400); shot(a,'ac-new'); a.click('#act'); a.wait_for_selector('#acw'); shot(a,'ac-wait'); code=a.inner_text('.acn'); a.click('#acg'); a.wait_for_timeout(200); n=URLS[-1].split('start=')[1]; assert URLS[-1].startswith('https://t.me/warsha_test_bot?start=') and re.match(r'^\d{4}$',code)
+    a.evaluate('Native.refresh(true)'); a.wait_for_timeout(400); shot(a,'ac-new'); a.click('[data-in=t]'); a.wait_for_selector('#acw'); shot(a,'ac-wait'); code=a.inner_text('.acn'); a.click('#acg'); a.wait_for_timeout(200); n=URLS[-1].split('start=')[1]; assert URLS[-1].startswith('https://t.me/warsha_test_bot?start=') and re.match(r'^\d{4}$',code)
     a.wait_for_timeout(1500); a.reload(); a.wait_for_timeout(1200); assert a.locator('#acw').count()==1 # أغلق التطبيق وعاد
     tg(5,{'text':'/start '+n}); tg(5,{'contact':{'phone_number':'963999111222','user_id':5}}); a.wait_for_selector('#acm',timeout=9000); t=a.inner_text('#view'); assert 'سامر' in t and '1001' in t and 'موثّق' in t and '999111222' not in t,t; shot(a,'ac-me'); assert 'مستخدم' in a.inner_text('#role') or True
     assert A not in json.dumps(a.evaluate('({...localStorage})')) and TK[A] not in json.dumps(a.evaluate('({...localStorage})'))
