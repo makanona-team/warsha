@@ -262,6 +262,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void engs(String s) { Store.set("es", s != null && s.matches("[a-z.]{0,20}") ? s : ""); }
         @JavascriptInterface public void spec(String s) { Store.set("sp", s != null && s.matches("[a-z]{2,8}") ? s : ""); }
         @JavascriptInterface public void msg(String json) { Remote.BG.execute(() -> send("msg", Remote.msg(json))); }
+        /** حساب المستخدم. a في الرد يعيد اسم الطلب، لتعرف الصفحة جواب ماذا وصلها. */
+        @JavascriptInterface public void acc(String json) { Remote.BG.execute(() -> { String t = Remote.acc(json); try { t = (t.isEmpty() ? new JSONObject().put("net", 1) : new JSONObject(t)).put("a", new JSONObject(json).optString("a")).toString(); } catch (Exception e) { t = ""; } send("acc", t); }); }
         @JavascriptInterface public void forget() { Remote.BG.execute(() -> send("forget", Remote.forget() ? "ok" : "")); }
         /** الموافقة على الشروط والخصوصية. قبلها لا يرسل Remote شيئاً. */
         @JavascriptInterface public void agree(boolean yes) {

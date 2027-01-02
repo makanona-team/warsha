@@ -43,6 +43,8 @@ final class Remote {
             c.setReadTimeout(15000);
             c.setRequestProperty("User-Agent", "warsha/" + BuildConfig.VERSION_NAME);
             if (agreed && url.contains("/config?")) { c.setRequestProperty("x-dev", Store.id()); if (Store.flag("ms", false)) c.setRequestProperty("x-ms", "1"); }
+            // مفتاح الحساب يُرسل إلى ثلاثة عناوين فقط في السيرفر
+            if (agreed && (url.contains("/config?") || url.endsWith("/acc") || url.endsWith("/forget")) && !Store.get("acc", "").isEmpty()) c.setRequestProperty("x-acc", Store.get("acc", ""));
             if (key != null && !key.isEmpty()) c.setRequestProperty("x-key", key);
             if (body != null) {
                 c.setRequestMethod("POST");
@@ -97,6 +99,7 @@ final class Remote {
         if (t == null) return null;
         try { new JSONObject(t); } catch (Exception e) { return null; }
         Store.set("cfg", t);
+        { JSONObject ac = cfg().optJSONObject("acc"); if (ac != null && ac.optInt("gone") == 1) Store.set("acc", ""); }
         Store.num("cfgAt", now);
         boolean sw = cfg().optJSONObject("switches") == null || cfg().optJSONObject("switches").optBoolean("telemetry", true);
         if (sw && Store.flag("tele", true)) {
@@ -147,13 +150,28 @@ final class Remote {
         } catch (Exception e) { return ""; }
     }
 
+    /** الحساب: يرسل الطلب، ويحفظ مفتاح الدخول هنا فلا تراه الصفحة. الفارغ يعني لا اتصال. */
+    static String acc(String json) {
+        String a = base();
+        if (a.isEmpty()) return "";
+        try {
+            JSONObject o = new JSONObject(json).put("id", Store.id()).put("vn", BuildConfig.VERSION_NAME).put("model", App.model()).put("k", Store.print("copy"));
+            String t = http(a + "/acc", o, null, new int[1]);
+            if (t == null || t.isEmpty()) return "";
+            JSONObject r = new JSONObject(t);
+            if (r.has("tok")) { Store.set("acc", r.getString("tok")); r.remove("tok"); }
+            if (r.optInt("gone") == 1) Store.set("acc", "");
+            return r.toString();
+        } catch (Exception e) { return ""; }
+    }
+
     /** يحذف من السيرفر كل ما يخص هذا الهاتف، ويوقف الإرسال. */
     static boolean forget() {
         String a = base();
         if (a.isEmpty()) return false;
         try {
             if (http(a + "/forget", new JSONObject().put("id", Store.id()).put("k", Store.print("copy")).put("bk", Store.get("bkCode", "")), null) == null) return false;
-            Store.setFlag("tele", false); Store.setFlag("ms", false); Store.set("who", ""); Store.set("tel", ""); Store.set("qa", "{}"); Store.set("bkCode", ""); Store.set("crash", ""); Store.num("pingAt", 0);
+            Store.set("acc", ""); Store.setFlag("tele", false); Store.setFlag("ms", false); Store.set("who", ""); Store.set("tel", ""); Store.set("qa", "{}"); Store.set("bkCode", ""); Store.set("crash", ""); Store.num("pingAt", 0);
             return true;
         } catch (Exception e) { return false; }
     }

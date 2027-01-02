@@ -1,6 +1,6 @@
 // القاعدة الجديدة والنقل، والرسائل، والنشر المتدرّج، والإحصائيات. التشغيل: node tests/db.test.mjs
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { pathToFileURL } from 'node:url'; import { makeD1, makeKV } from './d1.mjs';
-const f = join(mkdtempSync(join(tmpdir(), 'w')), 'w.mjs'); writeFileSync(f, readFileSync(new URL('../worker/src/index.js', import.meta.url))); const W = (await import(pathToFileURL(f))).default;
+const f = join(mkdtempSync(join(tmpdir(), 'w')), 'w.mjs'); writeFileSync(f, readFileSync(new URL('../worker/src/index.js', import.meta.url), 'utf8').replace('./acc.js', new URL('../worker/src/acc.js', import.meta.url).href)); const W = (await import(pathToFileURL(f))).default;
 let bad = 0, n = 0; const ok = (t, c, x) => { n++; if (!c) { bad++; console.log('✗', t, x === undefined ? '' : JSON.stringify(x)); } }, A = 'secret-key', real = Date.now;
 const land = readFileSync(new URL('../worker/web/land.html', import.meta.url), 'utf8'), FL = { '/l/land.txt': land, '/l/privacy.txt': 'خصوصية', '/l/list.json': JSON.stringify([{ c: 28, n: '2.3.1', b: '28-x' }, { c: 27, n: '2.3', b: '27-x' }]) };
 const make = () => { const env = { KV: makeKV(), DB: makeD1(), ADMIN_KEY: A, HOME: 'https://new.dev', OLD: 'https://s.dev', ASSETS: { fetch: async r => { const x = FL[new URL(r.url).pathname]; return x == null ? new Response('', { status: 404 }) : new Response(x); } } };

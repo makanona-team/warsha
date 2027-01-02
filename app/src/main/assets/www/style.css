@@ -455,3 +455,6 @@ html:has(.smx.full){overflow:hidden}
 .qmore{display:block;text-align:center;text-decoration:none;margin-bottom:12px}
 .cats.cx a:nth-child(n+5){display:none}#cxb{margin:0 0 16px}.qrf{display:flex;align-items:center;gap:14px;margin-top:16px;break-inside:avoid}.qr{width:76px;height:76px;flex:none}.ck{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:8px}.ck input{width:20px;height:20px}
 #trd{margin:4px 0}#trd>div{max-height:38vh;overflow:auto}
+
+.acn{font-size:40px;font-weight:700;letter-spacing:8px;direction:ltr;color:var(--blue);margin:8px 0 12px}#role{cursor:pointer}.lvs{flex-wrap:wrap}.lvs button{flex:1 0 30%}.tri3{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 0}.tri3 select{width:auto;min-width:118px;min-height:44px}
+#view .s a{color:var(--blue)}

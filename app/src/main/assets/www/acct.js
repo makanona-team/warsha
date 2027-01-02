@@ -1,0 +1,62 @@
+/* حساب المستخدم: اختياري. يدخل ببوت تلغرام الذي يوثّق رقمه، أو برمز من الأدمن.
+   المفتاح يحفظه أندرويد ولا تراه الصفحة. هنا نسخة للعرض فقط: store.acc {id,nm,lv,ln,ph,ok,ex,ban,dv,old} */
+(function () {
+'use strict';
+const { N, store, dialog, toast, esc, on, ago, use, view, head, $, hears } = App.ui, TTL = 6e5, LVI = { u: '👤', f: '🌟', r: '🔎', p: '💎', c: '🏢' };
+let timer = 0, busy = '', cfg = {}, tgOn = null;
+const me = () => store.get('acc', null), pend = () => { const p = store.get('acp', null); return p && Date.now() - p.t < TTL ? p : null; };
+const has = () => !!(N && N.acc) && (on('acc') || !!me()), here = () => location.hash === '#acct';
+const ask = (o) => { if (o.a !== 'poll') busy = o.a; N.acc(JSON.stringify({ ...o, nm: ((store.get('prof', {}).name) || '').slice(0, 40) })); };
+const num = d => new Date(d).toLocaleDateString('ar-SY-u-nu-latn', { dateStyle: 'medium' });
+
+// الإعدادات فيها صلاحيات الحساب مدموجة. إن انتهت مدتها والهاتف بلا إنترنت، يعود كل مفتاح إلى أصله
+const cut = c => { cfg = c || {}; const a = cfg.acc; if (!a || a.gone || !a.ex || a.ex > Date.now() || !a.old || !cfg.switches) return c; return { ...c, switches: { ...c.switches, ...a.old }, acc: { ...a, lv: 'u', ln: 'مستخدم', ex: 0 } }; };
+const sync = c => { const a = c.acc; if (!a) { if (here() && tgOn !== !!c.tg && !me() && !pend()) page(); return; } if (a.gone) { if (me()) { store.set('acc', null); toast('خرج هذا الجهاز من حسابك. بياناتك على الهاتف كما هي.'); } } else { const { old, ...v } = a, b = me(); store.set('acc', v); if (b && b.lv !== v.lv && v.lv !== 'u') toast(`صار مستوى حسابك: ${v.ln}.`); } if (here()) page(); };
+
+const stop = () => { clearInterval(timer); timer = 0; }, tick = () => { const p = pend(); if (!p) { stop(); if (store.get('acp', null)) { store.set('acp', null); if (here()) page(); } return; } if (!document.hidden) ask({ a: 'poll', n: p.n }); };
+const watch = () => { stop(); if (pend()) timer = setInterval(tick, 3000); };
+const benefits = `<ul class="rp"><li>${N && N.autoPut ? 'تقدّمك المحفوظ ينتقل معك إن بدّلت هاتفك.' : 'حساب واحد على كل أجهزتك.'}</li><li>رقمك موثّق، فلا يدخل أحد باسمك.</li><li>نفتح لك أقساماً وخصائص حسب مستوى حسابك.</li></ul>`;
+const back1 = '<p class="s">يصل إلى السيرفر اسمك ورقم هاتفك الموثّق ورقم حسابك في تلغرام. لا يراها بقية المستخدمين. تحذفها متى شئت من هنا. <a href="#privacy">التفاصيل</a></p>';
+const page = () => {
+  const a = me(), p = pend(), H = head('👤 حسابي', '#more');
+  if (!has()) { view.innerHTML = H + '<div class="c"><p>الحسابات متوقفة مؤقتاً. التطبيق يعمل كاملاً بلا حساب.</p></div>'; return; }
+  if (a) {
+    view.innerHTML = H + `<div class="c" id="acm"><h2>${LVI[a.lv] || '👤'} ${esc(a.nm || 'حسابك')}</h2>${a.ban ? '<p class="v bad">حسابك موقوف. الأدوات والدروس تعمل، والترتيب والمراسلة متوقفان.</p>' : ''}<div class="kv"><span>رقم الحساب</span><b>${esc(a.id)}</b></div><div class="kv"><span>المستوى</span><b style="direction:rtl">${esc(a.ln)}</b></div>${a.ph ? `<div class="kv"><span>الهاتف</span><b style="direction:rtl"><bdi dir="ltr">${esc(a.ph)}</bdi> ✅ موثّق</b></div>` : ''}${a.ex ? `<div class="kv"><span>صلاحياتك حتى</span><b style="direction:rtl">${num(a.ex)}</b></div>` : ''}${a.f ? `<div class="kv"><span>أُنشئ</span><b style="direction:rtl">${num(a.f)}</b></div>` : ''}</div>
+    <div class="c"><h2>📱 أجهزتك</h2><p class="s">حتى 3 أجهزة. عند الدخول من رابع يخرج الأقدم استعمالاً.</p>${(a.dv || []).map(d => `<div class="kv" style="align-items:center"><span style="color:inherit"><bdi>${esc(d.m || 'جهاز')}</bdi>${d.me ? ' <b>(هذا)</b>' : ''}<br><small class="s">${d.me ? 'الآن' : 'آخر استعمال ' + ago(d.t)}</small></span>${d.me ? '' : `<button class="b" data-xo="${d.i}">أخرجه</button>`}</div>`).join('')}</div>
+    <button class="b w" id="aco">خروج من هذا الجهاز</button><button class="b w red" id="acd" style="margin-top:8px">احذف حسابي نهائياً</button>`;
+    view.querySelectorAll('[data-xo]').forEach(b => { b.onclick = () => { b.disabled = true; ask({ a: 'out', i: +b.dataset.xo }); }; });
+    $('aco').onclick = () => dialog('الخروج من الحساب؟', '<p>بياناتك على هذا الهاتف تبقى كما هي، وتعود إلى الحساب متى شئت.</p>', [['خروج', () => ask({ a: 'out' }), 'go'], ['إلغاء']]);
+    $('acd').onclick = () => dialog('حذف الحساب نهائياً؟', '<p>يُحذف اسمك ورقمك وصلاحياتك من السيرفر، وتخرج كل أجهزتك. ما على هاتفك يبقى. لا يمكن التراجع.</p>', [['احذف حسابي', () => ask({ a: 'del' }), 'b red'], ['إلغاء']]); return;
+  }
+  if (p) {
+    view.innerHTML = H + `<div class="c" id="acw" style="text-align:center"><h2>بانتظار تلغرام…</h2><p>في البوت اضغط <b>«ابدأ»</b>، وتأكد أن الرمز هناك هو:</p><div class="acn">${esc(p.c)}</div><p>ثم اضغط <b>«مشاركة رقمي والدخول»</b>، وارجع إلى هنا.</p><button class="go" id="acg">افتح تلغرام</button><button class="b w" id="acx" style="margin-top:8px">إلغاء</button><p class="s" style="margin-top:10px">لا تشارك هذا الرابط مع أحد. الطلب صالح 10 دقائق.</p></div>`;
+    $('acg').onclick = () => N.openUrl(p.u); $('acx').onclick = () => { store.set('acp', null); stop(); page(); }; if (!timer) watch(); return;
+  }
+  tgOn = !!cfg.tg; view.innerHTML = H + `<div class="c" id="aci"><h2>أنشئ حسابك</h2><p>مجاني واختياري. التطبيق يعمل كاملاً بدونه.</p>${benefits}${cfg.tg ? `<button class="go" id="act" ${busy === 'start' ? 'disabled' : ''}>${busy === 'start' ? 'لحظة…' : '✈️ الدخول بتلغرام'}</button><p class="s" style="margin-top:10px">يفتح بوت «ورشة المهندس» في تلغرام. تشارك رقمك بضغطة، فتدخل ويتوثّق معاً.</p>` : ''}${back1}</div>
+  <div class="c"><h2>🔑 عندي رمز دخول</h2><label class="f"><span>الرمز من 8 أحرف</span><input id="acc" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" dir="ltr"></label><button class="b w" id="ack" style="margin-top:10px">دخول بالرمز</button>${N.msg && on('contact') ? '<p class="s" style="margin-top:10px">ليس عندك تلغرام؟ <a href="#msg">راسلنا</a> لنرسل لك رمزاً.</p>' : ''}</div>`;
+  if ($('act')) $('act').onclick = () => { use('acc_tg'); ask({ a: 'start' }); page(); };
+  $('ack').onclick = () => { const c = $('acc').value.replace(/[^a-z0-9]/gi, ''); if (c.length !== 8) { toast('الرمز 8 أحرف وأرقام.'); return; } $('ack').disabled = true; ask({ a: 'code', c }); };
+};
+const entered = r => {
+  const { old, ...v } = r.acc; store.set('acc', v); store.set('acp', null); stop(); use('acc_in'); if (v.nm && !store.get('prof', {}).name) App.ui.setName(v.nm); N.refresh(true); App.hi(); if (here()) page(); else location.hash = 'acct';
+  if (r.copy) setTimeout(() => dialog('👋 أهلاً بعودتك', `<p>وجدنا نسخة من هاتفك الآخر <b><bdi>${esc(r.copy.m || '')}</bdi></b>، حُفظت ${ago(r.copy.t)}.</p><p>تُضاف نقاطك ودروسك وحساباتك إلى ما على هذا الهاتف، ولا يُحذف شيء.</p>`, [['أضفها إلى هنا', () => { toast('جارٍ الجلب…'); ask({ a: 'pull' }); }, 'go'], ['ليس الآن']]), 300); else toast('تم الدخول إلى حسابك.');
+};
+const got = s => {
+  let r = {}; try { r = JSON.parse(s); } catch (e) { r = { net: 1 }; } const a = r.a; if (a !== 'poll') busy = '';
+  if (r.net) { if (a !== 'poll') { toast('لا يوجد اتصال. تأكد من الإنترنت وأعد المحاولة.'); if (here()) page(); } return; }
+  if (a === 'start') { if (r.ok) { store.set('acp', { n: r.n, u: r.u, c: r.c, t: Date.now() }); watch(); if (here()) page(); } else { toast(r.error || 'تعذّر البدء. أعد المحاولة.'); if (here()) page(); } return; }
+  if (a === 'poll') { if (r.ok && r.acc) { if (store.get('acp', null)) entered(r); } else if (r.st === 'gone' && pend()) { store.set('acp', null); stop(); toast('انتهت مدة الطلب. ابدأ من جديد.'); if (here()) page(); } return; }
+  if (a === 'code') { if (r.ok) entered(r); else { toast(r.error || 'الرمز غير صحيح.'); if ($('ack')) $('ack').disabled = false; } return; }
+  if (a === 'pull') { if (r.ok && r.data) { App.absorb(r.data); App.refresh(); toast('أُضيفت بياناتك من هاتفك الآخر.'); if (window.Play && Play.look) Play.look(1); } else toast('لم نجد النسخة.'); return; }
+  if (r.gone) { store.set('acc', null); N.refresh(true); App.hi(); toast(r.del ? 'حُذف حسابك نهائياً.' : 'خرجت من حسابك.'); if (here()) page(); return; }
+  if (r.acc) { const { old, ...v } = r.acc; store.set('acc', v); if (a === 'out') toast('خرج الجهاز.'); if (here()) page(); }
+};
+const row = () => { if (!has()) return ''; const a = me(); return `<div class="c" id="acr"><a class="li" href="#acct"><span class="e">${a ? LVI[a.lv] || '👤' : '👤'}</span><div><b>${a ? esc(a.nm || 'حسابي') : 'حسابي'}</b><span class="s">${a ? `${esc(a.ln)}، رقم الحساب ${esc(a.id)}${a.ok ? '، ✅ رقمك موثّق' : ''}` : N.autoPut ? 'ادخل لينتقل تقدّمك معك إن بدّلت هاتفك. اختياري' : 'ادخل برقمك الموثّق. اختياري'}</span></div></a></div>`; };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && pend()) tick(); });
+
+/* سؤال واحد بعد يومين من أول فتح: ما الذي ينقصك؟ يصل مع «راسلنا» */
+const want = () => hears() && N && N.msg && on('ask1') && on('contact') && !store.get('a1', 0) && Date.now() - store.get('born', Date.now()) > 2 * 864e5;
+const wantCard = () => (want() ? '<div class="c ask" id="a1c"><button class="x" id="a1x" aria-label="إغلاق السؤال">✕</button><b>💬 ما الذي ينقصك في التطبيق؟</b><label class="f" style="margin-top:8px"><textarea id="a1t" maxlength="400" rows="2" dir="rtl" placeholder="أداة، أو موضوع، أو شيء لم يعجبك" aria-label="ما الذي ينقصك؟"></textarea></label><button class="b w" id="a1s" style="margin-top:8px">أرسل</button><p class="s" style="margin-top:6px">جوابك يحدد ما نبنيه أولاً. يصلك الرد في «راسلنا».</p></div>' : '');
+const wantWire = () => { if (!$('a1c')) return; const end = v => { store.set('a1', v); $('a1c').remove(); }; $('a1x').onclick = () => { use('a1_x'); end(2); }; $('a1s').onclick = () => { const t = $('a1t').value.trim(); if (t.length < 3) { toast('اكتب كلمتين على الأقل.'); return; } use('a1_ok'); App.sendMsg('ما الذي ينقصك؟ ' + t, 1); end(1); }; };
+window.Acct = { page, got, sync, cut, row, has, chip: () => { const a = me(); return a && has() ? `${LVI[a.lv] || '👤'} ${a.ln}` : ''; }, me, want: wantCard, wantWire, boot: watch };
+})();

@@ -18,13 +18,14 @@ jobs:
       CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}'
       CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}'
       K: '${{ secrets.APP_SECRET }}'
+      TG: '${{ secrets.TG_BOT_TOKEN }}'
       GH_TOKEN: '${{ github.token }}'
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 } # وسوم الإصدارات لنسخة المتصفح
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
-      - run: node tests/worker.test.mjs && node tests/db.test.mjs
+      - run: node tests/worker.test.mjs && node tests/db.test.mjs && node tests/acc.test.mjs
       - name: Check secrets
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$K" ]; then echo "::error::أضف الأسرار CLOUDFLARE_API_TOKEN و CLOUDFLARE_ACCOUNT_ID و APP_SECRET"; exit 1; fi
@@ -55,6 +56,7 @@ jobs:
           bash tools/pages.sh
           npx -y wrangler@3 deploy 2>&1 | tee out.txt
           printf '%s' "$K" | npx -y wrangler@3 secret put ADMIN_KEY
+          if [ -n "$TG" ]; then printf '%s' "$TG" | tr -d '[:space:]' | npx -y wrangler@3 secret put TG_BOT_TOKEN; else echo "::warning::سر TG_BOT_TOKEN غير موجود، فالدخول بتلغرام مخفي"; fi
           URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' out.txt | head -1)
           [ -n "$URL" ] || { echo "::error::لم يُعرف رابط السيرفر"; exit 1; }
           echo "URL=$URL" >> "$GITHUB_ENV"; echo "### السيرفر: $URL" >> "$GITHUB_STEP_SUMMARY"
@@ -67,6 +69,10 @@ jobs:
             CUR=''; for i in $(seq 1 400); do R=$(P "$(jq -nc --arg c "$CUR" '{cursor:$c}')"); N=$(jq -r '.n // empty' <<<"$R"); if [ -z "$N" ]; then echo "إعادة: $R"; sleep 5; F=$((${F:-0}+1)); [ $F -lt 8 ] || { echo "::error::توقف النقل"; exit 1; }; continue; fi; [ "$(jq -r .done <<<"$R")" = true ] && { echo "تم في $i دفعة"; break; }; CUR=$(jq -r .cursor <<<"$R"); done
             C=$(P '{"check":1}'); echo "بعد: $C"; [ "$(jq -r .missing <<<"$C")" = 0 ] && [ "$(jq -r .moved <<<"$C")" = true ] || { echo "::error::لم تُنقل كل السجلات"; exit 1; }
           fi
+      - name: Telegram bot
+        if: env.TG != ''
+        run: |
+          sleep 5; for i in 1 2 3; do R=$(curl -s --max-time 40 -X POST -H "x-key: $K" -H 'content-type: application/json' -d '{"op":"bot"}' "$URL/admin/api/acc"); echo "البوت: $R"; [ "$(jq -r .ok <<<"$R")" = 1 ] && exit 0; sleep 10; done; echo "::warning::البوت لم يُربط: $R"
       - name: Check link page
         run: |
           sleep 10; ok=1

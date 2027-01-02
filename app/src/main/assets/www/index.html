@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="style.css">
 <script>try{const t=JSON.parse(localStorage.getItem('theme')||'"auto"');document.documentElement.dataset.theme=t=='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):t}catch(e){document.documentElement.dataset.theme='light'}</script>
 </head><body>
-<div id="front"><div id="up" hidden></div><div class="bar"><b id="ttl">⚙️ ورشة المهندس</b><button id="eng" class="engb" hidden></button><button id="sync" class="ib"><span>🔄</span>تحديث<i id="updot" hidden>1</i></button><a class="ib" href="#news"><span>🔔</span>إعلانات<i id="unread" hidden></i></a></div><div class="hi"><span id="hi"></span><span id="role" class="pill ok"></span><span class="dt" id="date"></span></div></div>
+<div id="front"><div id="up" hidden></div><div class="bar"><b id="ttl">⚙️ ورشة المهندس</b><button id="eng" class="engb" hidden></button><button id="sync" class="ib"><span>🔄</span>تحديث<i id="updot" hidden>1</i></button><a class="ib" href="#news"><span>🔔</span>إعلانات<i id="unread" hidden></i></a></div><div class="hi"><span id="hi"></span><button id="role" class="pill ok"></button><span class="dt" id="date"></span></div></div>
 <div id="mach" hidden>
 <canvas id="gl" aria-label="آلة ميكانيكية متحركة: محرك ومسننات وعمود وكامة ومكبس"></canvas>
 <div id="labels" aria-hidden="true"></div>
@@ -33,8 +33,10 @@
 <script>Eng.load(Eng.me.late)</script>
 <script src="auto.js"></script>
 <script src="remind.js"></script>
+<script src="acct.js"></script>
 <script src="tour.js"></script>
 <script src="fleet.js"></script>
+<script src="admacc.js"></script>
 <script src="admin.js"></script>
 <script>App.start()</script>
 </body></html>
